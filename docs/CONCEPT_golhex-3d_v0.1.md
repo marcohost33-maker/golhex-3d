@@ -84,6 +84,17 @@ rval=Höhe), deterministisch, mit Viewer. Danach Stufe für Stufe die Leiter hoc
 - **Reduziert-zuerst-Gate:** L0/L1 müssen sauber stehen (Bild + Test), bevor L2+ gebaut wird (Mockup-Gate,
   Marco = Optik/Richtung).
 
+## 7b. Vision bestätigt aus Bildern (cwzl `Golhex- inputs physik`, gelesen 07-10)
+Marcos golhex-3D-Screenshots (IMG_5338/5425/5426/5427) zeigen **exakt diese Richtung** und schärfen sie:
+- Das **Hexfeld liegt als Scheibe im 3D-Koordinatensystem** (X/Y/Z-Achsen sichtbar) — nicht mehr flacher Canvas.
+- **Hexzellen steigen als 3D-Prismen** aus der Ebene (graue Hex-Prismen am Rand) → bestätigt L0/L1/L2.
+- **Kraft-/Fluss-Pfeile** (rote Pfeile einwärts, gelbe Energie-Beams zwischen Zellen) = die Engine-Nachbar-
+  Interaktion **im Raum visualisiert** → treibt die Objekt-Bildung (Konvergenz/Divergenz).
+- **„M"-Marker** auf der Scheibe = Mess-/Ankerpunkte (Messung ins 3D mitgenommen).
+- Math-Fundament (IMG_5338, Wikipedia): **Interval-Exchange-Transformation** (Permutation auf Teilintervallen,
+  Σλ=1, **maß-erhaltend**) — passt zur erhaltenden rval-Dynamik und liefert eine formale Objekt-Transformation.
+→ v0.1-Leiter bleibt gültig; v0.2 verfeinert L1/L2 als „Hexfeld-Scheibe im 3D-Raum + Prismen-Extrusion + Kraft-Felder".
+
 ## 8. Offen / nächste Schritte
 1. **`.gdoc`-Konzepte einarbeiten** (GOH 3D 2/3/4, HexGol 3D — ChatGPT/Gemini): via Drive-MCP-Session lesen
    ODER Marco fügt Text/Export bei → v0.2 gleicht dieses v0.1 mit ihrer Vision ab.
