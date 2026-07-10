@@ -28,6 +28,27 @@ export function createState(shape: GridShape, seed: number): SimulationState {
   return { shape: Object.freeze({ ...shape }), tick: 0, seed, cells };
 }
 
+/**
+ * Marker: the current {@link step} rule is a PLACEHOLDER, not the canonical dynamics.
+ *
+ * It is a self-authored Conway-style Life rule (B3/S23) over the 6+2 prism
+ * neighbourhood, used only to exercise the deterministic-state plumbing
+ * (encoding, hashing, buffer handling). It is NOT the golhex-v29 engine port.
+ *
+ * No dynamics claim ("this reproduces golhex") may be made about this function.
+ * The real dynamics arrive with the CA/rval engine adapter (ROADMAP milestone
+ * M1 issue #5), which MUST pass a parity gate against golhex-v29 golden vectors
+ * (bit-identical field state after N steps) BEFORE any dynamics claim — per
+ * CONCEPT §7 "Paritaet VOR 3D". Until #5 lands, treat step() output as
+ * scaffolding, not physics.
+ */
+export const STEP_RULE = 'PLACEHOLDER-conway-b3s23' as const;
+
+/**
+ * PLACEHOLDER dynamics (see {@link STEP_RULE}). Conway B3/S23 over the prism
+ * neighbourhood. Deterministic and total; correctness of the *rule* is out of
+ * scope until the parity-gated engine port (#5) replaces it.
+ */
 export function step(state: SimulationState): SimulationState {
   validateShape(state.shape);
   const expected = state.shape.width * state.shape.height * state.shape.depth;

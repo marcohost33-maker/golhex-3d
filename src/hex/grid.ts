@@ -50,7 +50,38 @@ export function neighbors(coord: HexCoord3, shape: GridShape): readonly HexCoord
   return candidates.filter((candidate) => isInside(candidate, shape));
 }
 
+// Pointy-top axial <-> cartesian (Red Blob Games "Hexagonal Grids", axial layout).
+// Forward:  x = radius * sqrt(3) * (q + r/2),  y = radius * (3/2) * r
+// Inverse:  q = (sqrt(3)/3 * x - y/3) / radius, r = (2/3 * y) / radius
+// The inverse is the exact analytic inverse of axialToCartesian (verified by the
+// roundtrip test), matching Red Blob's canonical pointy-top pixel-to-axial.
 export function axialToCartesian(q: number, r: number, radius = 1): readonly [number, number] {
   if (![q, r, radius].every(Number.isFinite) || radius <= 0) throw new RangeError('q/r must be finite and radius > 0');
   return [radius * Math.sqrt(3) * (q + r / 2), radius * 1.5 * r];
+}
+
+// Inverse of axialToCartesian. Returns fractional axial coordinates; snap to a
+// cell with hexRound (cube rounding) when mapping arbitrary points, or Math.round
+// when inverting exact cell centres (see roundtrip test).
+export function cartesianToAxial(x: number, y: number, radius = 1): readonly [number, number] {
+  if (![x, y, radius].every(Number.isFinite) || radius <= 0) throw new RangeError('x/y must be finite and radius > 0');
+  const q = (Math.sqrt(3) / 3 * x - y / 3) / radius;
+  const r = (2 / 3 * y) / radius;
+  return [q, r];
+}
+
+// Cube rounding for fractional axial coordinates (Red Blob Games). Rounds a
+// fractional (q, r) to the nearest integer hex while preserving q + r + s = 0.
+export function hexRound(q: number, r: number): readonly [number, number] {
+  if (![q, r].every(Number.isFinite)) throw new RangeError('q/r must be finite');
+  const s = -q - r;
+  let rq = Math.round(q);
+  let rr = Math.round(r);
+  const rs = Math.round(s);
+  const dq = Math.abs(rq - q);
+  const dr = Math.abs(rr - r);
+  const ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) rq = -rr - rs;
+  else if (dr > ds) rr = -rq - rs;
+  return [rq, rr];
 }
