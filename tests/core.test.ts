@@ -42,6 +42,14 @@ test('same seed and commands produce identical hashes', () => {
   }
 });
 
+test('seed contract accepts exactly the uint32 domain', () => {
+  assert.doesNotThrow(() => createState({ width: 1, height: 1, depth: 1 }, 0));
+  assert.doesNotThrow(() => createState({ width: 1, height: 1, depth: 1 }, 0xffff_ffff));
+  for (const invalid of [-1, 0x1_0000_0000, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => createState({ width: 1, height: 1, depth: 1 }, invalid), RangeError);
+  }
+});
+
 test('state hash is independent of shape key insertion order', () => {
   const reordered = { depth: 2, width: 4, height: 3 } as GridShape;
   assert.equal(stateHash(createState(shape, 42)), stateHash(createState(reordered, 42)));
