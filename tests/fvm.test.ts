@@ -92,7 +92,7 @@ test('forward Euler shows first-order temporal convergence', () => {
     Math.sin(i * 0.31) + 0.2 * Math.cos(i * 0.17),
   );
   const integrate = (steps: number): Float64Array => {
-    let state = initial.slice();
+    let state: Float64Array = initial.slice();
     const dt = 0.2 / steps;
     for (let step = 0; step < steps; step += 1) {
       state = diffusionStep(state, shape, { ...geometry, diffusivity: 0.5, dt });
