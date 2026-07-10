@@ -1,0 +1,63 @@
+# ROADMAP — golhex-3d (`ENG-06`)
+
+Status: **M0 aktiv** · 2026-07-10 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
+Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
+
+## Milestone M0 — Fundament
+
+- **#1 Repo-Haertung + Fundament-Docs.** CI-Workflow (lint+test), Dependabot, Branch-Protection,
+  `00_landkarte/` + `docs/CHARTER.md` + `docs/non-goals.md` (Scope-Schutzmauer G6).
+  DoD: CI gruen auf leerem Geruest.
+- **#2 CONCEPT v0.2 + ADRs.** cwzl-Analyse einarbeiten (F1/F6-Korrekturen ins CONCEPT);
+  ADR-001 (Reproduzierbarkeit R1-R3), ADR-002 (Prismen-Saeulen statt HCP),
+  ADR-003 (Sprache/Bake), `FVM_operator.md`. DoD: v0.2 im Repo + Drive-Spiegel.
+- **#3 Hex-Geometrie-Port.** `src/hex/` aus HexGol `hex-geom.js` portieren: axial q,r + z-Ebene,
+  1D-Offset-Index `I(q,r,z)=z*W*H+r*W+q`, Nachbar-Iteratoren 6+2. DoD: Unit-Tests
+  Nachbarschaft/Index, Roundtrip axial<->kartesisch.
+
+## Milestone M1 — L0/L1 (reduzierter Start)
+
+- **#4 L0 Hex-Prisma-Viewer.** Eine Zelle -> extrudiertes Prisma, Three.js offline (Viewer-Muster
+  von Nigin-3D: Drag/Zoom/Reset, Zurueck+Schliessen). DoD: Screenshot-Gate = Marco (Optik = Marco).
+- **#5 Engine-Adapter CA/rval (KEIN Neubau).** `src/engines/` adaptiert golhex-v29-Logik.
+  DoD: **Paritaets-Test** — 2D-Feldzustand nach N Schritten **bitgleich** zur golhex-Referenz
+  (Golden Vectors aus v29 exportieren).
+- **#6 L1 Feld -> Objekt.** Belegte Zellen -> `THREE.InstancedMesh`-Prismen; rval-Wert = Hoehe
+  (Heightfield); nur Matrizen/Farben pro Tick updaten, kein Mesh-Rebuild. DoD: Determinismus-Test
+  (Seed -> identischer Geometrie-Hash, **R3 im Backend**), Web Worker fuer den Tick-Loop.
+- **#7 Number-Field (Collatz).** `v_2(3n+1)` exakt (disjunkte Klassen) -> Hoehe/Farbe.
+  DoD: Tests gegen direkt berechnete Referenz.
+
+## Milestone M2 — L2 Volumen + konservatives Feld
+
+- **#8 3D-FVM-Diffusion.** `FVM_operator.md` implementieren (c_xy, c_z vorberechnet),
+  **Stabilitaets-Assert** `dt <= V/sum_j(A_ij D_ij/d_ij)`. DoD: Erhaltungs-Test (Masse bis 1e-12),
+  Konvergenz-Test (dt, dt/2, dt/4), Symmetrie-Test, Isotropie-Regression (Fourier-Symbol-Check).
+- **#9 rval-Wasser volumetrisch.** Masse-erhaltende Regel auf dem 3D-Gitter. DoD: 2D-Schnitt
+  reproduziert die 2D-Engine (Paritaet), 3D-Masse erhalten.
+- **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
+  identische Event-Liste -> identischer Hash; Ergebnis-Labels sensitive/unstable/stochastic
+  (nicht "Chaos"-Behauptung).
+
+## Milestone M3 — L3 Iso-Flaeche + Bake
+
+- **#11 Surface Nets auf Hexprismen-Dual.** 1 Vertex/geschnittene Zelle, Interpolation entlang der
+  8 Nachbar-Achsen, Vertex-Clamping. DoD: watertight-Check.
+- **#12 Manifold-Gate + Repair.** Non-Manifold-Edge-Check (Wiederverwendung Tool3D-Print v1.5.1),
+  Vertex-Splitting fuer ambige Zellen. DoD: 0 offene Kanten, 0 Non-Manifold-Edges auf Testkoerpern
+  (Kugel-/Zylinder-SDF).
+- **#13 glTF/GLB-Export** an Tool3D-Print-Validator. DoD: Validator-Score dokumentiert.
+
+## Milestone M4 — Kern-Haertung (danach, bei Bedarf)
+
+- **#14 Rust/WASM-Kern** (noetig fuer HQST-3D/Kuramoto): libm, kein Relaxed-SIMD, NaN-Guard,
+  Cargo.lock-Pin. DoD: identischer State-Hash Chrome/Firefox/Edge nach 1000 Ticks (**R3 cross-browser**).
+- **#15 HQST-3D.** Crank-Nicolson auf dem 3D-Gitter, Norm-Gate `|1 - Norm| < 1e-10`.
+- **#16 (Forschung, optional) HCP/FCC-Gitter-Spike** (ADR-002-Alternative) — **NUR nach Go**.
+- **#17 (Forschung, optional) Kuramoto 2. Ordnung** als neue Engine — **NUR nach Go**.
+
+## Querschnitt (jede PR)
+
+Kein Merge ohne: **Tests gruen** · **Determinismus-Hash-Test** · relevantes **Erhaltungs-Gate** ·
+**Paritaets-Regression**, wo 2D-Referenz existiert · ehrliche Selbst-Messung (007-Regel). Kein Self-Cert;
+Equalita ratifiziert, Data loggt, Marco entscheidet Promotion.
