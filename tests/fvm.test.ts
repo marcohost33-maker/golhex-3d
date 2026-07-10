@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { axialToCartesian, indexOf, type GridShape } from '../src/hex/grid.js';
+import { applyLaplacian, diffusionStep, fvmCoefficients, maxStableTimeStep } from '../src/core/fvm.js';
+
+const geometry = { edgeLength: 1, height: 1 } as const;
+
+test('FVM coefficients and explicit stability bound match the specification', () => {
+  const coefficients = fvmCoefficients(geometry);
+  assert.ok(Math.abs(coefficients.lateral - 2 / 9) < 1e-15);
+  assert.equal(coefficients.vertical, 1);
+  assert.ok(Math.abs(maxStableTimeStep(geometry, 1) - 0.3) < 1e-15);
+});
+
+test('stability bound fails closed', () => {
+  const shape: GridShape = { width: 2, height: 2, depth: 2 };
+  const field = new Float64Array(8);
+  assert.doesNotThrow(() => diffusionStep(field, shape, { ...geometry, diffusivity: 1, dt: 0.3 }));
+  assert.throws(
+    () => diffusionStep(field, shape, { ...geometry, diffusivity: 1, dt: 0.300001 }),
+    /stability bound/,
+  );
+});
+
+test('constant field is a null mode under no-flux boundaries', () => {
+  const shape: GridShape = { width: 4, height: 4, depth: 3 };
+  const field = new Float64Array(shape.width * shape.height * shape.depth).fill(7.25);
+  const next = diffusionStep(field, shape, { ...geometry, diffusivity: 0.75, dt: 0.1 });
+  assert.deepEqual([...next], [...field]);
+});
+
+test('one explicit step conserves total mass to floating-point tolerance', () => {
+  const shape: GridShape = { width: 5, height: 4, depth: 3 };
+  const field = Float64Array.from({ length: shape.width * shape.height * shape.depth }, (_, i) =>
+    Math.sin(i * 0.37) + 2,
+  );
+  const before = field.reduce((sum, value) => sum + value, 0);
+  const next = diffusionStep(field, shape, { ...geometry, diffusivity: 0.8, dt: 0.2 });
+  const after = next.reduce((sum, value) => sum + value, 0);
+  assert.ok(Math.abs(after - before) < 1e-12, `${after} != ${before}`);
+});
+
+test('laplacian is exact on x^2 + y^2 + z^2 at an interior cell', () => {
+  const shape: GridShape = { width: 5, height: 5, depth: 5 };
+  const field = new Float64Array(shape.width * shape.height * shape.depth);
+  for (let z = 0; z < shape.depth; z += 1) {
+    for (let r = 0; r < shape.height; r += 1) {
+      for (let q = 0; q < shape.width; q += 1) {
+        const [x, y] = axialToCartesian(q, r, geometry.edgeLength);
+        field[indexOf({ q, r, z }, shape)] = x * x + y * y + (z * geometry.height) ** 2;
+      }
+    }
+  }
+  const laplacian = applyLaplacian(field, shape, geometry);
+  const center = laplacian[indexOf({ q: 2, r: 2, z: 2 }, shape)] ?? Number.NaN;
+  assert.ok(Math.abs(center - 6) < 1e-12, `expected 6, got ${center}`);
+});
+
+test('zero diffusivity is an exact no-op and invalid fields fail closed', () => {
+  const shape: GridShape = { width: 1, height: 1, depth: 1 };
+  const field = Float64Array.of(3);
+  assert.deepEqual([...diffusionStep(field, shape, { ...geometry, diffusivity: 0, dt: 10 })], [3]);
+  assert.throws(() => applyLaplacian(Float64Array.of(Number.NaN), shape, geometry), /finite values/);
+  assert.throws(() => diffusionStep(field, shape, { ...geometry, diffusivity: -1, dt: 0.1 }), RangeError);
+});
