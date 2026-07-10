@@ -8,6 +8,14 @@ export interface SimulationState {
   readonly cells: Uint8Array;
 }
 
+const UINT32_MAX = 0xffff_ffff;
+
+function assertSeed(seed: number): void {
+  if (!Number.isInteger(seed) || seed < 0 || seed > UINT32_MAX) {
+    throw new RangeError('seed must be an unsigned 32-bit integer');
+  }
+}
+
 function nextRandom(state: number): number {
   let x = state | 0;
   x ^= x << 13;
@@ -26,7 +34,7 @@ export function validateState(state: SimulationState): void {
   if (!Number.isSafeInteger(state.tick) || state.tick < 0) {
     throw new RangeError('tick must be a non-negative safe integer');
   }
-  if (!Number.isSafeInteger(state.seed)) throw new TypeError('seed must be a safe integer');
+  assertSeed(state.seed);
   if (!(state.cells instanceof Uint8Array)) throw new TypeError('cells must be a Uint8Array');
 
   const expected = state.shape.width * state.shape.height * state.shape.depth;
@@ -38,7 +46,7 @@ export function validateState(state: SimulationState): void {
 
 export function createState(shape: GridShape, seed: number): SimulationState {
   const normalizedShape = canonicalShape(shape);
-  if (!Number.isSafeInteger(seed)) throw new TypeError('seed must be a safe integer');
+  assertSeed(seed);
   const cells = new Uint8Array(normalizedShape.width * normalizedShape.height * normalizedShape.depth);
   let random = seed >>> 0;
   for (let index = 0; index < cells.length; index += 1) {
