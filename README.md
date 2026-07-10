@@ -32,5 +32,18 @@ auditieren / verbessern). Siehe `00_landkarte/README.md`.
 - **Google Drive** `G:/Meine Ablage/Vero/` = kanonische Wissens-/Evidenz-Ablage (Rückverweis).
 
 ## Status
-Scaffold (Ordner-Template). Fleet-Härtung (LICENSE/CI/Dependabot/Branch-Protection)
-folgt in der Härtungs-Welle (Landkarte §7). Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
+**M0 Fundament** (nur Docs/ADRs, kein Sim-/Render-Code). Charter, Non-Goals, ADR-001..003,
+FVM-Operator (numerisch verifiziert), Roadmap M0-M4 und offene Entscheide liegen in `docs/`.
+Fleet-Härtung (LICENSE/CI/Dependabot/Branch-Protection) folgt in der Härtungs-Welle
+(Landkarte §7). Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
+
+## Doku-Einstieg (`docs/`)
+- `CHARTER.md` — Zweck, Engine-Wiederverwendung, Renderer-Trennung, Leiter L0-L6.
+- `non-goals.md` — Scope-Schutzmauer (keine Menschen/MRT/Scan/Medizin).
+- `ADR/ADR-001-reproduzierbarkeit.md` — R1/R2/R3 + Provenienz + Gate-Stufung.
+- `ADR/ADR-002-prismen-saeulen.md` — Prismen-Säulen (8 Nachbarn) statt HCP.
+- `ADR/ADR-003-sprache-und-bake.md` — TS-only L0-L1 / WASM ab L2; Surface Nets + Manifold-Gate.
+- `FVM_operator.md` — verifizierter 3D-FVM-Laplace + Stabilitäts-Assert.
+- `ROADMAP.md` — Milestones M0-M4 / Issues #1-#17.
+- `OPEN_DECISIONS.md` — E1/E2/E3 + offene Challenge (WASM-Kern vorziehen?).
+- `CONCEPT_golhex-3d_v0.1.md` — Konzept-Basis (v0.2 arbeitet cwzl-Analyse ein).
