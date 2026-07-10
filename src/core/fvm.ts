@@ -44,8 +44,8 @@ export function fvmCoefficients(geometry: PrismGeometry): FvmCoefficients {
 
 export function maxStableTimeStep(geometry: PrismGeometry, diffusivity: number): number {
   assertNonNegativeFinite('diffusivity', diffusivity);
-  if (diffusivity === 0) return Number.POSITIVE_INFINITY;
   const coefficients = fvmCoefficients(geometry);
+  if (diffusivity === 0) return Number.POSITIVE_INFINITY;
   return 1 / (diffusivity * (6 * coefficients.lateral + 2 * coefficients.vertical));
 }
 
