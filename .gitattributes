@@ -1,0 +1,7 @@
+# Normalise line endings to LF in the repository (Windows-Arbeitsklon-sicher,
+# verhindert CRLF-Churn in Diffs — vgl. PR #5 "kein CRLF-Churn").
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.glb binary
+*.gltf text

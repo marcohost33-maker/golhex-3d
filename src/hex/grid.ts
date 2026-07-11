@@ -83,5 +83,6 @@ export function hexRound(q: number, r: number): readonly [number, number] {
   const ds = Math.abs(rs - s);
   if (dq > dr && dq > ds) rq = -rr - rs;
   else if (dr > ds) rr = -rq - rs;
-  return [rq, rr];
+  // + 0 normalises -0 (Math.round(-0.2) === -0) so outputs are canonical.
+  return [rq + 0, rr + 0];
 }
