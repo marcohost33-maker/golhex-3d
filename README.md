@@ -32,10 +32,13 @@ auditieren / verbessern). Siehe `00_landkarte/README.md`.
 - **Google Drive** `G:/Meine Ablage/Vero/` = kanonische Wissens-/Evidenz-Ablage (Rückverweis).
 
 ## Status
-**M0 Fundament** (nur Docs/ADRs, kein Sim-/Render-Code). Charter, Non-Goals, ADR-001..003,
-FVM-Operator (numerisch verifiziert), Roadmap M0-M4 und offene Entscheide liegen in `docs/`.
-Fleet-Härtung (LICENSE/CI/Dependabot/Branch-Protection) folgt in der Härtungs-Welle
-(Landkarte §7). Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
+**M1 in Arbeit** (M0 Fundament abgeschlossen). Deterministischer 3D-Hex-Kern (`src/hex/`,
+`src/core/`) mit Golden-Hash-Tests und CI liegt auf `main`; `step()` ist als **PLACEHOLDER**
+gekennzeichnet, bis das Paritäts-Gate gegen golhex-v29 besteht (ROADMAP M1, Ticket #5).
+Fundament-Docs (Charter, Non-Goals, ADR-001..003, verifizierter FVM-Operator, Roadmap,
+offene Entscheide) liegen in `docs/`. Fleet-Härtung läuft: CI aktiv; Dependabot + CI-Pinning
+in PR #6, FVM-Diffusionskernel (L2-Vorgriff) in PR #7. Repo-Audit: `docs/REVIEW_2026-07-11.md`.
+Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
 
 ## Doku-Einstieg (`docs/`)
 - `CHARTER.md` — Zweck, Engine-Wiederverwendung, Renderer-Trennung, Leiter L0-L6.
