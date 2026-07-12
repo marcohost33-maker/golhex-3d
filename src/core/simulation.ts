@@ -8,6 +8,14 @@ export interface SimulationState {
   readonly cells: Uint8Array;
 }
 
+const UINT32_MAX = 0xffff_ffff;
+
+function assertSeed(seed: number): void {
+  if (!Number.isInteger(seed) || seed < 0 || seed > UINT32_MAX) {
+    throw new RangeError('seed must be an unsigned 32-bit integer');
+  }
+}
+
 function nextRandom(state: number): number {
   let x = state | 0;
   x ^= x << 13;
@@ -16,16 +24,36 @@ function nextRandom(state: number): number {
   return x >>> 0;
 }
 
-export function createState(shape: GridShape, seed: number): SimulationState {
+function canonicalShape(shape: GridShape): GridShape {
   validateShape(shape);
-  if (!Number.isSafeInteger(seed)) throw new TypeError('seed must be a safe integer');
-  const cells = new Uint8Array(shape.width * shape.height * shape.depth);
+  return Object.freeze({ width: shape.width, height: shape.height, depth: shape.depth });
+}
+
+export function validateState(state: SimulationState): void {
+  validateShape(state.shape);
+  if (!Number.isSafeInteger(state.tick) || state.tick < 0) {
+    throw new RangeError('tick must be a non-negative safe integer');
+  }
+  assertSeed(state.seed);
+  if (!(state.cells instanceof Uint8Array)) throw new TypeError('cells must be a Uint8Array');
+
+  const expected = state.shape.width * state.shape.height * state.shape.depth;
+  if (state.cells.length !== expected) throw new RangeError('cell buffer length does not match shape');
+  for (const cell of state.cells) {
+    if (cell !== 0 && cell !== 1) throw new RangeError('cells must contain only binary values');
+  }
+}
+
+export function createState(shape: GridShape, seed: number): SimulationState {
+  const normalizedShape = canonicalShape(shape);
+  assertSeed(seed);
+  const cells = new Uint8Array(normalizedShape.width * normalizedShape.height * normalizedShape.depth);
   let random = seed >>> 0;
   for (let index = 0; index < cells.length; index += 1) {
     random = nextRandom(random || 0x9e3779b9);
     cells[index] = random & 1;
   }
-  return { shape: Object.freeze({ ...shape }), tick: 0, seed, cells };
+  return Object.freeze({ shape: normalizedShape, tick: 0, seed, cells });
 }
 
 /**
@@ -50,21 +78,29 @@ export const STEP_RULE = 'PLACEHOLDER-conway-b3s23' as const;
  * scope until the parity-gated engine port (#5) replaces it.
  */
 export function step(state: SimulationState): SimulationState {
-  validateShape(state.shape);
+  validateState(state);
   const expected = state.shape.width * state.shape.height * state.shape.depth;
-  if (state.cells.length !== expected) throw new RangeError('cell buffer length does not match shape');
   const next = new Uint8Array(expected);
   for (let index = 0; index < expected; index += 1) {
     const coord = coordOf(index, state.shape);
     let active = 0;
-    for (const neighbor of neighbors(coord, state.shape)) active += state.cells[indexOf(neighbor, state.shape)] ?? 0;
+    for (const neighbor of neighbors(coord, state.shape)) {
+      active += state.cells[indexOf(neighbor, state.shape)] ?? 0;
+    }
     const self = state.cells[index] ?? 0;
     next[index] = active === 3 || (self === 1 && active === 2) ? 1 : 0;
   }
-  return { shape: state.shape, tick: state.tick + 1, seed: state.seed, cells: next };
+  return Object.freeze({ shape: state.shape, tick: state.tick + 1, seed: state.seed, cells: next });
 }
 
 export function stateHash(state: SimulationState): string {
-  const header = JSON.stringify({ shape: state.shape, tick: state.tick, seed: state.seed, encoding: 'u8-v1' });
-  return createHash('sha256').update(header).update('\0').update(state.cells).digest('hex');
+  validateState(state);
+  const header = JSON.stringify({
+    schema: 'golhex-state-hash-v1',
+    shape: { width: state.shape.width, height: state.shape.height, depth: state.shape.depth },
+    tick: state.tick,
+    seed: state.seed,
+    encoding: 'u8-binary-v1',
+  });
+  return createHash('sha256').update(header, 'utf8').update('\0').update(state.cells).digest('hex');
 }

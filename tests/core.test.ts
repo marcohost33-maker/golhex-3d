@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { axialToCartesian, cartesianToAxial, coordOf, indexOf, neighbors, type GridShape } from '../src/hex/grid.js';
-import { createState, stateHash, step } from '../src/core/simulation.js';
+import { createState, stateHash, step, validateState } from '../src/core/simulation.js';
 
 const shape: GridShape = { width: 4, height: 3, depth: 2 };
 
@@ -13,8 +13,8 @@ const shape: GridShape = { width: 4, height: 3, depth: 2 };
 // - AFTER_20_PLACEHOLDER pins the full current pipeline INCLUDING the PLACEHOLDER
 //   step() (Conway B3/S23). It is EXPECTED to change when the parity-gated engine
 //   adapter (#5) replaces step(); update it deliberately in that PR.
-const GOLDEN_HASH_INITIAL = 'db928db36469bbb16e2e5765bb195cb20ff305359ace69a01407fa5e8897faa0';
-const GOLDEN_HASH_AFTER_20_PLACEHOLDER = 'de98c6e3516ebf4037262e667bcf3329f7fe22cab2902c1b2435d77ee888e1a9';
+const GOLDEN_HASH_INITIAL = '01de0543cb13d17c300a72020252a60be29dd6a3c4679e857d7159cc68705783';
+const GOLDEN_HASH_AFTER_20_PLACEHOLDER = '5062687135e6893cb66d5bfbe0c8ad7febf46f1b6fb4657ca909c405b513417a';
 
 test('index mapping round-trips every cell', () => {
   const size = shape.width * shape.height * shape.depth;
@@ -42,10 +42,38 @@ test('same seed and commands produce identical hashes', () => {
   }
 });
 
+test('seed contract accepts exactly the uint32 domain', () => {
+  assert.doesNotThrow(() => createState({ width: 1, height: 1, depth: 1 }, 0));
+  assert.doesNotThrow(() => createState({ width: 1, height: 1, depth: 1 }, 0xffff_ffff));
+  for (const invalid of [-1, 0x1_0000_0000, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => createState({ width: 1, height: 1, depth: 1 }, invalid), RangeError);
+  }
+});
+
+test('state hash is independent of shape key insertion order', () => {
+  const reordered = { depth: 2, width: 4, height: 3 } as GridShape;
+  assert.equal(stateHash(createState(shape, 42)), stateHash(createState(reordered, 42)));
+});
+
 test('state hash commits to metadata and cell bytes', () => {
   const state = createState(shape, 7);
-  const changed = { ...state, tick: state.tick + 1 };
-  assert.notEqual(stateHash(state), stateHash(changed));
+  const changedTick = { ...state, tick: state.tick + 1 };
+  assert.notEqual(stateHash(state), stateHash(changedTick));
+
+  const changedCells = { ...state, cells: state.cells.slice() };
+  changedCells.cells[0] = changedCells.cells[0] === 0 ? 1 : 0;
+  assert.notEqual(stateHash(state), stateHash(changedCells));
+});
+
+test('invalid state representations fail closed', () => {
+  const state = createState({ width: 1, height: 1, depth: 1 }, 1);
+  state.cells[0] = 2;
+  assert.throws(() => validateState(state), RangeError);
+  assert.throws(() => step(state), RangeError);
+  assert.throws(() => stateHash(state), RangeError);
+
+  const invalidTick = { ...createState({ width: 1, height: 1, depth: 1 }, 1), tick: -1 };
+  assert.throws(() => validateState(invalidTick), RangeError);
 });
 
 test('state hash matches pinned golden literal (encoding drift guard)', () => {
@@ -63,10 +91,8 @@ test('axial<->cartesian round-trips every cell for multiple radii', () => {
       for (let r = 0; r < shape.height; r += 1) {
         const [x, y] = axialToCartesian(q, r, radius);
         const [q2, r2] = cartesianToAxial(x, y, radius);
-        // analytic inverse: fractional result equals the integer input to fp precision
         assert.ok(Math.abs(q2 - q) < 1e-9, `q drift at (${q},${r}) radius ${radius}: ${q2}`);
         assert.ok(Math.abs(r2 - r) < 1e-9, `r drift at (${q},${r}) radius ${radius}: ${r2}`);
-        // and rounding recovers the exact integer cell (+ 0 normalises -0 -> 0)
         assert.equal(Math.round(q2) + 0, q);
         assert.equal(Math.round(r2) + 0, r);
       }
