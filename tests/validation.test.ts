@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { indexOf, neighbors, type GridShape, type HexCoord3 } from '../src/hex/grid.js';
+import { step, type SimulationState } from '../src/core/simulation.js';
+import { compareExhaustively, enumerateBinaryTraces } from '../src/validation/bounded-oracle.js';
+import {
+  applicable,
+  computeLifeModelDigest,
+  evaluateNext,
+  notApplicable,
+  validateClaimAssessment,
+  validateLifeModel,
+  type LifeModelDefinition,
+  type NextSemantics,
+  type RuleResult,
+  type VersionedLifeModel,
+} from '../src/validation/rules.js';
+
+const NEXT_SEMANTICS: readonly NextSemantics[] = ['STRONG', 'WEAK', 'NOT_APPLICABLE_AT_END'];
+
+test('applicability is separated from verdict', () => {
+  assert.deepEqual(notApplicable('no successor'), {
+    applicability: 'NOT_APPLICABLE',
+    verdict: null,
+    reason: 'no successor',
+  });
+  assert.deepEqual(applicable('INCONCLUSIVE'), {
+    applicability: 'APPLICABLE',
+    verdict: 'INCONCLUSIVE',
+  });
+});
+
+test('terminal next semantics are explicit and non-interchangeable', () => {
+  const trace = [false] as const;
+  assert.equal(evaluateNext(trace, 0, Boolean, 'STRONG').verdict, 'FALSE');
+  assert.equal(evaluateNext(trace, 0, Boolean, 'WEAK').verdict, 'TRUE');
+  assert.deepEqual(evaluateNext(trace, 0, Boolean, 'NOT_APPLICABLE_AT_END'), {
+    applicability: 'NOT_APPLICABLE',
+    verdict: null,
+    reason: 'transition claim has no observed successor',
+  });
+});
+
+interface NextCase {
+  readonly trace: readonly boolean[];
+  readonly index: number;
+  readonly semantics: NextSemantics;
+}
+
+function oracleNext(input: NextCase): Pick<RuleResult, 'applicability' | 'verdict'> {
+  if (input.index + 1 < input.trace.length) {
+    return {
+      applicability: 'APPLICABLE',
+      verdict: input.trace[input.index + 1] === true ? 'TRUE' : 'FALSE',
+    };
+  }
+  if (input.semantics === 'STRONG') return { applicability: 'APPLICABLE', verdict: 'FALSE' };
+  if (input.semantics === 'WEAK') return { applicability: 'APPLICABLE', verdict: 'TRUE' };
+  return { applicability: 'NOT_APPLICABLE', verdict: null };
+}
+
+test('bounded exhaustive oracle covers every binary trace through k=4', () => {
+  const traces = enumerateBinaryTraces(4);
+  assert.equal(traces.length, 62);
+
+  const cases: NextCase[] = [];
+  for (const trace of traces) {
+    for (let index = 0; index < trace.length; index += 1) {
+      for (const semantics of NEXT_SEMANTICS) cases.push({ trace, index, semantics });
+    }
+  }
+
+  const report = compareExhaustively(
+    cases,
+    (input) => {
+      const result = evaluateNext(input.trace, input.index, Boolean, input.semantics);
+      return { applicability: result.applicability, verdict: result.verdict };
+    },
+    oracleNext,
+    (actual, expected) => actual.applicability === expected.applicability && actual.verdict === expected.verdict,
+  );
+
+  assert.equal(report.cases, 774);
+  assert.deepEqual(report.mismatches, []);
+});
+
+test('metamorphic: extending a trace cannot change an already-observed next verdict', () => {
+  for (const trace of enumerateBinaryTraces(4)) {
+    if (trace.length < 2) continue;
+    for (let index = 0; index < trace.length - 1; index += 1) {
+      for (const extension of [false, true] as const) {
+        const extended = [...trace, extension];
+        for (const semantics of NEXT_SEMANTICS) {
+          const before = evaluateNext(trace, index, Boolean, semantics);
+          const after = evaluateNext(extended, index, Boolean, semantics);
+          assert.equal(after.applicability, before.applicability);
+          assert.equal(after.verdict, before.verdict);
+        }
+      }
+    }
+  }
+});
+
+const LIFE_MODEL: LifeModelDefinition = {
+  id: 'golhex.life.example',
+  version: '1.0.0',
+  observables: ['state_change', 'self_maintenance_proxy'],
+  operationalization: 'A configured proxy model evaluated only over declared observables.',
+  identifiabilityCriteria: ['Each observable is measurable from the selected trace.'],
+  falsificationCriteria: ['A required observable violates its declared threshold.'],
+  scope: 'bounded simulation trace',
+  population: 'selected simulated cells',
+  confounders: ['boundary effects', 'placeholder dynamics'],
+  claimType: 'PROXY',
+};
+
+test('life-model digest binds operationalization and falsification metadata', () => {
+  const model: VersionedLifeModel = { ...LIFE_MODEL, digest: computeLifeModelDigest(LIFE_MODEL) };
+  assert.doesNotThrow(() => validateLifeModel(model));
+
+  const mutated: VersionedLifeModel = {
+    ...model,
+    operationalization: `${model.operationalization} silently changed`,
+  };
+  assert.throws(() => validateLifeModel(mutated), /digest mismatch/);
+});
+
+test('PROVEN is claim-typed and requires proof scope', () => {
+  assert.doesNotThrow(() => validateClaimAssessment({
+    kind: 'FORMAL_MODEL_THEOREM',
+    status: 'PROVEN',
+    proofScope: 'finite model M under assumptions A',
+    proofReference: 'proof://artifact/sha256/example',
+    assumptionsDigest: 'sha256:example',
+  }));
+
+  assert.throws(() => validateClaimAssessment({
+    kind: 'EMPIRICAL_WORLD_CLAIM',
+    status: 'PROVEN',
+    proofScope: 'model only',
+    proofReference: 'proof://artifact/example',
+    assumptionsDigest: 'sha256:example',
+  }), /not valid/);
+
+  assert.throws(() => validateClaimAssessment({
+    kind: 'ALGORITHMIC_PROPERTY',
+    status: 'PROVEN',
+  }), /requires proofScope/);
+
+  assert.doesNotThrow(() => validateClaimAssessment({
+    kind: 'EMPIRICAL_WORLD_CLAIM',
+    status: 'VALIDATED',
+  }));
+});
+
+function stateWithActive(shape: GridShape, active: readonly HexCoord3[], tick = 0): SimulationState {
+  const cells = new Uint8Array(shape.width * shape.height * shape.depth);
+  for (const coord of active) cells[indexOf(coord, shape)] = 1;
+  return { shape, tick, seed: 0, cells };
+}
+
+function add(center: HexCoord3, offset: readonly [number, number, number]): HexCoord3 {
+  return { q: center.q + offset[0], r: center.r + offset[1], z: center.z + offset[2] };
+}
+
+function rotate60(offset: readonly [number, number, number]): readonly [number, number, number] {
+  const [q, r, z] = offset;
+  return [-r, q + r, z];
+}
+
+test('metamorphic: placeholder rule is locally translation-equivariant away from boundaries', () => {
+  const shape = { width: 9, height: 9, depth: 3 } as const;
+  const pattern = [[1, 0, 0], [0, 1, 0], [-1, 1, 0]] as const;
+  const a = { q: 3, r: 3, z: 1 } as const;
+  const b = { q: 5, r: 4, z: 1 } as const;
+
+  const nextA = step(stateWithActive(shape, pattern.map((offset) => add(a, offset))));
+  const nextB = step(stateWithActive(shape, pattern.map((offset) => add(b, offset))));
+  assert.equal(nextA.cells[indexOf(a, shape)], nextB.cells[indexOf(b, shape)]);
+});
+
+test('metamorphic: planar D6 rotations preserve the center update for the isotropic placeholder rule', () => {
+  const shape = { width: 11, height: 11, depth: 3 } as const;
+  const center = { q: 5, r: 5, z: 1 } as const;
+  let pattern: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 0], [-1, 1, 0]];
+  const outputs: number[] = [];
+
+  for (let rotation = 0; rotation < 6; rotation += 1) {
+    const state = stateWithActive(shape, pattern.map((offset) => add(center, offset)));
+    outputs.push(step(state).cells[indexOf(center, shape)] ?? -1);
+    pattern = pattern.map(rotate60);
+  }
+
+  assert.deepEqual(outputs, [1, 1, 1, 1, 1, 1]);
+});
+
+test('metamorphic: a change outside the radius-1 causal neighborhood cannot affect the next center state', () => {
+  const shape = { width: 7, height: 7, depth: 3 } as const;
+  const center = { q: 3, r: 3, z: 1 } as const;
+  const local = [center, { q: 4, r: 3, z: 1 }, { q: 3, r: 4, z: 1 }] as const;
+  const baseline = stateWithActive(shape, local);
+  const perturbed = stateWithActive(shape, [...local, { q: 0, r: 0, z: 0 }]);
+
+  assert.equal(
+    step(baseline).cells[indexOf(center, shape)],
+    step(perturbed).cells[indexOf(center, shape)],
+  );
+});
+
+test('metamorphic precondition guard: boundary topology is not treated as translation/D6 invariant', () => {
+  const shape = { width: 7, height: 7, depth: 3 } as const;
+  assert.equal(neighbors({ q: 3, r: 3, z: 1 }, shape).length, 8);
+  assert.equal(neighbors({ q: 0, r: 0, z: 0 }, shape).length, 3);
+});
