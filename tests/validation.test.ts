@@ -11,6 +11,7 @@ import {
   validateClaimAssessment,
   validateLifeModel,
   type EvidenceClaimKind,
+  type LifeClaimType,
   type LifeModelDefinition,
   type NextSemantics,
   type RuleResult,
@@ -124,6 +125,22 @@ test('life-model digest binds operationalization and falsification metadata', ()
     operationalization: `${model.operationalization} silently changed`,
   };
   assert.throws(() => validateLifeModel(mutated), /digest mismatch/);
+});
+
+test('life-model claim type is restricted to MODEL|PROXY (ontology claims fail closed)', () => {
+  // The digest is computed OVER claimType, so a forged claim type with a
+  // recomputed digest is internally consistent: only an explicit check catches it.
+  const forged = { ...LIFE_MODEL, claimType: 'ONTOLOGICAL' as LifeClaimType };
+  const model: VersionedLifeModel = { ...forged, digest: computeLifeModelDigest(forged) };
+  assert.equal(model.digest, computeLifeModelDigest(model), 'precondition: digest is self-consistent');
+
+  assert.throws(() => validateLifeModel(model), /claimType must be MODEL or PROXY, got ONTOLOGICAL/);
+
+  // Control: both sanctioned claim types still validate.
+  for (const claimType of ['MODEL', 'PROXY'] as const) {
+    const ok = { ...LIFE_MODEL, claimType };
+    assert.doesNotThrow(() => validateLifeModel({ ...ok, digest: computeLifeModelDigest(ok) }));
+  }
 });
 
 test('PROVEN is claim-typed and requires proof scope', () => {

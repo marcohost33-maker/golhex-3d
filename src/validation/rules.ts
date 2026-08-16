@@ -122,6 +122,13 @@ export function validateLifeModel(model: VersionedLifeModel): void {
   requireNonEmpty('population', model.population);
   for (const confounder of model.confounders) requireNonEmpty('confounder', confounder);
 
+  // ADR-004 section 5: a life claim is a MODEL or PROXY claim, never an ontological
+  // one. The digest cannot carry this check: it is computed over claimType, so a
+  // forged claimType with a recomputed digest is self-consistent and would pass.
+  if (model.claimType !== 'MODEL' && model.claimType !== 'PROXY') {
+    throw new RangeError(`claimType must be MODEL or PROXY, got ${String(model.claimType)}`);
+  }
+
   const expected = computeLifeModelDigest(model);
   if (model.digest !== expected) throw new Error('life model digest mismatch');
 }
