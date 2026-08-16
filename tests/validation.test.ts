@@ -10,6 +10,7 @@ import {
   notApplicable,
   validateClaimAssessment,
   validateLifeModel,
+  type EvidenceClaimKind,
   type LifeModelDefinition,
   type NextSemantics,
   type RuleResult,
@@ -151,6 +152,32 @@ test('PROVEN is claim-typed and requires proof scope', () => {
     kind: 'EMPIRICAL_WORLD_CLAIM',
     status: 'VALIDATED',
   }));
+});
+
+test('PROVEN uses an allowlist: an unknown claim kind is rejected, not admitted', () => {
+  // A kind that ADR-004 never sanctioned. A denylist implementation admits it;
+  // the allowlist required by ADR-004 section 6 must reject it even though every
+  // proof-metadata field is present and non-empty.
+  const invented = 'ONTOLOGICAL_LIFE_CLAIM' as EvidenceClaimKind;
+  assert.throws(() => validateClaimAssessment({
+    kind: invented,
+    status: 'PROVEN',
+    proofScope: 'finite model M under assumptions A',
+    proofReference: 'proof://artifact/sha256/example',
+    assumptionsDigest: 'sha256:example',
+  }), /PROVEN is not valid for claim kind ONTOLOGICAL_LIFE_CLAIM/);
+
+  // Control: the two sanctioned kinds still pass with the same metadata, so the
+  // rejection above is about the kind and not about the payload.
+  for (const kind of ['FORMAL_MODEL_THEOREM', 'ALGORITHMIC_PROPERTY'] as const) {
+    assert.doesNotThrow(() => validateClaimAssessment({
+      kind,
+      status: 'PROVEN',
+      proofScope: 'finite model M under assumptions A',
+      proofReference: 'proof://artifact/sha256/example',
+      assumptionsDigest: 'sha256:example',
+    }));
+  }
 });
 
 function stateWithActive(shape: GridShape, active: readonly HexCoord3[], tick = 0): SimulationState {

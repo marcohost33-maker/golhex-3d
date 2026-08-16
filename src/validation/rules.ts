@@ -126,11 +126,23 @@ export function validateLifeModel(model: VersionedLifeModel): void {
   if (model.digest !== expected) throw new Error('life model digest mismatch');
 }
 
+/**
+ * ADR-004 §6 is an ALLOWLIST, not a denylist: `PROVEN` is permitted only for
+ * `FORMAL_MODEL_THEOREM` and `ALGORITHMIC_PROPERTY`. Enumerating the forbidden
+ * kinds instead would silently admit every kind added later (or any value that
+ * reaches the validator from unchecked JSON), which is exactly the failure mode
+ * this validator exists to prevent.
+ */
+const PROVABLE_CLAIM_KINDS: ReadonlySet<string> = new Set<EvidenceClaimKind>([
+  'FORMAL_MODEL_THEOREM',
+  'ALGORITHMIC_PROPERTY',
+]);
+
 export function validateClaimAssessment(assessment: ClaimAssessment): void {
   if (assessment.status !== 'PROVEN') return;
 
-  if (assessment.kind === 'EMPIRICAL_WORLD_CLAIM' || assessment.kind === 'INTERPRETATION') {
-    throw new Error(`PROVEN is not valid for claim kind ${assessment.kind}`);
+  if (!PROVABLE_CLAIM_KINDS.has(assessment.kind)) {
+    throw new Error(`PROVEN is not valid for claim kind ${String(assessment.kind)}`);
   }
 
   if (assessment.proofScope === undefined || assessment.proofReference === undefined || assessment.assumptionsDigest === undefined) {
