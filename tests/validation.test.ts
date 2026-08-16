@@ -43,6 +43,21 @@ test('terminal next semantics are explicit and non-interchangeable', () => {
   });
 });
 
+test('unknown terminal semantics fail closed instead of returning undefined', () => {
+  const trace = [false] as const;
+  const invented = 'EVENTUALLY' as NextSemantics;
+
+  assert.throws(
+    () => evaluateNext(trace, 0, Boolean, invented),
+    (error: unknown) => error instanceof RangeError
+      && /unknown terminal semantics: EVENTUALLY/.test((error as RangeError).message),
+  );
+
+  // The guard must only fire at the terminal position: with a successor present
+  // the semantics are irrelevant and evaluation still yields a verdict.
+  assert.equal(evaluateNext([false, true], 0, Boolean, invented).verdict, 'TRUE');
+});
+
 interface NextCase {
   readonly trace: readonly boolean[];
   readonly index: number;

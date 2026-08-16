@@ -91,6 +91,11 @@ export function evaluateNext<T>(
       return applicable('TRUE', 'weak next is satisfied at end of finite trace');
     case 'NOT_APPLICABLE_AT_END':
       return notApplicable('transition claim has no observed successor');
+    // The union is exhaustive at compile time, but this validator also receives
+    // values from unchecked sources. Falling through would return undefined and
+    // read as "no verdict" instead of "the semantics were never decided".
+    default:
+      throw new RangeError('unknown terminal semantics: ' + String(semantics));
   }
 }
 
