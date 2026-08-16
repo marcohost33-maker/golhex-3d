@@ -227,30 +227,63 @@ function rotate60(offset: readonly [number, number, number]): readonly [number, 
   return [-r, q + r, z];
 }
 
+function liveCount(state: SimulationState): number {
+  let total = 0;
+  for (const cell of state.cells) total += cell;
+  return total;
+}
+
+function canonicalPattern(pattern: readonly (readonly [number, number, number])[]): string {
+  return JSON.stringify([...pattern].map((offset) => [...offset]).sort());
+}
+
 test('metamorphic: placeholder rule is locally translation-equivariant away from boundaries', () => {
   const shape = { width: 9, height: 9, depth: 3 } as const;
   const pattern = [[1, 0, 0], [0, 1, 0], [-1, 1, 0]] as const;
   const a = { q: 3, r: 3, z: 1 } as const;
   const b = { q: 5, r: 4, z: 1 } as const;
 
-  const nextA = step(stateWithActive(shape, pattern.map((offset) => add(a, offset))));
-  const nextB = step(stateWithActive(shape, pattern.map((offset) => add(b, offset))));
+  const inputA = stateWithActive(shape, pattern.map((offset) => add(a, offset)));
+  const inputB = stateWithActive(shape, pattern.map((offset) => add(b, offset)));
+  const nextA = step(inputA);
+  const nextB = step(inputB);
+
   assert.equal(nextA.cells[indexOf(a, shape)], nextB.cells[indexOf(b, shape)]);
+
+  // Anti-degeneration: the equality above is also satisfied by an empty field
+  // (0 === 0) or by reading the same cell twice. Pin down that two DIFFERENT
+  // cells of two non-empty configurations were compared, and that the compared
+  // value is the non-default one.
+  assert.equal(liveCount(inputA), pattern.length, 'input A must carry the full pattern');
+  assert.equal(liveCount(inputB), pattern.length, 'input B must carry the full pattern');
+  assert.notEqual(indexOf(a, shape), indexOf(b, shape), 'the two centers must be distinct cells');
+  assert.equal(nextA.cells[indexOf(a, shape)], 1, 'compared center must be alive: 0 === 0 proves nothing');
 });
 
 test('metamorphic: planar D6 rotations preserve the center update for the isotropic placeholder rule', () => {
   const shape = { width: 11, height: 11, depth: 3 } as const;
   const center = { q: 5, r: 5, z: 1 } as const;
   let pattern: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 0], [-1, 1, 0]];
+  const start = canonicalPattern(pattern);
   const outputs: number[] = [];
+  const orbit: string[] = [];
 
   for (let rotation = 0; rotation < 6; rotation += 1) {
     const state = stateWithActive(shape, pattern.map((offset) => add(center, offset)));
+    assert.equal(liveCount(state), pattern.length, 'each rotated input must carry the full pattern');
+    orbit.push(canonicalPattern(pattern));
     outputs.push(step(state).cells[indexOf(center, shape)] ?? -1);
     pattern = pattern.map(rotate60);
   }
 
   assert.deepEqual(outputs, [1, 1, 1, 1, 1, 1]);
+
+  // Anti-degeneration: the six results above are only evidence for D6 invariance
+  // if six DIFFERENT configurations were actually evaluated. A rotation that
+  // silently degenerated to the identity would produce the same green line.
+  assert.equal(orbit.length, 6, 'six rotations must have been evaluated');
+  assert.equal(new Set(orbit).size, 6, 'the six rotated patterns must be pairwise distinct');
+  assert.equal(canonicalPattern(pattern), start, 'six 60-degree rotations must close the orbit');
 });
 
 test('metamorphic: a change outside the radius-1 causal neighborhood cannot affect the next center state', () => {
