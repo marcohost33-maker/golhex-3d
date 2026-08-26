@@ -1,7 +1,7 @@
 # ROADMAP — golhex-3d (`ENG-06`)
 
 Status: **M1 aktiv** (M0 abgeschlossen) · 2026-07-11 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
-Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
+Auflage: Sichtbarkeit und Lizenz entscheidet der Repo-Eigner (siehe README). Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
 
 > **Nummerierungs-Hinweis:** `#1-#17` sind ROADMAP-Ticket-Nummern, KEINE GitHub-Issue-Nummern.
 > GitHub vergibt Issue-/PR-Nummern fortlaufend gemischt (z.B. ist GitHub-PR #5 nicht ROADMAP-#5).
