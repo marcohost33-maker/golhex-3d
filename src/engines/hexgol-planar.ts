@@ -66,7 +66,12 @@ function validateNeighborTable(
   const expected = buildHexGolOddRNeighborTable(rows, cols);
   for (let index = 0; index < table.length; index += 1) {
     const neighbor = table[index];
-    if (!Number.isSafeInteger(neighbor) || neighbor < -1 || neighbor >= cellCount) {
+    if (
+      neighbor === undefined ||
+      !Number.isSafeInteger(neighbor) ||
+      neighbor < -1 ||
+      neighbor >= cellCount
+    ) {
       throw new RangeError(`invalid neighbor index at ${index}: ${neighbor}`);
     }
     if (neighbor !== expected[index]) {
