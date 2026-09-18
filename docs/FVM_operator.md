@@ -35,16 +35,32 @@ Das laterale `c_xy = 2/(9 a^2)` stimmt mit dem bekannten Hexgitter-Laplace
 `(2/(3 d^2)) * Summe` ueberein (mit d = d_xy = a*sqrt(3)); `c_z = 1/h^2` ist die
 Standard-Zentraldifferenz in z.
 
-## Numerische Verifikation (unabhaengiges Orakel, eigener Lauf)
+## Numerische Verifikation
 
 - **Koeffizienten:** `c_xy = 0.2222222222` == `2/(9 a^2)`; `c_z = 1.0` == `1/h^2` (a=h=1).
 - **Exakt auf Quadratfunktionen:** `L(x^2 + y^2 + z^2) = 6.000000` (Sollwert 6, analytisch).
-- **Isotropie:** Fourier-Symbol/k^2 bei k=0.05 in Richtungen x / y / z / 45-Grad-xz / 30-Grad-xy
-  ist richtungsgleich in fuehrender Ordnung (O(k^2), keine Anisotropie) — cwzl V1:
-  0.99953 / 0.99953 / 0.99979 / 0.99983 / 0.99953.
+- **Planare Symmetrie:** der laterale Anteil besitzt die erwartete D6-Symmetrie.
+- **Isotropie-Claim:** Der Operator ist im Klein-`k`-Grenzfall in fuehrender Ordnung isotrop,
+  aber **nicht exakt rotationsinvariant bei endlicher Gitterweite/Wellenzahl**. Die diskrete
+  Dispersion und Richtungsstreuung sind endlich und muessen gemessen werden.
 
-Reproduktion: Code-Exec Python (a=h=1, axial->kartesisch, 6+2-Nachbarn), Ergebnis unabhaengig
-in diesem Lauf bestaetigt (nicht nur aus der Quelle uebernommen).
+Das ausfuehrbare Gate `tests/fvm-isotropy.test.ts` analysiert deshalb nicht mehr einen separat
+hart codierten Idealstencil, sondern erzeugt reale Plane-Wave-Felder auf der Produktionsgeometrie
+und misst deren Antwort mit `applyLaplacian()`. Damit werden Geometrie, Nachbar-Iterator,
+Indexierung und Produktionskoeffizienten gemeinsam getestet. Der Sweep umfasst 512
+quasi-uniforme 3D-Richtungen plus Diagnoseachsen und prueft sowohl `a=h=1` als auch eine
+nicht-einheitliche/aspektbehaftete Geometrie `a=0.7, h=1.3`.
+
+Das Gate prueft:
+- kleine, aber messbare finite-`k`-Richtungsstreuung;
+- kleinen Fehler gegen das Kontinuums-Symbol `-|k|^2`;
+- quadratischen Fehlerabfall beim Halbieren der dimensionslosen Wellenzahl
+  (erwartet `O(k^2)` fuer den fuehrenden Diskretisierungsfehler);
+- D6-Gleichheit fuer um 60 Grad gedrehte planare Wellen.
+
+**Claim-Grenze:** Diese Tests validieren die asymptotische Diskretisierungseigenschaft des
+implementierten 6+2-Operators. Sie belegen weder exakte 3D-Rotationsinvarianz bei endlicher
+Aufloesung noch die physikalische Gueltigkeit eines konkreten Materialmodells.
 
 ## Stabilitaet — als Assert in den Solver (nicht Doku-Fussnote)
 
