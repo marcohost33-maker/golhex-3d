@@ -32,7 +32,11 @@ interface Contract {
     readonly boundary: string;
     readonly neighborTable: readonly number[];
   };
-  readonly rule: { readonly label: string };
+  readonly rule: {
+    readonly label: string;
+    readonly birth: readonly number[];
+    readonly survival: readonly number[];
+  };
   readonly checkpoints: readonly Checkpoint[];
 }
 
@@ -46,6 +50,8 @@ test('vendored HexGol Golden Vector has the reviewed producer identity', () => {
   assert.equal(contract.source.commit, '15a1be0396ac72f754d8804220bb3f25d7b4a1c1');
   assert.equal(contract.source.engineBlobSha, '631c07d4713922ad0f433ba408e36609dc148517');
   assert.equal(contract.rule.label, 'H:B2/S34');
+  assert.deepEqual(contract.rule.birth, [2]);
+  assert.deepEqual(contract.rule.survival, [3, 4]);
   assert.equal(HEXGOL_PLANAR_PROFILE_V1, 'H:B2/S34|odd-r|edge|single-color|no-modifiers');
   assert.equal(
     createHash('sha256').update(raw).digest('hex'),
@@ -70,7 +76,7 @@ test('adapter reproduces every HexGol checkpoint byte-for-byte', () => {
 
   for (let index = 1; index < contract.checkpoints.length; index += 1) {
     const expected = contract.checkpoints[index]!;
-    const result = stepHexGolPlanarV1(state, contract.topology.neighborTable);
+    const result = stepHexGolPlanarV1(state, contract.topology.neighborTable, contract.rule);
     state = result.state;
 
     assert.equal(state.tick, expected.tick);
@@ -96,14 +102,14 @@ test('v1 fails closed outside its declared colour/ghost profile', () => {
   const coloured = { ...base, col: base.col.slice() };
   coloured.col[0] = 2;
   assert.throws(
-    () => stepHexGolPlanarV1(coloured, contract.topology.neighborTable),
+    () => stepHexGolPlanarV1(coloured, contract.topology.neighborTable, contract.rule),
     /only color state 1/,
   );
 
   const ghosted = { ...base, ghost: base.ghost.slice() };
   ghosted.ghost[0] = 1;
   assert.throws(
-    () => stepHexGolPlanarV1(ghosted, contract.topology.neighborTable),
+    () => stepHexGolPlanarV1(ghosted, contract.topology.neighborTable, contract.rule),
     /ghost semantics off/,
   );
 });
