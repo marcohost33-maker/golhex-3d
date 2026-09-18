@@ -192,16 +192,32 @@ for (const prism of [
   });
 }
 
-test('production stencil preserves the sixfold planar symmetry class', () => {
+test('production interior stencil preserves the full sixfold planar symmetry class', () => {
   const prism: PrismGeometry = { edgeLength: 0.7, height: 1.3 };
   const k = 0.6 / Math.max(Math.sqrt(3) * prism.edgeLength, prism.height);
-  const angle0 = productionComplexFourierResponse({ x: 1, y: 0, z: 0 }, k, prism);
-  const angle60 = productionComplexFourierResponse(
-    { x: 0.5, y: 0.5 * Math.sqrt(3), z: 0 },
-    k,
-    prism,
-  );
-  assert.ok(Math.abs(angle0.real - angle60.real) < 1e-12, `${angle0.real} != ${angle60.real}`);
-  assert.ok(Math.abs(angle0.imaginary) < 1e-12, `angle0 odd response=${angle0.imaginary}`);
-  assert.ok(Math.abs(angle60.imaginary) < 1e-12, `angle60 odd response=${angle60.imaginary}`);
+
+  // Do not test only lattice-aligned axes: a generic 17-degree wavevector and
+  // all six D6 rotations catch coefficient drift on any one undirected axis.
+  const baseAngle = 17 * Math.PI / 180;
+  const responses = Array.from({ length: 6 }, (_, turn) => {
+    const angle = baseAngle + turn * Math.PI / 3;
+    return productionComplexFourierResponse(
+      { x: Math.cos(angle), y: Math.sin(angle), z: 0 },
+      k,
+      prism,
+    );
+  });
+
+  const reference = responses[0]!;
+  for (let turn = 0; turn < responses.length; turn += 1) {
+    const response = responses[turn]!;
+    assert.ok(
+      Math.abs(response.real - reference.real) < 1e-12,
+      `D6 real-response mismatch at turn ${turn}: ${response.real} != ${reference.real}`,
+    );
+    assert.ok(
+      Math.abs(response.imaginary) < 1e-12,
+      `D6 odd response at turn ${turn}: ${response.imaginary}`,
+    );
+  }
 });
