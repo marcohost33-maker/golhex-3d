@@ -42,3 +42,34 @@ Echtes HCP/FCC-Gitter (12 Nachbarn) ist ein **optionales spaeteres Forschungstic
   komplexes Indexing/FVM. -> Forschungsticket, nicht Grundpfad.
 - **Kubisches Voxel-Gitter:** verliert die Hex-Isotropie (Achsen-Artefakte) — widerspricht dem
   Kern-Zweck.
+
+
+## Praezisierung 2026-09-18 — Isotropie ist asymptotisch, nicht exakt bei endlicher Wellenzahl
+
+Die fruehere Kurzformulierung „keine Anisotropie“ war zu stark. Der aktuelle 8-Nachbar-
+Hexprismen-Operator ist in der **fuehrenden Klein-k-Ordnung isotrop**, besitzt aber wie
+jede lokale Diskretisierung bei endlicher Wellenzahl Richtungs- und Dispersionsfehler.
+
+Dafuer existiert jetzt ein ausfuehrbares Gate in `tests/fvm-isotropy.test.ts`:
+
+- analytisches Fourier-Symbol des implementierten 6+2-Stencils;
+- 512 quasi-uniforme 3D-Richtungen plus exakte Diagnoseachsen;
+- normierte Antwort `-lambda_h(k) / |k|^2` gegen den Kontinuums-Laplace;
+- bei `|k|=0.1` muss die Richtungsstreuung < `1.5e-3` und der maximale
+  Dispersionsfehler < `2e-3` bleiben;
+- beim Halbieren der Wellenzahl muss sowohl Richtungsstreuung als auch
+  Dispersionsfehler quadratisch abfallen (Verhaeltnis grob 4:1);
+- zusaetzlich wird die exakte sechsfache planare Symmetrie des Stencils geprueft.
+
+**Claim-Grenze:** Das Gate belegt die asymptotische Isotropie-/Konvergenzeigenschaft
+des diskreten Operators fuer die kanonische Testgeometrie `a=h=1`. Es belegt
+weder exakte Rotationsinvarianz bei endlicher Aufloesung noch die physikalische
+Gueltigkeit eines darauf gesetzten Materialmodells.
+
+Methodischer Bezug:
+- Tang, Wu & Quek, *Computational Materials Science* 233 (2024), 112688,
+  DOI: 10.1016/j.commatsci.2023.112688 — quantitative Anisotropieanalyse
+  hexagonaler Laplace-Diskretisierungen mittels diskreter Fourier-Analyse.
+- Fuer 3D-Hexprismen ist Fourier-basierte Dispersions-/Anisotropieanalyse ebenfalls
+  ein etablierter Pruefpfad (FDTD-Literatur); der Test hier verwendet denselben
+  Diagnosegedanken, macht aber keine Gleichsetzung der Verfahren.
