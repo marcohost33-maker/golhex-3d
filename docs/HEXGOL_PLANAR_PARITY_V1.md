@@ -6,7 +6,7 @@ Vendored producer fixture: `contracts/golhex-planar-golden-v1.json`
 - producer schema: `golhex-planar-golden-v1`
 - source engine commit: `15a1be0396ac72f754d8804220bb3f25d7b4a1c1`
 - source engine blob: `631c07d4713922ad0f433ba408e36609dc148517`
-- fixture SHA-256: `7ce339095d7507b4c413dbacc7b7f6a23eb9636e636ae40d2016e93ddc07f974`
+- fixture SHA-256: `d69f185dd3c86a165b4e2a73f6d817e47dc0ad669baaee7f3fa8a23280093b0e`
 
 ## What this proves
 
