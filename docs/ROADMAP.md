@@ -32,7 +32,7 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Producer-Nachbartisch isoliert zunaechst Transition-Paritaet von Koordinaten-Paritaet.
   - **Phase 2 umgesetzt als PR/Review-Gate:** odd-r Rechteck wird in ein maskiertes axiales
     Bounding-Gitter eingebettet; Roundtrip + Producer-Nachbartabelle sind bytegleich.
-  - **Noch offen fuer DoD:** breitere Rule-/Color-/INT-/Watzlawick-/rval-Profile sowie weitere
+  - **Noch offen fuer DoD (Issue #22):** breitere Rule-/Color-/INT-/Watzlawick-/rval-Profile sowie weitere
     Boundaries/Shapes. Erst nach diesen Gates den PLACEHOLDER-Einstieg
     `src/core/simulation.ts::step()` ersetzen.
   DoD bleibt: 2D-Feldzustand nach N Schritten **bitgleich** zur gepinnten HexGol-Referenz;
