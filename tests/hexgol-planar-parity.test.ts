@@ -32,6 +32,20 @@ interface Contract {
     readonly boundary: string;
     readonly neighborTable: readonly number[];
   };
+  readonly provenance: {
+    readonly reproducibilityLevel: string;
+    readonly canonicalReferenceBackend: {
+      readonly runtime: string;
+      readonly version: string;
+      readonly npm: string;
+      readonly language: string;
+    };
+    readonly precision: Record<string, string>;
+    readonly seed: null;
+    readonly tickSequence: readonly number[];
+    readonly checkpointStateEncoding: string;
+    readonly checkpointStateSha256: readonly { readonly tick: number; readonly sha256: string }[];
+  };
   readonly rule: {
     readonly label: string;
     readonly birth: readonly number[];
@@ -55,8 +69,47 @@ test('vendored HexGol Golden Vector has the reviewed producer identity', () => {
   assert.equal(HEXGOL_PLANAR_PROFILE_V1, 'H:B2/S34|odd-r|edge|single-color|no-modifiers');
   assert.equal(
     createHash('sha256').update(raw).digest('hex'),
-    'd69f185dd3c86a165b4e2a73f6d817e47dc0ad669baaee7f3fa8a23280093b0e',
+    'c4c3b1d9ae0d25bddcbce8e41f666e1f4814a9be33fea0bee96f3a2954a7b5b1',
   );
+});
+
+test('vendored fixture carries and satisfies ADR-001-style R3 provenance', () => {
+  assert.equal(contract.provenance.reproducibilityLevel, 'R3-within-nodejs-backend');
+  assert.deepEqual(contract.provenance.canonicalReferenceBackend, {
+    runtime: 'Node.js',
+    version: '22.23.2',
+    npm: '10.9.8',
+    language: 'ECMAScript modules',
+  });
+  assert.deepEqual(contract.provenance.precision, {
+    col: 'uint8',
+    age: 'uint16',
+    ghost: 'uint8',
+    neighborCounts: 'integer',
+  });
+  assert.equal(contract.provenance.seed, null);
+  assert.deepEqual(contract.provenance.tickSequence, [0, 1, 2, 3, 4, 5]);
+  assert.equal(
+    contract.provenance.checkpointStateEncoding,
+    'canonical-json-v1:{tick,col,age,ghost}',
+  );
+  assert.equal(contract.provenance.checkpointStateSha256.length, contract.checkpoints.length);
+
+  for (let index = 0; index < contract.checkpoints.length; index += 1) {
+    const checkpoint = contract.checkpoints[index]!;
+    const expected = contract.provenance.checkpointStateSha256[index]!;
+    const canonicalState = JSON.stringify({
+      tick: checkpoint.tick,
+      col: checkpoint.col,
+      age: checkpoint.age,
+      ghost: checkpoint.ghost,
+    });
+    assert.equal(expected.tick, checkpoint.tick);
+    assert.equal(
+      createHash('sha256').update(canonicalState, 'utf8').digest('hex'),
+      expected.sha256,
+    );
+  }
 });
 
 test('adapter reproduces every HexGol checkpoint byte-for-byte', () => {
@@ -86,6 +139,44 @@ test('adapter reproduces every HexGol checkpoint byte-for-byte', () => {
     assert.equal(result.births, expected.births);
     assert.equal(result.deaths, expected.deaths);
   }
+});
+
+test('v1 rejects unvalidated rule, topology and tick variants', () => {
+  const cp = contract.checkpoints[0]!;
+  const base: HexGolPlanarStateV1 = {
+    rows: contract.topology.rows,
+    cols: contract.topology.cols,
+    tick: cp.tick,
+    col: Uint8Array.from(cp.col),
+    age: Uint16Array.from(cp.age),
+    ghost: Uint8Array.from(cp.ghost),
+  };
+
+  assert.throws(
+    () => stepHexGolPlanarV1(
+      base,
+      contract.topology.neighborTable,
+      { birth: [3], survival: [2, 3] },
+    ),
+    /exactly H:B2\/S34/,
+  );
+
+  const wrongTopology = [...contract.topology.neighborTable];
+  const replacementIndex = wrongTopology.findIndex((value) => value >= 0);
+  wrongTopology[replacementIndex] = (wrongTopology[replacementIndex]! + 1) % (base.rows * base.cols);
+  assert.throws(
+    () => stepHexGolPlanarV1(base, wrongTopology, contract.rule),
+    /exact odd-r edge topology/,
+  );
+
+  assert.throws(
+    () => stepHexGolPlanarV1(
+      { ...base, tick: Number.MAX_SAFE_INTEGER },
+      contract.topology.neighborTable,
+      contract.rule,
+    ),
+    /below MAX_SAFE_INTEGER/,
+  );
 });
 
 test('v1 fails closed outside its declared colour/ghost profile', () => {
