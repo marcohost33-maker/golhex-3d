@@ -16,15 +16,16 @@ A1-A5/System/adiabatic modifiers off, full `col/age/ghost` state plus births/dea
 
 ## What this does not prove
 
-- The current 3D axial-coordinate neighbourhood is not yet asserted equivalent to HexGol's odd-r
-  rectangular topology. v1 intentionally consumes the producer's explicit neighbour table so
-  transition parity and coordinate-adapter parity are separate falsifiable gates.
+- The generic unmasked 3D axial rectangle is **not** treated as identical to HexGol's finite
+  odd-r rectangle. `hexgol-topology.ts` embeds the odd-r rectangle into a widened axial
+  bounding grid with an explicit validity mask; its reconstructed neighbour table must equal
+  the producer table byte-for-byte.
 - No parity claim for INT, Watzlawick, torus, shapes, colour mixing, rval, water, HQST or 3D.
 - `src/core/simulation.ts::step()` remains a PLACEHOLDER and is not replaced by this PR.
 
 ## Promotion path
 
-1. v1 transition parity (this contract);
-2. explicit odd-r <-> axial coordinate/topology parity vectors;
-3. broader rule/profile vector matrix;
+1. v1 transition parity (implemented);
+2. explicit odd-r <-> axial masked topology parity (implemented for edge rectangle);
+3. broader rule/profile and boundary/shape vector matrix;
 4. only then wire a production adapter into the 3D simulation entry point.
