@@ -26,7 +26,13 @@ export interface HexGolPlanarStepResultV1 {
 function validateState(state: HexGolPlanarStateV1): void {
   if (!Number.isSafeInteger(state.rows) || state.rows <= 0) throw new RangeError('rows must be a positive safe integer');
   if (!Number.isSafeInteger(state.cols) || state.cols <= 0) throw new RangeError('cols must be a positive safe integer');
-  if (!Number.isSafeInteger(state.tick) || state.tick < 0) throw new RangeError('tick must be a non-negative safe integer');
+  if (
+    !Number.isSafeInteger(state.tick) ||
+    state.tick < 0 ||
+    state.tick >= Number.MAX_SAFE_INTEGER
+  ) {
+    throw new RangeError('tick must be a non-negative safe integer below MAX_SAFE_INTEGER');
+  }
   const n = state.rows * state.cols;
   if (state.col.length !== n || state.age.length !== n || state.ghost.length !== n) {
     throw new RangeError('state buffers do not match rows*cols');
