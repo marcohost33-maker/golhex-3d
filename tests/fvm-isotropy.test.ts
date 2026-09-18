@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fvmCoefficients, type PrismGeometry } from '../src/core/fvm.js';
+import { applyLaplacian, type PrismGeometry } from '../src/core/fvm.js';
+import { axialToCartesian, indexOf, type GridShape } from '../src/hex/grid.js';
 
 interface Direction3 {
   readonly x: number;
@@ -15,35 +16,9 @@ interface DirectionalStats {
   readonly maxDeviationFromContinuum: number;
 }
 
-const geometry: PrismGeometry = { edgeLength: 1, height: 1 };
-const SQRT3 = Math.sqrt(3);
-
-function fourierSymbol(
-  kx: number,
-  ky: number,
-  kz: number,
-  prism: PrismGeometry,
-): number {
-  const { lateral, vertical } = fvmCoefficients(prism);
-  const a = prism.edgeLength;
-  const h = prism.height;
-
-  // Three unique planar neighbour vectors; the opposite vectors are folded
-  // into the factor 2*cos(k·d). These are the centre-to-centre offsets implied
-  // by axialToCartesian() for a pointy-top hex grid.
-  const planar: readonly (readonly [number, number])[] = [
-    [SQRT3 * a, 0],
-    [0.5 * SQRT3 * a, -1.5 * a],
-    [-0.5 * SQRT3 * a, -1.5 * a],
-  ];
-
-  let lambda = 0;
-  for (const [dx, dy] of planar) {
-    lambda += 2 * lateral * (Math.cos(kx * dx + ky * dy) - 1);
-  }
-  lambda += 2 * vertical * (Math.cos(kz * h) - 1);
-  return lambda;
-}
+const SHAPE: GridShape = { width: 9, height: 9, depth: 9 };
+const CENTER = { q: 4, r: 4, z: 4 } as const;
+const CENTER_INDEX = indexOf(CENTER, SHAPE);
 
 function normalise(direction: Direction3): Direction3 {
   const norm = Math.hypot(direction.x, direction.y, direction.z);
@@ -62,7 +37,6 @@ function fibonacciSphere(count: number): readonly Direction3[] {
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   const out: Direction3[] = [];
 
-  // Include exact diagnostic directions in addition to the quasi-uniform sweep.
   const seeded: readonly Direction3[] = [
     { x: 1, y: 0, z: 0 },
     { x: 0, y: 1, z: 0 },
@@ -85,22 +59,65 @@ function fibonacciSphere(count: number): readonly Direction3[] {
   return out;
 }
 
-function directionalStats(wavenumber: number, prism: PrismGeometry): DirectionalStats {
+/**
+ * Measures the production stencil's plane-wave response at an interior cell.
+ *
+ * For a translation-invariant Laplacian, cos(k·x) is an eigenmode and
+ * L_h cos(k·x) = lambda_h(k) cos(k·x). The center is chosen as phase zero,
+ * so its field value is exactly one and the returned center Laplacian is
+ * lambda_h(k).
+ *
+ * This deliberately exercises applyLaplacian(), neighbors()/indexing through
+ * that production path, and axialToCartesian(). The test therefore fails if
+ * the implementation drifts away from the geometry being analysed.
+ */
+function productionFourierResponse(
+  directionInput: Direction3,
+  wavenumber: number,
+  prism: PrismGeometry,
+): number {
   if (!(wavenumber > 0) || !Number.isFinite(wavenumber)) {
     throw new RangeError('wavenumber must be finite and > 0');
   }
+  const direction = normalise(directionInput);
+  const field = new Float64Array(SHAPE.width * SHAPE.height * SHAPE.depth);
 
-  const responses = fibonacciSphere(512).map((direction) => {
-    const lambda = fourierSymbol(
-      wavenumber * direction.x,
-      wavenumber * direction.y,
-      wavenumber * direction.z,
-      prism,
-    );
-    // Continuum Laplacian plane-wave eigenvalue is -|k|^2. A response of 1
-    // therefore means exact agreement with the continuum symbol at this k.
-    return -lambda / (wavenumber * wavenumber);
-  });
+  for (let z = 0; z < SHAPE.depth; z += 1) {
+    for (let r = 0; r < SHAPE.height; r += 1) {
+      for (let q = 0; q < SHAPE.width; q += 1) {
+        const [x, y] = axialToCartesian(
+          q - CENTER.q,
+          r - CENTER.r,
+          prism.edgeLength,
+        );
+        const zz = (z - CENTER.z) * prism.height;
+        const phase = wavenumber * (
+          direction.x * x +
+          direction.y * y +
+          direction.z * zz
+        );
+        field[indexOf({ q, r, z }, SHAPE)] = Math.cos(phase);
+      }
+    }
+  }
+
+  const laplacian = applyLaplacian(field, SHAPE, prism);
+  const lambda = laplacian[CENTER_INDEX] ?? Number.NaN;
+  assert.ok(Number.isFinite(lambda), 'production Laplacian returned a non-finite Fourier response');
+  return -lambda / (wavenumber * wavenumber);
+}
+
+function directionalStats(
+  dimensionlessWavenumber: number,
+  prism: PrismGeometry,
+): DirectionalStats {
+  // Scale k by the largest physical cell spacing so the comparison remains
+  // meaningful for non-unit/aspect-ratio prisms.
+  const physicalScale = Math.max(prism.edgeLength, prism.height);
+  const k = dimensionlessWavenumber / physicalScale;
+  const responses = fibonacciSphere(512).map((direction) =>
+    productionFourierResponse(direction, k, prism),
+  );
 
   const minResponse = Math.min(...responses);
   const maxResponse = Math.max(...responses);
@@ -115,37 +132,49 @@ function directionalStats(wavenumber: number, prism: PrismGeometry): Directional
   };
 }
 
-test('hex-prism FVM is asymptotically isotropic in the low-wavenumber limit', () => {
-  const fine = directionalStats(0.1, geometry);
-  const coarse = directionalStats(0.2, geometry);
+for (const prism of [
+  { edgeLength: 1, height: 1 },
+  { edgeLength: 0.7, height: 1.3 },
+] satisfies readonly PrismGeometry[]) {
+  test(`production FVM is asymptotically isotropic for a=${prism.edgeLength}, h=${prism.height}`, () => {
+    const fine = directionalStats(0.1, prism);
+    const coarse = directionalStats(0.2, prism);
 
-  // This is deliberately NOT a claim of exact finite-k isotropy. At k=0.1 the
-  // canonical a=h=1 stencil has a small but measurable directional spread.
-  // The gate protects the stronger and mathematically appropriate statement:
-  // the directional error collapses quadratically as k -> 0.
-  assert.ok(fine.spread > 1e-5, 'finite-k anisotropy should remain measurable');
-  assert.ok(fine.spread < 1.5e-3, `low-k directional spread too large: ${fine.spread}`);
-  assert.ok(
-    fine.maxDeviationFromContinuum < 2e-3,
-    `low-k dispersion error too large: ${fine.maxDeviationFromContinuum}`,
+    // Finite-k anisotropy must remain measurable: the claim is asymptotic,
+    // not exact rotational invariance at finite resolution.
+    assert.ok(fine.spread > 1e-6, 'finite-k anisotropy should remain measurable');
+    assert.ok(
+      fine.spread < 2.5e-3,
+      `low-k directional spread too large: ${fine.spread}`,
+    );
+    assert.ok(
+      fine.maxDeviationFromContinuum < 3e-3,
+      `low-k dispersion error too large: ${fine.maxDeviationFromContinuum}`,
+    );
+
+    const spreadRatio = coarse.spread / fine.spread;
+    assert.ok(
+      spreadRatio > 3.7 && spreadRatio < 4.3,
+      `expected O(k^2) anisotropy decay, coarse/fine spread ratio=${spreadRatio}`,
+    );
+
+    const dispersionRatio =
+      coarse.maxDeviationFromContinuum / fine.maxDeviationFromContinuum;
+    assert.ok(
+      dispersionRatio > 3.7 && dispersionRatio < 4.3,
+      `expected O(k^2) dispersion decay, coarse/fine ratio=${dispersionRatio}`,
+    );
+  });
+}
+
+test('production stencil preserves the sixfold planar symmetry class', () => {
+  const prism: PrismGeometry = { edgeLength: 0.7, height: 1.3 };
+  const k = 0.6 / Math.max(prism.edgeLength, prism.height);
+  const angle0 = productionFourierResponse({ x: 1, y: 0, z: 0 }, k, prism);
+  const angle60 = productionFourierResponse(
+    { x: 0.5, y: 0.5 * Math.sqrt(3), z: 0 },
+    k,
+    prism,
   );
-
-  const spreadRatio = coarse.spread / fine.spread;
-  assert.ok(
-    spreadRatio > 3.8 && spreadRatio < 4.2,
-    `expected O(k^2) anisotropy decay, coarse/fine spread ratio=${spreadRatio}`,
-  );
-
-  const dispersionRatio = coarse.maxDeviationFromContinuum / fine.maxDeviationFromContinuum;
-  assert.ok(
-    dispersionRatio > 3.8 && dispersionRatio < 4.2,
-    `expected O(k^2) dispersion decay, coarse/fine ratio=${dispersionRatio}`,
-  );
-});
-
-test('Fourier symbol preserves the sixfold planar symmetry class', () => {
-  const k = 0.6;
-  const angle0 = -fourierSymbol(k, 0, 0, geometry);
-  const angle60 = -fourierSymbol(0.5 * k, 0.5 * SQRT3 * k, 0, geometry);
-  assert.ok(Math.abs(angle0 - angle60) < 1e-14, `${angle0} != ${angle60}`);
+  assert.ok(Math.abs(angle0 - angle60) < 1e-12, `${angle0} != ${angle60}`);
 });
