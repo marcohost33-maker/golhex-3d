@@ -39,6 +39,6 @@ Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
   Prismen-Aspektverhaeltnisse und voller D6-Rotationstest eines generischen planaren
   Vektors. Offen im #8-DoD bleiben breite Dispersionskurven ueber groessere
   `kappa`-Bereiche sowie eine staerkere spektrale/Refinement-Analyse der
-  Neumann-Raender. Grundinvarianten des no-flux-Operators (Nullmodus, Massenerhaltung,
+  Neumann-Raender (Issue #23). Grundinvarianten des no-flux-Operators (Nullmodus, Massenerhaltung,
   Selbstadjungiertheit, negative Semidefinitheit) sind inzwischen executable Gates;
   aus dem Bulk-Plane-Wave-Test wird weiterhin kein Rand-Isotropie-Claim abgeleitet.
