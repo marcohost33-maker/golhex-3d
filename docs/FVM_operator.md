@@ -51,6 +51,12 @@ Indexierung und Produktionskoeffizienten gemeinsam getestet. Der Sweep umfasst 5
 quasi-uniforme 3D-Richtungen plus Diagnoseachsen und prueft sowohl `a=h=1` als auch eine
 nicht-einheitliche/aspektbehaftete Geometrie `a=0.7, h=1.3`.
 
+Die dimensionslose Wellenzahl wird mit der groessten realen Mittelpunktdistanz
+`ell_max = max(sqrt(3) * a, h)` normiert. Dabei ist `a` die Hex-Seitenlaenge;
+die laterale Mittelpunktdistanz ist `sqrt(3) * a`, nicht `a`. So werden
+verschiedene Prismen-Aspektverhaeltnisse bei vergleichbarer diskreter Aufloesung
+bewertet.
+
 Das Gate prueft:
 - kleine, aber messbare finite-`k`-Richtungsstreuung;
 - kleinen Fehler gegen das Kontinuums-Symbol `-|k|^2`;
