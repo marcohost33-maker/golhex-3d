@@ -113,7 +113,10 @@ function directionalStats(
 ): DirectionalStats {
   // Scale k by the largest physical cell spacing so the comparison remains
   // meaningful for non-unit/aspect-ratio prisms.
-  const physicalScale = Math.max(prism.edgeLength, prism.height);
+  // edgeLength is the hex side/radius, not the lateral center spacing.
+  // axialToCartesian() gives |d_xy| = sqrt(3)*a; compare aspect ratios at
+  // the same dimensionless maximum neighbour phase scale.
+  const physicalScale = Math.max(Math.sqrt(3) * prism.edgeLength, prism.height);
   const k = dimensionlessWavenumber / physicalScale;
   const responses = fibonacciSphere(512).map((direction) =>
     productionFourierResponse(direction, k, prism),
@@ -144,11 +147,11 @@ for (const prism of [
     // not exact rotational invariance at finite resolution.
     assert.ok(fine.spread > 1e-6, 'finite-k anisotropy should remain measurable');
     assert.ok(
-      fine.spread < 2.5e-3,
+      fine.spread < 1.5e-3,
       `low-k directional spread too large: ${fine.spread}`,
     );
     assert.ok(
-      fine.maxDeviationFromContinuum < 3e-3,
+      fine.maxDeviationFromContinuum < 2e-3,
       `low-k dispersion error too large: ${fine.maxDeviationFromContinuum}`,
     );
 
