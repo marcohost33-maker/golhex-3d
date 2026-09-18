@@ -48,7 +48,7 @@ Das ausfuehrbare Gate `tests/fvm-isotropy.test.ts` analysiert deshalb nicht mehr
 hart codierten Idealstencil, sondern erzeugt reale Plane-Wave-Felder auf der Produktionsgeometrie
 und misst deren Antwort mit `applyLaplacian()` an einer **Interior-/Bulk-Zelle**. Damit werden
 Geometrie, Nachbar-Iterator, Indexierung und Produktionskoeffizienten des Bulk-Stencils gemeinsam
-getestet. Die no-flux-Randstencils werden separat ueber Nullmodus und Massenerhaltung validiert;
+getestet. Die no-flux-Randstencils werden separat ueber Nullmodus, Massenerhaltung, diskrete Selbstadjungiertheit und negative Semidefinitheit validiert;
 aus dem Plane-Wave-Gate wird fuer sie kein Isotropie-Claim abgeleitet. Der Sweep umfasst 512
 quasi-uniforme 3D-Richtungen plus Diagnoseachsen und prueft sowohl `a=h=1` als auch eine
 nicht-einheitliche/aspektbehaftete Geometrie `a=0.7, h=1.3`.
