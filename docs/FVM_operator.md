@@ -59,6 +59,11 @@ bewertet.
 
 Das Gate prueft:
 - kleine, aber messbare finite-`k`-Richtungsstreuung;
+- den **ungeraden** Symbolanteil ueber eine zusaetzliche Sinus-Probe. Fuer einen
+  zentralsymmetrischen Laplace-Stencil muss der imaginaere Anteil der komplexen
+  Plane-Wave-Antwort numerisch null bleiben. Damit wird auch ein asymmetrischer
+  +delta/-delta-Nachbarschaftsfehler sichtbar, den eine reine Cosinus-Probe am
+  Nullphasen-Zentrum nicht erkennen wuerde;
 - kleinen Fehler gegen das Kontinuums-Symbol `-|k|^2`;
 - quadratischen Fehlerabfall beim Halbieren der dimensionslosen Wellenzahl
   (erwartet `O(k^2)` fuer den fuehrenden Diskretisierungsfehler);
