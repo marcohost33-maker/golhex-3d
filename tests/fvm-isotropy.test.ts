@@ -9,11 +9,17 @@ interface Direction3 {
   readonly z: number;
 }
 
+interface ComplexResponse {
+  readonly real: number;
+  readonly imaginary: number;
+}
+
 interface DirectionalStats {
   readonly minResponse: number;
   readonly maxResponse: number;
   readonly spread: number;
   readonly maxDeviationFromContinuum: number;
+  readonly maxOddResponse: number;
 }
 
 const SHAPE: GridShape = { width: 9, height: 9, depth: 9 };
@@ -60,27 +66,25 @@ function fibonacciSphere(count: number): readonly Direction3[] {
 }
 
 /**
- * Measures the production stencil's plane-wave response at an interior cell.
+ * Measures the complex plane-wave response of the production stencil at an
+ * interior cell without implementing a second stencil in the test.
  *
- * For a translation-invariant Laplacian, cos(k·x) is an eigenmode and
- * L_h cos(k·x) = lambda_h(k) cos(k·x). The center is chosen as phase zero,
- * so its field value is exactly one and the returned center Laplacian is
- * lambda_h(k).
- *
- * This deliberately exercises applyLaplacian(), neighbors()/indexing through
- * that production path, and axialToCartesian(). The test therefore fails if
- * the implementation drifts away from the geometry being analysed.
+ * exp(i k·x) = cos(k·x) + i sin(k·x), so two calls through applyLaplacian()
+ * recover both parts of the production operator symbol at the zero-phase
+ * center. The imaginary part is load-bearing: a cosine-only probe sees only
+ * the even stencil component and would miss a +delta/-delta imbalance.
  */
-function productionFourierResponse(
+function productionComplexFourierResponse(
   directionInput: Direction3,
   wavenumber: number,
   prism: PrismGeometry,
-): number {
+): ComplexResponse {
   if (!(wavenumber > 0) || !Number.isFinite(wavenumber)) {
     throw new RangeError('wavenumber must be finite and > 0');
   }
   const direction = normalise(directionInput);
-  const field = new Float64Array(SHAPE.width * SHAPE.height * SHAPE.depth);
+  const cosineField = new Float64Array(SHAPE.width * SHAPE.height * SHAPE.depth);
+  const sineField = new Float64Array(SHAPE.width * SHAPE.height * SHAPE.depth);
 
   for (let z = 0; z < SHAPE.depth; z += 1) {
     for (let r = 0; r < SHAPE.height; r += 1) {
@@ -96,15 +100,26 @@ function productionFourierResponse(
           direction.y * y +
           direction.z * zz
         );
-        field[indexOf({ q, r, z }, SHAPE)] = Math.cos(phase);
+        const index = indexOf({ q, r, z }, SHAPE);
+        cosineField[index] = Math.cos(phase);
+        sineField[index] = Math.sin(phase);
       }
     }
   }
 
-  const laplacian = applyLaplacian(field, SHAPE, prism);
-  const lambda = laplacian[CENTER_INDEX] ?? Number.NaN;
-  assert.ok(Number.isFinite(lambda), 'production Laplacian returned a non-finite Fourier response');
-  return -lambda / (wavenumber * wavenumber);
+  const cosineLaplacian = applyLaplacian(cosineField, SHAPE, prism);
+  const sineLaplacian = applyLaplacian(sineField, SHAPE, prism);
+  const realLambda = cosineLaplacian[CENTER_INDEX] ?? Number.NaN;
+  const imaginaryLambda = sineLaplacian[CENTER_INDEX] ?? Number.NaN;
+  assert.ok(
+    Number.isFinite(realLambda) && Number.isFinite(imaginaryLambda),
+    'production Laplacian returned a non-finite complex Fourier response',
+  );
+  const k2 = wavenumber * wavenumber;
+  return {
+    real: -realLambda / k2,
+    imaginary: -imaginaryLambda / k2,
+  };
 }
 
 function directionalStats(
@@ -119,11 +134,12 @@ function directionalStats(
   const physicalScale = Math.max(Math.sqrt(3) * prism.edgeLength, prism.height);
   const k = dimensionlessWavenumber / physicalScale;
   const responses = fibonacciSphere(512).map((direction) =>
-    productionFourierResponse(direction, k, prism),
+    productionComplexFourierResponse(direction, k, prism),
   );
+  const evenResponses = responses.map(({ real }) => real);
 
-  const minResponse = Math.min(...responses);
-  const maxResponse = Math.max(...responses);
+  const minResponse = Math.min(...evenResponses);
+  const maxResponse = Math.max(...evenResponses);
   return {
     minResponse,
     maxResponse,
@@ -132,6 +148,7 @@ function directionalStats(
       Math.abs(1 - minResponse),
       Math.abs(1 - maxResponse),
     ),
+    maxOddResponse: Math.max(...responses.map(({ imaginary }) => Math.abs(imaginary))),
   };
 }
 
@@ -155,6 +172,11 @@ for (const prism of [
       `low-k dispersion error too large: ${fine.maxDeviationFromContinuum}`,
     );
 
+    assert.ok(
+      fine.maxOddResponse < 1e-10,
+      `production stencil has a detectable odd/first-derivative component: ${fine.maxOddResponse}`,
+    );
+
     const spreadRatio = coarse.spread / fine.spread;
     assert.ok(
       spreadRatio > 3.7 && spreadRatio < 4.3,
@@ -172,12 +194,14 @@ for (const prism of [
 
 test('production stencil preserves the sixfold planar symmetry class', () => {
   const prism: PrismGeometry = { edgeLength: 0.7, height: 1.3 };
-  const k = 0.6 / Math.max(prism.edgeLength, prism.height);
-  const angle0 = productionFourierResponse({ x: 1, y: 0, z: 0 }, k, prism);
-  const angle60 = productionFourierResponse(
+  const k = 0.6 / Math.max(Math.sqrt(3) * prism.edgeLength, prism.height);
+  const angle0 = productionComplexFourierResponse({ x: 1, y: 0, z: 0 }, k, prism);
+  const angle60 = productionComplexFourierResponse(
     { x: 0.5, y: 0.5 * Math.sqrt(3), z: 0 },
     k,
     prism,
   );
-  assert.ok(Math.abs(angle0 - angle60) < 1e-12, `${angle0} != ${angle60}`);
+  assert.ok(Math.abs(angle0.real - angle60.real) < 1e-12, `${angle0.real} != ${angle60.real}`);
+  assert.ok(Math.abs(angle0.imaginary) < 1e-12, `angle0 odd response=${angle0.imaginary}`);
+  assert.ok(Math.abs(angle60.imaginary) < 1e-12, `angle60 odd response=${angle60.imaginary}`);
 });
