@@ -26,8 +26,10 @@ z-Ebenen gestapelt, ohne Versatz. Jede Zelle hat **8 Nachbarn**: 6 lateral (plan
 2. **Verifizierte FVM.** Der 3D-Finite-Volumen-Laplace fuer Hexprismen ist numerisch verifiziert
    (Code-Exec, eigener Lauf): `L(x^2+y^2+z^2) = 6.0` exakt, Per-Nachbar-Koeffizienten
    `c_xy = 2/(9 a^2)`, `c_z = 1/h^2`. Details -> `FVM_operator.md`.
-3. **Isotropie.** Fourier-Symbol/k^2 in Richtungen x/y/z/45-Grad-xz/30-Grad-xy ist richtungsgleich
-   in fuehrender Ordnung (O(k^2), keine Anisotropie) — die runde/natuerliche Objekt-Bildung bleibt.
+3. **Asymptotische Isotropie.** Die gemessene Antwort des produktiven 6+2-FVM-Operators ist
+   im Klein-k-Grenzfall in fuehrender Ordnung richtungsunabhaengig. Bei endlicher Aufloesung
+   bleiben messbare Richtungs- und Dispersionsfehler; daraus folgt kein Claim exakter
+   Rotationsinvarianz oder automatisch „runder/natuerlicher“ Materialdynamik.
 
 ## Konsequenz fuer HCP/FCC
 
@@ -52,19 +54,24 @@ jede lokale Diskretisierung bei endlicher Wellenzahl Richtungs- und Dispersionsf
 
 Dafuer existiert jetzt ein ausfuehrbares Gate in `tests/fvm-isotropy.test.ts`:
 
-- analytisches Fourier-Symbol des implementierten 6+2-Stencils;
+- gemessene komplexe Plane-Wave-Antwort des **produktiven** `applyLaplacian()`-Pfads
+  inklusive realem (geradem) und imaginaerem (ungeradem) Symbolanteil;
 - 512 quasi-uniforme 3D-Richtungen plus exakte Diagnoseachsen;
-- normierte Antwort `-lambda_h(k) / |k|^2` gegen den Kontinuums-Laplace;
-- bei `|k|=0.1` muss die Richtungsstreuung < `1.5e-3` und der maximale
-  Dispersionsfehler < `2e-3` bleiben;
+- dimensionslose Wellenzahl `kappa = |k| * ell_max` mit
+  `ell_max = max(sqrt(3)*a, h)`, also der groessten realen Nachbar-Mittelpunktdistanz;
+- normierter gerader Anteil `-Re(lambda_h(k)) / |k|^2` gegen den Kontinuums-Laplace;
+- bei `kappa=0.1` muss die Richtungsstreuung < `1.5e-3`, der maximale
+  Dispersionsfehler < `2e-3` und der ungerade/imaginaere Anteil numerisch null bleiben;
 - beim Halbieren der Wellenzahl muss sowohl Richtungsstreuung als auch
   Dispersionsfehler quadratisch abfallen (Verhaeltnis grob 4:1);
 - zusaetzlich wird die exakte sechsfache planare Symmetrie des Stencils geprueft.
 
 **Claim-Grenze:** Das Gate belegt die asymptotische Isotropie-/Konvergenzeigenschaft
-des diskreten Operators fuer die kanonische Testgeometrie `a=h=1`. Es belegt
-weder exakte Rotationsinvarianz bei endlicher Aufloesung noch die physikalische
-Gueltigkeit eines darauf gesetzten Materialmodells.
+des implementierten diskreten Operators fuer die explizit getesteten Prismen
+`a=h=1` und `a=0.7, h=1.3` sowie das Fehlen eines detektierbaren ungeraden
+Stencil-Anteils in diesen Sweeps. Es belegt weder exakte Rotationsinvarianz bei
+endlicher Aufloesung noch die physikalische Gueltigkeit eines darauf gesetzten
+Materialmodells oder beliebige ungepruefte Aspektverhaeltnisse.
 
 Methodischer Bezug:
 - Tang, Wu & Quek, *Computational Materials Science* 233 (2024), 112688,
