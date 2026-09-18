@@ -1,3 +1,5 @@
+import { buildHexGolOddRNeighborTable } from './hexgol-topology.js';
+
 export const HEXGOL_PLANAR_PROFILE_V1 =
   'H:B2/S34|odd-r|edge|single-color|no-modifiers' as const;
 
@@ -38,28 +40,39 @@ function validateState(state: HexGolPlanarStateV1): void {
 }
 
 function validateTotalisticRule(rule: HexGolTotalisticRuleV1): void {
-  for (const [name, values] of [['birth', rule.birth], ['survival', rule.survival]] as const) {
-    if (!Array.isArray(values) || values.length === 0) {
-      throw new RangeError(`${name} must contain at least one neighbour count`);
-    }
-    const unique = new Set<number>();
-    for (const value of values) {
-      if (!Number.isSafeInteger(value) || value < 0 || value > 6) {
-        throw new RangeError(`${name} contains invalid neighbour count: ${value}`);
-      }
-      if (unique.has(value)) throw new RangeError(`${name} contains duplicate count: ${value}`);
-      unique.add(value);
-    }
+  // V1 is intentionally NOT a generic totalistic engine. Only the exact profile
+  // covered by the producer Golden Vectors is accepted.
+  const birthIsB2 = Array.isArray(rule.birth)
+    && rule.birth.length === 1
+    && rule.birth[0] === 2;
+  const survivalIsS34 = Array.isArray(rule.survival)
+    && rule.survival.length === 2
+    && rule.survival[0] === 3
+    && rule.survival[1] === 4;
+  if (!birthIsB2 || !survivalIsS34) {
+    throw new RangeError('v1 supports exactly H:B2/S34');
   }
 }
 
-function validateNeighborTable(table: readonly number[], cellCount: number): void {
+function validateNeighborTable(
+  table: readonly number[],
+  rows: number,
+  cols: number,
+): void {
+  const cellCount = rows * cols;
   if (table.length !== cellCount * 6) {
     throw new RangeError('neighbor table must contain exactly six entries per cell');
   }
-  for (const neighbor of table) {
+  const expected = buildHexGolOddRNeighborTable(rows, cols);
+  for (let index = 0; index < table.length; index += 1) {
+    const neighbor = table[index];
     if (!Number.isSafeInteger(neighbor) || neighbor < -1 || neighbor >= cellCount) {
-      throw new RangeError(`invalid neighbor index: ${neighbor}`);
+      throw new RangeError(`invalid neighbor index at ${index}: ${neighbor}`);
+    }
+    if (neighbor !== expected[index]) {
+      throw new RangeError(
+        `v1 requires exact odd-r edge topology; mismatch at ${index}: ${neighbor} != ${expected[index]}`,
+      );
     }
   }
 }
@@ -77,7 +90,7 @@ export function stepHexGolPlanarV1(
   validateState(state);
   validateTotalisticRule(rule);
   const n = state.rows * state.cols;
-  validateNeighborTable(neighborTable, n);
+  validateNeighborTable(neighborTable, state.rows, state.cols);
   const birth = new Set(rule.birth);
   const survival = new Set(rule.survival);
 
