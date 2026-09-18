@@ -38,5 +38,7 @@ Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
   komplexe Cos/Sin-Antwort (gerader + ungerader Symbolanteil), zwei
   Prismen-Aspektverhaeltnisse und voller D6-Rotationstest eines generischen planaren
   Vektors. Offen im #8-DoD bleiben breite Dispersionskurven ueber groessere
-  `kappa`-Bereiche sowie eine getrennte Randoperator-Analyse; no-flux-Raender haben
-  keinen aus diesem Bulk-Gate abgeleiteten Isotropie-Claim.
+  `kappa`-Bereiche sowie eine staerkere spektrale/Refinement-Analyse der
+  Neumann-Raender. Grundinvarianten des no-flux-Operators (Nullmodus, Massenerhaltung,
+  Selbstadjungiertheit, negative Semidefinitheit) sind inzwischen executable Gates;
+  aus dem Bulk-Plane-Wave-Test wird weiterhin kein Rand-Isotropie-Claim abgeleitet.
