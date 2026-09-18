@@ -67,11 +67,14 @@ Dafuer existiert jetzt ein ausfuehrbares Gate in `tests/fvm-isotropy.test.ts`:
 - zusaetzlich wird die exakte sechsfache planare Symmetrie des Stencils geprueft.
 
 **Claim-Grenze:** Das Gate belegt die asymptotische Isotropie-/Konvergenzeigenschaft
-des implementierten diskreten Operators fuer die explizit getesteten Prismen
-`a=h=1` und `a=0.7, h=1.3` sowie das Fehlen eines detektierbaren ungeraden
-Stencil-Anteils in diesen Sweeps. Es belegt weder exakte Rotationsinvarianz bei
-endlicher Aufloesung noch die physikalische Gueltigkeit eines darauf gesetzten
-Materialmodells oder beliebige ungepruefte Aspektverhaeltnisse.
+des **Interior-/Bulk-Stencils** des implementierten diskreten Operators fuer die
+explizit getesteten Prismen `a=h=1` und `a=0.7, h=1.3` sowie das Fehlen eines
+detektierbaren ungeraden Stencil-Anteils in diesen Sweeps. Die no-flux-Randzellen
+verwenden absichtlich einen anderen, fehlende-Nachbarn-behandelnden Operator und
+sind durch Nullmodus/Massenerhaltung, **nicht** durch dieses Plane-Wave-Isotropie-
+Gate validiert. Das Gate belegt weder exakte Rotationsinvarianz bei endlicher
+Aufloesung noch die physikalische Gueltigkeit eines Materialmodells oder beliebige
+ungepruefte Aspektverhaeltnisse.
 
 Methodischer Bezug:
 - Tang, Wu & Quek, *Computational Materials Science* 233 (2024), 112688,
