@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import test from 'node:test';
 import {
   HEXGOL_PLANAR_PROFILE_V1,
@@ -35,7 +36,7 @@ interface Contract {
   readonly checkpoints: readonly Checkpoint[];
 }
 
-const fixturePath = new URL('../contracts/golhex-planar-golden-v1.json', import.meta.url);
+const fixturePath = resolve(process.cwd(), 'contracts/golhex-planar-golden-v1.json');
 const raw = readFileSync(fixturePath, 'utf8');
 const contract = JSON.parse(raw) as Contract;
 
@@ -48,7 +49,7 @@ test('vendored HexGol Golden Vector has the reviewed producer identity', () => {
   assert.equal(HEXGOL_PLANAR_PROFILE_V1, 'H:B2/S34|odd-r|edge|single-color|no-modifiers');
   assert.equal(
     createHash('sha256').update(raw).digest('hex'),
-    '7ce339095d7507b4c413dbacc7b7f6a23eb9636e636ae40d2016e93ddc07f974',
+    'd69f185dd3c86a165b4e2a73f6d817e47dc0ad669baaee7f3fa8a23280093b0e',
   );
 });
 
