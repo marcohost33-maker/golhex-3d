@@ -10,6 +10,11 @@ export interface HexGolPlanarStateV1 {
   readonly ghost: Uint8Array;
 }
 
+export interface HexGolTotalisticRuleV1 {
+  readonly birth: readonly number[];
+  readonly survival: readonly number[];
+}
+
 export interface HexGolPlanarStepResultV1 {
   readonly state: HexGolPlanarStateV1;
   readonly births: number;
@@ -32,6 +37,22 @@ function validateState(state: HexGolPlanarStateV1): void {
   }
 }
 
+function validateTotalisticRule(rule: HexGolTotalisticRuleV1): void {
+  for (const [name, values] of [['birth', rule.birth], ['survival', rule.survival]] as const) {
+    if (!Array.isArray(values) || values.length === 0) {
+      throw new RangeError(`${name} must contain at least one neighbour count`);
+    }
+    const unique = new Set<number>();
+    for (const value of values) {
+      if (!Number.isSafeInteger(value) || value < 0 || value > 6) {
+        throw new RangeError(`${name} contains invalid neighbour count: ${value}`);
+      }
+      if (unique.has(value)) throw new RangeError(`${name} contains duplicate count: ${value}`);
+      unique.add(value);
+    }
+  }
+}
+
 function validateNeighborTable(table: readonly number[], cellCount: number): void {
   if (table.length !== cellCount * 6) {
     throw new RangeError('neighbor table must contain exactly six entries per cell');
@@ -51,10 +72,14 @@ function validateNeighborTable(table: readonly number[], cellCount: number): voi
 export function stepHexGolPlanarV1(
   state: HexGolPlanarStateV1,
   neighborTable: readonly number[],
+  rule: HexGolTotalisticRuleV1,
 ): HexGolPlanarStepResultV1 {
   validateState(state);
+  validateTotalisticRule(rule);
   const n = state.rows * state.cols;
   validateNeighborTable(neighborTable, n);
+  const birth = new Set(rule.birth);
+  const survival = new Set(rule.survival);
 
   const col = new Uint8Array(n);
   const age = new Uint16Array(n);
@@ -71,7 +96,7 @@ export function stepHexGolPlanarV1(
     }
 
     const selfAlive = (state.col[i] ?? 0) !== 0;
-    const nextAlive = selfAlive ? (live === 3 || live === 4) : live === 2;
+    const nextAlive = selfAlive ? survival.has(live) : birth.has(live);
     if (nextAlive) {
       col[i] = 1;
       age[i] = selfAlive ? Math.min((state.age[i] ?? 0) + 1, 0xffff) : 1;
