@@ -46,8 +46,10 @@ Standard-Zentraldifferenz in z.
 
 Das ausfuehrbare Gate `tests/fvm-isotropy.test.ts` analysiert deshalb nicht mehr einen separat
 hart codierten Idealstencil, sondern erzeugt reale Plane-Wave-Felder auf der Produktionsgeometrie
-und misst deren Antwort mit `applyLaplacian()`. Damit werden Geometrie, Nachbar-Iterator,
-Indexierung und Produktionskoeffizienten gemeinsam getestet. Der Sweep umfasst 512
+und misst deren Antwort mit `applyLaplacian()` an einer **Interior-/Bulk-Zelle**. Damit werden
+Geometrie, Nachbar-Iterator, Indexierung und Produktionskoeffizienten des Bulk-Stencils gemeinsam
+getestet. Die no-flux-Randstencils werden separat ueber Nullmodus und Massenerhaltung validiert;
+aus dem Plane-Wave-Gate wird fuer sie kein Isotropie-Claim abgeleitet. Der Sweep umfasst 512
 quasi-uniforme 3D-Richtungen plus Diagnoseachsen und prueft sowohl `a=h=1` als auch eine
 nicht-einheitliche/aspektbehaftete Geometrie `a=0.7, h=1.3`.
 
@@ -70,8 +72,10 @@ Das Gate prueft:
 - D6-Gleichheit fuer um 60 Grad gedrehte planare Wellen.
 
 **Claim-Grenze:** Diese Tests validieren die asymptotische Diskretisierungseigenschaft des
-implementierten 6+2-Operators. Sie belegen weder exakte 3D-Rotationsinvarianz bei endlicher
-Aufloesung noch die physikalische Gueltigkeit eines konkreten Materialmodells.
+implementierten **6+2-Interior-/Bulk-Operators** fuer die explizit getesteten Geometrien.
+Sie belegen weder Bulk-Eigenschaften der no-flux-Randstencils, noch exakte
+3D-Rotationsinvarianz bei endlicher Aufloesung, noch die physikalische Gueltigkeit eines
+konkreten Materialmodells.
 
 ## Stabilitaet — als Assert in den Solver (nicht Doku-Fussnote)
 
