@@ -30,8 +30,10 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     odd-r Edge-Topologie, Single-Color/no-modifiers, komplette Checkpoints t=0..5.
     Der Consumer reproduziert `col/age/ghost` + births/deaths bitgleich; der explizite
     Producer-Nachbartisch isoliert zunaechst Transition-Paritaet von Koordinaten-Paritaet.
-  - **Noch offen fuer DoD:** odd-r <-> axial Topologieadapter separat belegen; danach breitere
-    Rule-/Color-/INT-/Watzlawick-/rval-Profile. Erst nach diesen Gates den PLACEHOLDER-Einstieg
+  - **Phase 2 umgesetzt als PR/Review-Gate:** odd-r Rechteck wird in ein maskiertes axiales
+    Bounding-Gitter eingebettet; Roundtrip + Producer-Nachbartabelle sind bytegleich.
+  - **Noch offen fuer DoD:** breitere Rule-/Color-/INT-/Watzlawick-/rval-Profile sowie weitere
+    Boundaries/Shapes. Erst nach diesen Gates den PLACEHOLDER-Einstieg
     `src/core/simulation.ts::step()` ersetzen.
   DoD bleibt: 2D-Feldzustand nach N Schritten **bitgleich** zur gepinnten HexGol-Referenz;
   keine Dynamik-Promotion aus nur einem Teilprofil.
