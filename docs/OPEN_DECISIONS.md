@@ -33,5 +33,10 @@ Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
 - **Repo-Code-Gegenpruefung:** die cwzl-Analyse hatte keinen Repo-Zugriff (privat) — Aussagen zum
   Ist-Stand stuetzen sich auf den Session-Bericht. golhex v29.tsx selbst wurde dort nicht gelesen;
   die Paritaets-Golden-Vectors (#5) machen die Engine-Annahmen unabhaengig belastbar.
-- **Isotropie-Check** ist Fourier-Analyse in fuehrender Ordnung (k=0.05, n=1/Richtung); volle
-  Dispersionskurven ueber k = Follow-up im #8-DoD.
+- **Isotropie-Check (Stand 2026-09-18):** ausfuehrbares Production-Operator-Gate fuer den
+  Interior-/Bulk-Stencil: 512 quasi-uniforme 3D-Richtungen, `kappa=0.1/0.2`,
+  komplexe Cos/Sin-Antwort (gerader + ungerader Symbolanteil), zwei
+  Prismen-Aspektverhaeltnisse und voller D6-Rotationstest eines generischen planaren
+  Vektors. Offen im #8-DoD bleiben breite Dispersionskurven ueber groessere
+  `kappa`-Bereiche sowie eine getrennte Randoperator-Analyse; no-flux-Raender haben
+  keinen aus diesem Bulk-Gate abgeleiteten Isotropie-Claim.
