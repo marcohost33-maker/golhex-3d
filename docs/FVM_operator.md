@@ -75,7 +75,8 @@ stiller Instabilitaets-Lauf) — nicht als Kommentar in der Doku. Dies deckt das
 
 Siehe `FVM_neumann_VV.md` (Issue #23):
 - Matrix-Orakel: symmetrisch, genau ein Nullmodus, kein positiver Eigenwert.
-- Die Stabilitaetsschranke oben haelt auch am Rand: minimale Verstaerkung ca. -0.41.
+- Die Stabilitaetsschranke oben haelt beweisbar auf **jedem** no-flux-Teilgebiet, weil
+  `rho(-L) <= 9 c_xy + 4 c_z` gilt. Sie ist um 11 % konservativ (bei a = h = 1).
 - Das 3D-Spektrum separiert exakt in lateral + vertikal.
 - **z-Rand O(h^2), lateraler Zickzack-Rand O(h)**. Die O(h^2)-Aussagen dieses Dokuments gelten
   nur fuer Innenzellen.

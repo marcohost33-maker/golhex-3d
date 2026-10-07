@@ -1,6 +1,6 @@
 # FVM no-flux-Rand: Spektrum + Refinement (V&V, Issue #23)
 
-Status: **VERIFIZIERT (eigener Lauf 2026-10-07)** · Gilt fuer: `src/core/fvm.ts::applyLaplacian()`
+Status: **VERIFIZIERT (eigener Lauf 2026-10-07, Revision b)** · Gilt fuer: `src/core/fvm.ts::applyLaplacian()`
 mit homogenem no-flux-Rand (fehlende Nachbarflaechen tragen null Fluss) · Autor: Coworkerz
 
 Ergaenzt `FVM_operator.md`. Dort ist der **Bulk**-Operator belegt (Koeffizienten, Quadratfunktion,
@@ -18,7 +18,18 @@ dabei bewusst nicht wiederverwendet: Ein physischer Rand bricht die Rotationssym
 
 Provenienz des Laufs: CPython 3 + numpy 2.5.3, float64, kein PRNG (Details im JSON).
 
-Reproduktion: `python3 -I research/fvm_neumann_oracle.py` (schreibt das JSON), danach `npm run ci`.
+Reproduktion:
+- `python3 -I research/fvm_neumann_oracle.py` schreibt das JSON.
+- `python3 -I research/fvm_neumann_oracle.py --check` rechnet neu und meldet Drift (Exit 1).
+- `npm run ci` fuehrt das TS-Gate aus.
+
+**Absicherung gegen veraltete Evidenz:**
+- Das JSON traegt den SHA-256 des Orakel-Skripts. Das TS-Gate bricht ab, wenn das Skript ohne
+  Neuerzeugung geaendert wurde.
+- Der CI-Job `oracle` rechnet die Evidenz bei jedem PR unabhaengig nach: setup-python per SHA
+  gepinnt, numpy per `--require-hashes`.
+- Groessen auf Rundungsrauschen-Niveau (z.B. FD-Residuen) werden gegen eine Schranke geprueft,
+  nicht auf Gleichheit. Sonst wuerden libm-/SIMD-Unterschiede zwischen Hosts falschen Drift melden.
 
 ## Analytische Referenzen
 
@@ -91,15 +102,75 @@ Das ist **zweite Ordnung**, so wie fuer den Bulk-Operator.
   - Innen (Abstand >= 2 zum Rand) ist er `O(h^2)`: 3.9 -> 1.42 -> 0.47 -> 0.12 -> 0.056.
   - In der Randzellen-Schicht bleibt er `O(1)`: 32.5 -> 28.0 -> 26.7 -> 26.4 -> 26.4.
   - Die Randinkonsistenz wird hier also **nicht** zu zweiter Ordnung "superkonvergent" ausgemittelt.
-- Die diskreten Eigenwerte liegen unter dem Kontinuum. Das passt zu einem effektiv um ca.
-  0.23 Zellabstaende groesseren Gebiet. Diese Zahl ist eine **Schaetzung** aus dem Fit, keine
-  Messgroesse.
+- Die diskreten Eigenwerte liegen unter dem Kontinuum.
 
-**Ursache (Einordnung, STABIL):** Der no-flux-Rand liegt auf den Zickzack-Kanten der Hexzellen,
-nicht auf der geraden Rhombuskante. Die Randschicht ist deshalb nur `O(1)`-konsistent. Gemessen ist
-global erste Ordnung. Fuer zellzentrierte FV-Schemata ist bekannt, dass die globale Ordnung
-zwischen `p` und `p+1` liegt, wenn der lokale Fehler die Ordnung `p` hat (Supra-/Superkonvergenz).
-Hier wird empirisch die untere Grenze erreicht.
+**Falsifikationstest: Ist der O(h)-Fehler nur ein Geometrie-Versatz? (Revision 2026-10-07b)**
+Die naheliegende Alternativerklaerung lautet: Die Zickzack-Wand wirkt wie eine um `delta * d`
+verschobene gerade Wand. Dann waere der Fehler eine reine Aehnlichkeits-Dilatation des Rhombus.
+Daraus folgen zwei pruefbare Vorhersagen. Beide sind **verletzt**:
+
+1. Der relative Fehler muesste fuer **alle** Moden gleich sein. Gemessen ist `N * relFehler` bei
+   N=96 fuer die ersten neun Dreiecksmoden: -0.66 / -0.25 / -0.71 / -0.60 / -0.38 / -1.04 /
+   -0.47 / -0.56 / -0.55. Die Spannweite betraegt 0.78.
+2. Das D3-entartete Paar (1,0)/(0,1) muesste entartet bleiben. Es spaltet aber in **O(h)** auf
+   (beobachtete Ordnung 0.35 -> 0.98). Ursache: Der diskrete Sektor ist kein D3-symmetrisches
+   Dreieck. Zwei Kanten sind Zickzack-Waende, die dritte ist eine Spiegellinie durch die
+   Zellzentren.
+
+**Ergebnis (VERIFIZIERT):** Der O(h)-Beitrag ist ein echter, **modenabhaengiger** Randeffekt der
+Zickzack-Wand und keine Umdefinition der Gebietsgroesse. Die fruehere Fit-Schaetzung "ca. 0.23
+Zellabstaende Versatz" ist damit als Erklaerung **verworfen**.
+
+**Einordnung (STABIL, Literatur):**
+- Treppen-/Zickzack-Raender erzeugen bekanntermassen eine lokale **O(1)-Inkonsistenz**. Im
+  Wellenfall zeigt sich das als am Rand lokalisierte, abklingende Wellen der Amplitude O(1)
+  (Haeggblad & Runborg 2014; Cangellaris & Wright 1991 fuer FDTD).
+- Hier: Abschneidefehler O(1) nur in der Randschicht, global O(h). Das passt zu "lokal
+  inkonsistent, aber auf eine Zellschicht beschraenkt".
+
+### Stufe 3b — nicht gitterparalleler Rand (Kreis, nur Orakel)
+
+Frage: Konvergiert ein Zickzack-no-flux-Rand, der **keine** Gitterlinie ist, ueberhaupt zum
+Neumann-Grenzwert des glatten Gebiets? Fuer Neumann-Probleme ist das nicht selbstverstaendlich.
+Neumann-Spektren sind unter Gebietsstoerungen nur bei zusaetzlicher Regularitaet stabil.
+
+- **Aufbau:** Hexzellen mit Zentrum im Einheitskreis (D6-symmetrisch). Referenz ist
+  `(j'_{1,1}/R)^2` mit `j'_{1,1} = 1.84118...` (doppelt).
+- Die Entartung des Paars bleibt bis auf <= 4.3e-12 erhalten. Das ist exakte D6-Darstellungstheorie
+  und dient zugleich als Selbsttest: Ein frueher Explorationslauf mit abgeschnittenem
+  Gitterbereich hatte genau diese Entartung gebrochen und wurde so entdeckt.
+- **Gegen den nominellen Radius** ist die Konvergenz unregelmaessig: -6.8e-2, -1.7e-2, -5.8e-3,
+  -1.7e-3. Die Zellmenge fluktuiert mit der Gitterpunkt-Zaehlung.
+- **Gegen den flaechenaequivalenten Radius** `R_A = sqrt(N_Zellen * A_Zelle / pi)` ist die
+  Konvergenz monoton: -3.3e-2, -1.4e-2, -8.9e-3, -6.4e-3. Die beobachtete Ordnung ist
+  1.21 -> 1.17 -> 1.12, also gegen 1.
+- **Folgerung fuer L3 (Surface Nets / echte Koerper):** Zellmasken-Raender konvergieren zum
+  **richtigen** Neumann-Grenzwert, aber nur mit O(h). Der Fehler ist gegen die
+  flaechen-/volumenaequivalente Geometrie zu messen, nicht gegen die nominelle. Sonst ueberdeckt
+  Gitterpunkt-Rauschen die Ordnung.
+- Dieser Teil laeuft **nur im Orakel**. Der Produktionsoperator hat noch keine Zellmaske.
+
+### Stabilitaet am Rand — Beweis statt Messung (Revision 2026-10-07b)
+
+**Satz:** Fuer **jedes** no-flux-Teilgebiet S (Box, Maske, beliebige Form) gilt
+`rho(-L_S) <= 9 c_xy + 4 c_z`.
+
+**Beweis:**
+- `x^T(-L_S)x` ist die Summe von `c_ij (x_i - x_j)^2` ueber die Kanten **innerhalb** S.
+- Setzt man x ausserhalb von S mit 0 fort, kommen nur nichtnegative Kantenterme hinzu. Die Form
+  ist daher hoechstens die Form des unendlichen Gitters.
+- Deren Maximum ist das Maximum des Fourier-Symbols:
+  `c_xy * max[6 - 2(cos t1 + cos t2 + cos(t1 - t2))] + c_z * max[2 - 2 cos t3] = 9 c_xy + 4 c_z`.
+  Das laterale Maximum 9 liegt am K-Punkt `t1 = -t2 = 2 pi/3`. Der Wert 12 ist unerreichbar,
+  weil das Dreiecksgitter der Zellzentren nicht bipartit ist. Numerisch bestaetigt: 9.000.
+
+**Folgerungen:**
+- Die dokumentierte Schranke `dt <= 1/(D(6 c_xy + 2 c_z))` entspricht `rho <= 12 c_xy + 4 c_z`.
+  Sie ist fuer jedes Teilgebiet **beweisbar stabil**.
+- Sie ist aber **konservativ**. Die scharfe Schranke `dt <= 2/(D(9 c_xy + 4 c_z))` erlaubt bei
+  a = h = 1 einen um 11.1 % groesseren Schritt.
+- Die K-Punkt-Mode erreicht auf einem 24x24x12-Gitter >= 90 % der scharfen Schranke (CI-Gate).
+- Der Solver wird hier **nicht** geaendert. Siehe OPEN_DECISIONS.
 
 ## Claim-Grenzen (verbindlich)
 
@@ -119,11 +190,28 @@ Hier wird empirisch die untere Grenze erreicht.
   Das ist **nicht** umgesetzt: Es waere eine Operator-Aenderung mit eigenem ADR und Re-Validierung
   aller Gates (Erhaltung, Symmetrie, Stabilitaet).
 - Nur nach Go: Sobald L3 (Surface Nets) echte Koerper-Raender liefert, muss die Randordnung fuer
-  die dann verwendete Randgeometrie neu gemessen werden.
+  die dann verwendete Randgeometrie neu gemessen werden. Stufe 3b liefert dafuer die Methode
+  (Referenz gegen die flaechen-/volumenaequivalente Geometrie).
+- Moegliche Korrekturansaetze fuer O(h^2)-Raender (Forschung, nicht umgesetzt):
+  - Embedded-Boundary-/Cut-Cell-FV mit Teilflaechen und Teilvolumen am Rand. Das ist der
+    Standardweg in der Literatur fuer Poisson-Probleme in komplexer Geometrie, verlangt aber
+    Volumen-/Flaechenbruchteile pro Randzelle.
+  - Ein einfacherer, nur fuer gitterparallele Kanten gueltiger Weg ist eine Spiegel-Ghost-Zelle
+    an der geraden Kante.
 
 ## Quellen
 
 - B. J. McCartin, "Eigenstructure of the equilateral triangle, Part II: The Neumann problem",
   Mathematical Problems in Engineering 8 (2002) 517-539 (Lame-Formeln).
-- Supra-/Superkonvergenz zellzentrierter FV-Schemata: Konvergenzrate zwischen `p` und `p+1` bei
-  Abschneidefehler-Ordnung `p` (arXiv:2404.04157). Klassisch: Manteuffel & White (1986).
+- Cut-Cell-/Embedded-Boundary-FV fuer Poisson in komplexer Geometrie: z.B. "A higher-order
+  finite-volume discretization method for Poisson's equation in cut cell geometries"
+  (arXiv:1411.4283).
+- J. Haeggblad, O. Runborg, "Accuracy of staircase approximations in finite-difference methods
+  for wave propagation", Numerische Mathematik (2014), doi:10.1007/s00211-014-0625-1
+  (O(1)-Randinkonsistenz von Treppenraendern, lokalisierte Randwellen).
+- A. C. Cangellaris, D. B. Wright, "Analysis of the numerical error caused by the stair-stepped
+  approximation of a conducting boundary in FDTD simulations", IEEE Trans. Antennas Propag. (1991).
+- **Korrektur 2026-10-07b:** Die erste Fassung zitierte hier arXiv:2404.04157 (Bakhvalov &
+  Surnachev) als Beleg fuer elliptische Neumann-Superkonvergenz. Das ist **falsch zugeordnet**:
+  Die Arbeit behandelt **hyperbolische** Systeme auf unstrukturierten Gittern. Der Verweis ist
+  entfernt. Die Aussagen dieses Dokuments stuetzen sich auf eigene Messung und Beweis.

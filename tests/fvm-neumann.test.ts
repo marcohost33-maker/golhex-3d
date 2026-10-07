@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
-import { applyLaplacian, maxStableTimeStep, type PrismGeometry } from '../src/core/fvm.js';
+import { applyLaplacian, fvmCoefficients, maxStableTimeStep, type PrismGeometry } from '../src/core/fvm.js';
 import { indexOf, type GridShape } from '../src/hex/grid.js';
 import {
   assembleOperatorMatrix,
@@ -32,6 +33,8 @@ interface LateralRow {
 
 interface Evidence {
   readonly schema: string;
+  readonly generatorSha256: string;
+  readonly spectralRadius: { readonly lateralSymbolMaxOverCxy: number };
   readonly matrixOracle: readonly MatrixOracleRow[];
   readonly kronecker: readonly { readonly shape: GridShape; readonly geometry: PrismGeometry }[];
   readonly lateralRefinement: {
@@ -42,12 +45,14 @@ interface Evidence {
       readonly maxRelativeHelmholtzResidual: number;
     };
     readonly rows: readonly LateralRow[];
+    readonly modeDependence: { readonly leadingCoefficientSpread: number; readonly verdict: string };
   };
 }
 
 const evidence = JSON.parse(
   readFileSync(resolve(process.cwd(), 'evidence/fvm-neumann-v1.json'), 'utf8'),
 ) as Evidence;
+const oracleSource = readFileSync(resolve(process.cwd(), 'research/fvm_neumann_oracle.py'));
 
 const LAME_UNIT = (16 * Math.PI ** 2) / 9; // equilateral triangle, side 1
 const LAME_10 = LAME_UNIT;
@@ -91,6 +96,12 @@ function sampledLame11(nSide: number): Float64Array {
 
 test('evidence artifact is the expected independent-oracle schema', () => {
   assert.equal(evidence.schema, 'golhex-3d-fvm-neumann-evidence-v1');
+  // Stale-evidence guard: editing the oracle without regenerating the JSON fails here.
+  assert.equal(
+    createHash('sha256').update(oracleSource).digest('hex'),
+    evidence.generatorSha256,
+    'evidence/fvm-neumann-v1.json was not regenerated from the current oracle',
+  );
   assert.ok(Math.abs(evidence.lateralRefinement.lame10 - LAME_10) < 1e-12);
   assert.ok(Math.abs(evidence.lateralRefinement.lame11 - LAME_11) < 1e-12);
   // The closed-form reference was checked, not assumed: zero normal derivative
@@ -284,4 +295,61 @@ test('stage 3: boundary truncation error is O(1) while interior truncation decay
     assert.ok(interiorRatio > 2.8, `interior truncation should decay ~4x per halving: ratio ${interiorRatio}`);
   }
   assert.ok((boundaryMax.at(-1) ?? 0) > 20, 'positive control: boundary inconsistency must stay visible');
+});
+
+test('spectral radius obeys the sharp lattice bound 9 c_xy + 4 c_z on no-flux domains', () => {
+  // Proof (docs/FVM_neumann_VV.md): zero-extending x outside the domain only adds
+  // non-negative edge terms, so rho(-L_S) <= sup of the lattice symbol. The
+  // triangular lattice is not bipartite: the symbol peaks at the K point with 9,
+  // not 12 (which would need three incompatible phases of pi).
+  assert.ok(Math.abs(evidence.spectralRadius.lateralSymbolMaxOverCxy - 9) < 1e-12);
+  for (const row of evidence.matrixOracle) {
+    const n = row.shape.width * row.shape.height * row.shape.depth;
+    const c = fvmCoefficients(row.geometry);
+    const rho = -(symmetricEigenvalues(assembleOperatorMatrix(row.shape, row.geometry), n)[0] ?? 0);
+    assert.ok(rho <= (9 * c.lateral + 4 * c.vertical) * (1 + 1e-12), `rho=${rho}`);
+  }
+
+  // Sharpness: the K-point / z-checkerboard mode reaches the bound up to boundary
+  // effects. The Rayleigh quotient is a lower bound on rho, so no iteration is needed.
+  for (const geometry of [{ edgeLength: 1, height: 1 }, { edgeLength: 0.7, height: 1.3 }]) {
+    const shape: GridShape = { width: 24, height: 24, depth: 12 };
+    const mode = new Float64Array(shape.width * shape.height * shape.depth);
+    for (let z = 0; z < shape.depth; z += 1) {
+      for (let r = 0; r < shape.height; r += 1) {
+        for (let q = 0; q < shape.width; q += 1) {
+          mode[indexOf({ q, r, z }, shape)] = Math.cos((2 * Math.PI * (q - r)) / 3) * (z % 2 === 0 ? 1 : -1);
+        }
+      }
+    }
+    const image = applyLaplacian(mode, shape, geometry);
+    let numerator = 0;
+    let denominator = 0;
+    for (let i = 0; i < mode.length; i += 1) {
+      numerator -= (mode[i] ?? 0) * (image[i] ?? 0);
+      denominator += (mode[i] ?? 0) ** 2;
+    }
+    const rayleigh = numerator / denominator;
+    const c = fvmCoefficients(geometry);
+    const sharp = 9 * c.lateral + 4 * c.vertical;
+    assert.ok(rayleigh <= sharp * (1 + 1e-12), `Rayleigh ${rayleigh} exceeds sharp bound ${sharp}`);
+    assert.ok(rayleigh >= 0.9 * sharp, `K mode should approach the sharp bound: ${rayleigh} vs ${sharp}`);
+    // The documented explicit bound corresponds to rho <= 12 c_xy + 4 c_z and is
+    // therefore conservative (sharp dt is 2/(D*sharp)); it is not changed here.
+    assert.ok(2 / sharp > maxStableTimeStep(geometry, 1));
+  }
+});
+
+test('falsification: the lateral O(h) error is not a pure boundary-shift dilation', () => {
+  // A similarity dilation would give the same relative error for every mode and
+  // keep the D3-degenerate (1,0)/(0,1) pair degenerate. Both are violated.
+  const { matrix, size } = shortDiagonalEvenSectorMatrix(16, rhombusGeometry(16));
+  const values = Array.from(symmetricEigenvalues(matrix, size)).map((v) => -v).sort((a, b) => a - b);
+  const split = ((values[2] ?? 0) - (values[1] ?? 0)) / LAME_10;
+  assert.ok(split > 0.01, `degenerate pair should split at O(h), got ${split}`);
+  const relative10 = ((values[1] ?? 0) - LAME_10) / LAME_10;
+  const relative11 = ((values[3] ?? 0) - LAME_11) / LAME_11;
+  assert.ok(Math.abs(relative11 - relative10) > 0.2 * Math.abs(relative10), 'per-mode errors must differ');
+  assert.ok(evidence.lateralRefinement.modeDependence.leadingCoefficientSpread > 0.5);
+  assert.match(evidence.lateralRefinement.modeDependence.verdict, /^REFUTED/);
 });

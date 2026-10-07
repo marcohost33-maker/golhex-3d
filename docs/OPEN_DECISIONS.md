@@ -42,6 +42,16 @@ lokale Abschneidefehler am Rand ist O(1). Die Richardson-Extrapolation bestaetig
 
 Status: **OFFEN** — Empfehlung: beibehalten, bis ein Claim die Korrektur verlangt.
 
+**Zeitschritt-Schranke schaerfen? (Revision 2026-10-07b)** Bewiesen ist, dass fuer jedes
+no-flux-Teilgebiet `rho(-L) <= 9 c_xy + 4 c_z` gilt (`docs/FVM_neumann_VV.md`). Die scharfe
+explizite Schranke `dt <= 2/(D(9 c_xy + 4 c_z))` erlaubt bei a = h = 1 einen um 11 % groesseren
+Schritt als das heutige `maxStableTimeStep()` (0.333 statt 0.3).
+- **Beibehalten (Empfehlung):** Die Reserve kostet wenig. Die Schranke `0.3` ist in Tests gepinnt.
+  Bei `dt` genau an der scharfen Grenze klingt die K-Mode nicht ab (Verstaerkung -1), was fuer
+  Visualisierung unschoen ist.
+- **Schaerfen:** Das ist eine Solver-Verhaltensaenderung mit eigenem PR. Golden-Werte und das
+  Assert muessten angepasst werden.
+
 ## Weitere offene Faden (aus cwzl S4, ehrlich)
 
 - **Repo-Code-Gegenpruefung:** die cwzl-Analyse hatte keinen Repo-Zugriff (privat) — Aussagen zum

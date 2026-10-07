@@ -2,6 +2,7 @@
   "schema": "golhex-3d-fvm-neumann-evidence-v1",
   "issue": "marcohost33-maker/golhex-3d#23",
   "generator": "research/fvm_neumann_oracle.py",
+  "generatorSha256": "6740280ecca9a5fcffd1cad918a185b42062c988e8343ff4bb8601435f6b676f",
   "provenance": {
     "backend": "CPython + numpy (independent re-implementation, not a TS transpile)",
     "python": "3.13.16",
@@ -188,6 +189,17 @@
     "rows": [
       {
         "n": 4,
+        "sectorEigenvaluesOverLameUnit": [
+          0.8031105881004278,
+          0.8535259415914322,
+          2.002091254301824,
+          2.582842818794338,
+          2.77840087130223,
+          3.4643389626359617,
+          3.5779704196799575,
+          4.649907212204773,
+          4.820750209258165
+        ],
         "lateralSpacing": 0.25,
         "edgeLength": 0.14433756729740646,
         "nullEigenvalue": -1.3877195477012697e-14,
@@ -211,6 +223,17 @@
       },
       {
         "n": 8,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9075637149594181,
+          0.9470207280147166,
+          2.5904197890311402,
+          3.455522281331436,
+          3.585211614166938,
+          5.5130350542397055,
+          5.744985416842488,
+          7.130032630705104,
+          7.334377136469702
+        ],
         "lateralSpacing": 0.125,
         "edgeLength": 0.07216878364870323,
         "nullEigenvalue": 2.117251275547466e-14,
@@ -234,6 +257,17 @@
       },
       {
         "n": 16,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9562046684567514,
+          0.9791984453701515,
+          2.8307523768370597,
+          3.7895687819060573,
+          3.8515336727360476,
+          6.391664365893463,
+          6.587303507692839,
+          8.380520673008228,
+          8.429318600813078
+        ],
         "lateralSpacing": 0.0625,
         "edgeLength": 0.036084391824351615,
         "nullEigenvalue": 4.679443005783511e-13,
@@ -257,6 +291,17 @@
       },
       {
         "n": 32,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9788329944011007,
+          0.9910730988464335,
+          2.925923757873245,
+          3.912518566835519,
+          3.941353530208395,
+          6.740025820664058,
+          6.854337380882092,
+          8.780205066071401,
+          8.791551290472265
+        ],
         "lateralSpacing": 0.03125,
         "edgeLength": 0.018042195912175808,
         "nullEigenvalue": -1.8622185743687836e-13,
@@ -280,6 +325,17 @@
       },
       {
         "n": 64,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9896153199174508,
+          0.9959099162377758,
+          2.9657944315230353,
+          3.960937834110686,
+          3.974656368134766,
+          6.882318818030689,
+          6.942853227571876,
+          8.913567059396275,
+          8.916271650169913
+        ],
         "lateralSpacing": 0.015625,
         "edgeLength": 0.009021097956087904,
         "nullEigenvalue": 1.2431899140148058e-13,
@@ -303,6 +359,17 @@
       },
       {
         "n": 96,
+        "sectorEigenvaluesOverLameUnit": [
+          0.993122682877928,
+          0.9973566624786218,
+          2.9778441739234895,
+          3.9750201782808796,
+          3.9839957721290857,
+          6.924400237155633,
+          6.9654211045306145,
+          8.947666518526638,
+          8.948847685464289
+        ],
         "lateralSpacing": 0.010416666666666666,
         "edgeLength": 0.006014065304058602,
         "nullEigenvalue": 1.2936039965443166e-12,
@@ -496,7 +563,91 @@
         "extrapolated": 52.67199350394418,
         "relError": 0.0006478862414657075
       }
-    ]
+    ],
+    "modeDependence": {
+      "question": "is the O(h) eigenvalue error a pure dilation (effective boundary shift)?",
+      "test": "a pure similarity dilation gives the same relative error for every mode",
+      "exactMultiplesOfLameUnit": [
+        1,
+        1,
+        3,
+        4,
+        4,
+        7,
+        7,
+        9,
+        9
+      ],
+      "leadingCoefficientNTimesRelError": {
+        "n": 96,
+        "perMode": [
+          -0.6602224437189079,
+          -0.2537604020523112,
+          -0.7089864344483345,
+          -0.5995157212588893,
+          -0.3841014689019424,
+          -1.036796747579887,
+          -0.47422485215157295,
+          -0.5582238023825236,
+          -0.5456246883809209
+        ]
+      },
+      "leadingCoefficientSpread": 0.7830363455275757,
+      "pairSplit": [
+        {
+          "n": 4,
+          "relativeSplit": 0.05041535349100442
+        },
+        {
+          "n": 8,
+          "relativeSplit": 0.039457013055298445
+        },
+        {
+          "n": 16,
+          "relativeSplit": 0.02299377691340018
+        },
+        {
+          "n": 32,
+          "relativeSplit": 0.012240104445332833
+        },
+        {
+          "n": 64,
+          "relativeSplit": 0.006294596320325043
+        },
+        {
+          "n": 96,
+          "relativeSplit": 0.004233979600693684
+        }
+      ],
+      "pairSplitObservedOrder": [
+        {
+          "from": 4,
+          "to": 8,
+          "observedOrder": 0.35358141257053866
+        },
+        {
+          "from": 8,
+          "to": 16,
+          "observedOrder": 0.7790382865730789
+        },
+        {
+          "from": 16,
+          "to": 32,
+          "observedOrder": 0.9096275911612528
+        },
+        {
+          "from": 32,
+          "to": 64,
+          "observedOrder": 0.9594301043239345
+        },
+        {
+          "from": 64,
+          "to": 96,
+          "observedOrder": 0.9780106247142674
+        }
+      ],
+      "verdict": "REFUTED: coefficients differ per mode and the D3 pair splits at O(h)"
+    }
   },
   "verticalRefinement": {
     "length": 1.0,
@@ -553,6 +704,160 @@
         "from": 32,
         "to": 64,
         "observedOrder": 1.9996523773187127
+      }
+    ]
+  },
+  "spectralRadius": {
+    "lateralSymbolMaxOverCxy": 9.0,
+    "claim": "rho(-L) <= 9 c_xy + 4 c_z on any no-flux sub-domain (zero-extension argument)",
+    "sharpExplicitEulerDt": "dt <= 2 / (D (9 c_xy + 4 c_z)); documented dt_max = 1 / (D (6 c_xy + 2 c_z))",
+    "ratioSharpToDocumentedAtUnitPrism": 1.111111111111111,
+    "rows": [
+      {
+        "shape": {
+          "width": 4,
+          "height": 3,
+          "depth": 3
+        },
+        "geometry": {
+          "edgeLength": 1.0,
+          "height": 1.0
+        },
+        "spectralRadius": 4.690686930889322,
+        "sharpLatticeBound": 6.0,
+        "documentedBound": 6.666666666666666,
+        "ratioToSharp": 0.7817811551482204
+      },
+      {
+        "shape": {
+          "width": 3,
+          "height": 4,
+          "depth": 4
+        },
+        "geometry": {
+          "edgeLength": 0.7,
+          "height": 1.3
+        },
+        "spectralRadius": 5.470626203074232,
+        "sharpLatticeBound": 6.448496558386669,
+        "documentedBound": 7.8090407760737435,
+        "ratioToSharp": 0.8483568462108186
+      },
+      {
+        "shape": {
+          "width": 9,
+          "height": 9,
+          "depth": 6
+        },
+        "geometry": {
+          "edgeLength": 1.0,
+          "height": 1.0
+        },
+        "spectralRadius": 5.678422003353244,
+        "sharpLatticeBound": 6.0,
+        "documentedBound": 6.666666666666666,
+        "ratioToSharp": 0.9464036672255407
+      },
+      {
+        "shape": {
+          "width": 12,
+          "height": 10,
+          "depth": 2
+        },
+        "geometry": {
+          "edgeLength": 0.7,
+          "height": 1.3
+        },
+        "spectralRadius": 5.190071149355642,
+        "sharpLatticeBound": 6.448496558386669,
+        "documentedBound": 7.8090407760737435,
+        "ratioToSharp": 0.8048497975246081
+      },
+      {
+        "shape": {
+          "width": 1,
+          "height": 1,
+          "depth": 40
+        },
+        "geometry": {
+          "edgeLength": 1.0,
+          "height": 1.0
+        },
+        "spectralRadius": 3.993834667466256,
+        "sharpLatticeBound": 6.0,
+        "documentedBound": 6.666666666666666,
+        "ratioToSharp": 0.665639111244376
+      }
+    ]
+  },
+  "diskStaircase": {
+    "domain": "unit disk, cells with centre inside (D6-symmetric staircase)",
+    "reference": "Neumann disk: (j'_{1,1} / R)^2, j'_{1,1} = 1.8411837813406593, double",
+    "rows": [
+      {
+        "cellsPerRadius": 8,
+        "cells": 241,
+        "lambda1Pair": [
+          3.1581256858091726,
+          3.158125685809274
+        ],
+        "pairDegeneracyDefect": 3.206089621473424e-14,
+        "areaEquivalentRadius": 1.0188468657807919,
+        "relErrorNominalRadius": -0.06838788275221282,
+        "relErrorAreaEquivalentRadius": -0.03294103300882114
+      },
+      {
+        "cellsPerRadius": 16,
+        "cells": 931,
+        "lambda1Pair": [
+          3.33343551698009,
+          3.333435516980924
+        ],
+        "pairDegeneracyDefect": 2.501921911643803e-13,
+        "areaEquivalentRadius": 1.0012562437750938,
+        "relErrorNominalRadius": -0.016673423215228137,
+        "relErrorAreaEquivalentRadius": -0.014201275598001807
+      },
+      {
+        "cellsPerRadius": 24,
+        "cells": 2083,
+        "lambda1Pair": [
+          3.370422681922269,
+          3.370422681925282
+        ],
+        "pairDegeneracyDefect": 8.939962649177799e-13,
+        "areaEquivalentRadius": 0.9984441408506297,
+        "relErrorNominalRadius": -0.005762619000687291,
+        "relErrorAreaEquivalentRadius": -0.00885399890430043
+      },
+      {
+        "cellsPerRadius": 32,
+        "cells": 3697,
+        "lambda1Pair": [
+          3.384317283092611,
+          3.384317283107311
+        ],
+        "pairDegeneracyDefect": 4.343635597612644e-12,
+        "areaEquivalentRadius": 0.9976199524461873,
+        "relErrorNominalRadius": -0.0016638654669756273,
+        "relErrorAreaEquivalentRadius": -0.006410385215549695
+      }
+    ],
+    "observedOrderAreaEquivalent": [
+      {
+        "from": 8,
+        "to": 16,
+        "observedOrder": 1.213865275303544
+      },
+      {
+        "from": 16,
+        "to": 24,
+        "observedOrder": 1.1652360990179538
+      },
+      {
+        "from": 24,
+        "to": 32,
+        "observedOrder": 1.1225928770923532
       }
     ]
   }

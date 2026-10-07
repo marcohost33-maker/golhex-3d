@@ -13,13 +13,15 @@ tests/fvm-neumann.test.ts compares against the production operator
 (cross-implementation check, R2 tolerance per ADR-001).
 
 Usage (from the repository root):
-    python3 -I research/fvm_neumann_oracle.py [--out evidence/fvm-neumann-v1.json]
+    python3 -I research/fvm_neumann_oracle.py            # regenerate the evidence
+    python3 -I research/fvm_neumann_oracle.py --check    # recompute, compare, exit 1 on drift
 
 Dependencies: Python >= 3.10, numpy. No PRNG is used.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import platform
@@ -40,6 +42,10 @@ TRIANGLE_SIDE = 1.0
 LAME_UNIT = 16.0 * math.pi ** 2 / (9.0 * TRIANGLE_SIDE ** 2)
 LAME_10 = 1.0 * LAME_UNIT  # (m,n) = (1,0) and (0,1): double eigenvalue
 LAME_11 = 3.0 * LAME_UNIT  # (m,n) = (1,1): simple eigenvalue
+# m^2 + m n + n^2 for the first nine nonzero triangle Neumann modes, with multiplicity.
+TRIANGLE_MODE_MULTIPLES = (1, 1, 3, 4, 4, 7, 7, 9, 9)
+# First zero of J1' (Neumann disk, angular order 1): lambda = (J1P_1 / R)^2, double.
+J1P_1 = 1.8411837813406593
 
 
 def coefficients(edge_length: float, height: float) -> tuple[float, float]:
@@ -238,6 +244,7 @@ def lateral_refinement(levels: list[int]) -> dict:
 
         rows.append({
             "n": n_side,
+            "sectorEigenvaluesOverLameUnit": [float(v / LAME_UNIT) for v in values[1:10]],
             "lateralSpacing": spacing,
             "edgeLength": edge_length,
             "nullEigenvalue": float(values[0]),
@@ -277,6 +284,30 @@ def lateral_refinement(levels: list[int]) -> dict:
                         "relError": (extrapolated - reference) / reference})
         return out
 
+    finest = rows[-1]
+    leading = [
+        finest["n"] * (value - exact) / exact
+        for value, exact in zip(finest["sectorEigenvaluesOverLameUnit"], TRIANGLE_MODE_MULTIPLES)
+    ]
+    split = [
+        {"n": row["n"], "relativeSplit": (row["lambda10Pair"][1] - row["lambda10Pair"][0]) / LAME_10}
+        for row in rows
+    ]
+    mode_dependence = {
+        "question": "is the O(h) eigenvalue error a pure dilation (effective boundary shift)?",
+        "test": "a pure similarity dilation gives the same relative error for every mode",
+        "exactMultiplesOfLameUnit": list(TRIANGLE_MODE_MULTIPLES),
+        "leadingCoefficientNTimesRelError": {"n": finest["n"], "perMode": leading},
+        "leadingCoefficientSpread": max(leading) - min(leading),
+        "pairSplit": split,
+        "pairSplitObservedOrder": [
+            {"from": c["n"], "to": f["n"],
+             "observedOrder": math.log(c["relativeSplit"] / f["relativeSplit"]) / math.log(f["n"] / c["n"])}
+            for c, f in zip(split, split[1:])
+        ],
+        "verdict": "REFUTED: coefficients differ per mode and the D3 pair splits at O(h)",
+    }
+
     return {
         "domain": "60-degree rhombus, side 1 (axial N x N lateral grid, area-equivalent cell placement)",
         "sector": "fields even under reflection across the short diagonal == equilateral-triangle Neumann problem",
@@ -291,6 +322,7 @@ def lateral_refinement(levels: list[int]) -> dict:
         "observedOrderEigenfunction11BoundaryRms": order(lambda row: row["eigenfunction11Rms"]["boundary"]),
         "richardsonFirstOrderLambda10Low": richardson_first_order(lambda row: row["lambda10Pair"][0], LAME_10),
         "richardsonFirstOrderLambda11": richardson_first_order(lambda row: row["lambda11"], LAME_11),
+        "modeDependence": mode_dependence,
     }
 
 
@@ -309,10 +341,155 @@ def vertical_refinement(levels: list[int], length: float = 1.0) -> dict:
     return {"length": length, "continuumLambda1": exact, "rows": rows, "observedOrder": orders}
 
 
+def lateral_symbol_max(samples: int = 721) -> float:
+    """Max over the Brillouin zone of 6 - 2(cos t1 + cos t2 + cos(t1 - t2)).
+
+    Grid search that includes t = +-2 pi / 3 exactly (K point). The value 12
+    would need all three phases at pi, which t1 - t2 cannot satisfy.
+    """
+    theta = np.linspace(-math.pi, math.pi, samples)
+    t1, t2 = np.meshgrid(theta, theta)
+    symbol = 6.0 - 2.0 * (np.cos(t1) + np.cos(t2) + np.cos(t1 - t2))
+    return float(symbol.max())
+
+
+def spectral_radius_bound() -> dict:
+    """rho(-L) <= 9 c_xy + 4 c_z for every no-flux sub-domain.
+
+    Proof: x^T(-L_S)x sums c (x_i - x_j)^2 over the edges inside S. Extending x
+    by zero outside S only adds non-negative edge terms, so it is bounded by the
+    infinite-lattice quadratic form, whose symbol maximum is 9 c_xy + 4 c_z.
+    """
+    rows = []
+    for (w, h, d, a, hz) in [(4, 3, 3, 1.0, 1.0), (3, 4, 4, 0.7, 1.3), (9, 9, 6, 1.0, 1.0),
+                             (12, 10, 2, 0.7, 1.3), (1, 1, 40, 1.0, 1.0)]:
+        c_xy, c_z = coefficients(a, hz)
+        rho = float(-np.linalg.eigvalsh(operator_matrix(w, h, d, a, hz))[0])
+        sharp = 9.0 * c_xy + 4.0 * c_z
+        documented = 12.0 * c_xy + 4.0 * c_z  # = 2 (6 c_xy + 2 c_z), implied by dt_max
+        rows.append({"shape": {"width": w, "height": h, "depth": d},
+                     "geometry": {"edgeLength": a, "height": hz},
+                     "spectralRadius": rho, "sharpLatticeBound": sharp,
+                     "documentedBound": documented, "ratioToSharp": rho / sharp})
+    return {
+        "lateralSymbolMaxOverCxy": lateral_symbol_max(),
+        "claim": "rho(-L) <= 9 c_xy + 4 c_z on any no-flux sub-domain (zero-extension argument)",
+        "sharpExplicitEulerDt": "dt <= 2 / (D (9 c_xy + 4 c_z)); documented dt_max = 1 / (D (6 c_xy + 2 c_z))",
+        "ratioSharpToDocumentedAtUnitPrism": (2.0 / (9 * (2 / 9) + 4)) / (1.0 / (6 * (2 / 9) + 2)),
+        "rows": rows,
+    }
+
+
+def disk_staircase(levels: list[int]) -> dict:
+    """Non-lattice-aligned boundary: hex cells with centre inside the unit disk.
+
+    Oracle-only research (the production operator has no cell mask yet). It
+    answers whether a zig-zag no-flux boundary that is NOT a lattice line still
+    converges to the smooth-domain Neumann limit, and how to measure it.
+    """
+    rows = []
+    for n in levels:
+        spacing = 1.0 / n
+        span = 2 * n + 3  # |r| reaches 2n/sqrt(3); a tighter span truncates the disk
+        cells: dict[tuple[int, int], int] = {}
+        for r in range(-span, span + 1):
+            for q in range(-2 * span, 2 * span + 1):
+                x = spacing * (q + r / 2.0)
+                y = spacing * (math.sqrt(3.0) / 2.0) * r
+                if x * x + y * y <= 1.0:
+                    cells[(q, r)] = len(cells)
+        c_xy = 2.0 / (9.0 * (spacing / math.sqrt(3.0)) ** 2)
+        size = len(cells)
+        matrix = np.zeros((size, size))
+        for (q, r), i in cells.items():
+            for dq, dr in PLANAR_DIRECTIONS:
+                j = cells.get((q + dq, r + dr))
+                if j is not None:
+                    matrix[i, j] += c_xy
+                    matrix[i, i] -= c_xy
+        values = np.sort(-np.linalg.eigvalsh(matrix))
+        radius_area = math.sqrt(size * (math.sqrt(3.0) / 2.0) * spacing ** 2 / math.pi)
+        nominal = J1P_1 ** 2
+        area_equivalent = (J1P_1 / radius_area) ** 2
+        rows.append({
+            "cellsPerRadius": n,
+            "cells": size,
+            "lambda1Pair": [float(values[1]), float(values[2])],
+            "pairDegeneracyDefect": float(abs(values[2] - values[1]) / values[1]),
+            "areaEquivalentRadius": radius_area,
+            "relErrorNominalRadius": float((values[1] - nominal) / nominal),
+            "relErrorAreaEquivalentRadius": float((values[1] - area_equivalent) / area_equivalent),
+        })
+    return {
+        "domain": "unit disk, cells with centre inside (D6-symmetric staircase)",
+        "reference": "Neumann disk: (j'_{1,1} / R)^2, j'_{1,1} = 1.8411837813406593, double",
+        "rows": rows,
+        "observedOrderAreaEquivalent": [
+            {"from": c["cellsPerRadius"], "to": f["cellsPerRadius"],
+             "observedOrder": math.log(abs(c["relErrorAreaEquivalentRadius"]) / abs(f["relErrorAreaEquivalentRadius"]))
+             / math.log(f["cellsPerRadius"] / c["cellsPerRadius"])}
+            for c, f in zip(rows, rows[1:])
+        ],
+    }
+
+
+def generator_sha256() -> str:
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+VOLATILE_KEYS = {"python", "numpy"}  # backend identity may differ between regeneration hosts
+
+# Round-off-level diagnostics: their exact value depends on libm/SIMD/BLAS paths
+# (finite differences amplify ulp noise by 1/step^2), so --check requires both
+# values to stay below a bound instead of comparing them.
+NOISE_BOUNDS = {
+    "symmetryDefectMax": 1e-13,
+    "rowSumAbsMax": 1e-13,
+    "maxEigenvalue": 1e-12,
+    "nullEigenvalue": 1e-10,
+    "maxAbsDifference": 1e-12,
+    "pairDegeneracyDefect": 1e-9,
+    "maxAbsNormalDerivativeOnEdgesAndShortDiagonal": 1e-8,
+    "maxRelativeHelmholtzResidual": 1e-6,
+}
+
+
+def compare(expected, actual, path: str = "$") -> list[str]:
+    """Recursive R2 comparison: numbers within 1e-9 relative (1e-12 absolute floor)."""
+    problems: list[str] = []
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        if set(expected) != set(actual):
+            problems.append(f"{path}: keys differ {sorted(set(expected) ^ set(actual))}")
+        for key in set(expected) & set(actual):
+            if key in VOLATILE_KEYS:
+                continue
+            if key in NOISE_BOUNDS:
+                bound = NOISE_BOUNDS[key]
+                for label, value in (("committed", expected[key]), ("recomputed", actual[key])):
+                    if not abs(value) <= bound:
+                        problems.append(f"{path}.{key}: {label} {value} exceeds noise bound {bound}")
+                continue
+            problems += compare(expected[key], actual[key], f"{path}.{key}")
+    elif isinstance(expected, list) and isinstance(actual, list):
+        if len(expected) != len(actual):
+            problems.append(f"{path}: length {len(expected)} != {len(actual)}")
+        for index, (e, a) in enumerate(zip(expected, actual)):
+            problems += compare(e, a, f"{path}[{index}]")
+    elif isinstance(expected, (int, float)) and isinstance(actual, (int, float)) \
+            and not isinstance(expected, bool) and not isinstance(actual, bool):
+        if not abs(expected - actual) <= max(1e-12, 1e-9 * abs(expected)):
+            problems.append(f"{path}: {expected} != {actual}")
+    elif expected != actual:
+        problems.append(f"{path}: {expected!r} != {actual!r}")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", default="evidence/fvm-neumann-v1.json")
     parser.add_argument("--levels", default="4,8,16,32,64,96")
+    parser.add_argument("--check", action="store_true",
+                        help="recompute and compare against --out instead of writing it")
     args = parser.parse_args()
     levels = [int(token) for token in args.levels.split(",")]
 
@@ -320,6 +497,7 @@ def main() -> int:
         "schema": SCHEMA,
         "issue": "marcohost33-maker/golhex-3d#23",
         "generator": "research/fvm_neumann_oracle.py",
+        "generatorSha256": generator_sha256(),
         "provenance": {
             "backend": "CPython + numpy (independent re-implementation, not a TS transpile)",
             "python": platform.python_version(),
@@ -340,9 +518,18 @@ def main() -> int:
         ],
         "lateralRefinement": lateral_refinement(levels),
         "verticalRefinement": vertical_refinement([4, 8, 16, 32, 64]),
+        "spectralRadius": spectral_radius_bound(),
+        "diskStaircase": disk_staircase([8, 16, 24, 32]),
     }
 
     out = Path(args.out)
+    if args.check:
+        committed = json.loads(out.read_text(encoding="utf-8"))
+        problems = compare(committed, json.loads(json.dumps(evidence)))
+        for problem in problems[:50]:
+            print(f"DRIFT {problem}")
+        print("evidence reproduced" if not problems else f"{len(problems)} drift(s)")
+        return 0 if not problems else 1
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(evidence, indent=2, sort_keys=False) + "\n", encoding="utf-8")
     print(f"wrote {out}")
