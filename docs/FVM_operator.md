@@ -70,3 +70,12 @@ stiller Instabilitaets-Lauf) — nicht als Kommentar in der Doku. Dies deckt das
 - L2 rval-Diffusion / Wasser (masse-erhaltend) volumetrisch.
 - Merge-Gates (ROADMAP #8): Erhaltungs-Test (Masse konstant bis 1e-12), Konvergenz-Test
   (dt, dt/2, dt/4), Symmetrie-Test, Isotropie-Regression (Fourier-Symbol-Check).
+
+## Rand (no-flux) — gemessene Ordnung
+
+Siehe `FVM_neumann_VV.md` (Issue #23):
+- Matrix-Orakel: symmetrisch, genau ein Nullmodus, kein positiver Eigenwert.
+- Die Stabilitaetsschranke oben haelt auch am Rand: minimale Verstaerkung ca. -0.41.
+- Das 3D-Spektrum separiert exakt in lateral + vertikal.
+- **z-Rand O(h^2), lateraler Zickzack-Rand O(h)**. Die O(h^2)-Aussagen dieses Dokuments gelten
+  nur fuer Innenzellen.

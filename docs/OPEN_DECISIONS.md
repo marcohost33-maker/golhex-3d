@@ -28,6 +28,20 @@ ueber Chrome/Firefox/Edge** (R3 cross-browser, ADR-001). Der ist an den WASM-Ker
 Status: **OFFEN** — Empfehlung der Analyse tendiert zu Beibehalten (M4), aber explizit als
 Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
 
+## Offene Frage aus Rand-V&V (Issue #23, 2026-10-07) — Marco-Entscheid
+
+**Lateralen no-flux-Rand von O(h) auf O(h^2) heben?** Gemessen (`docs/FVM_neumann_VV.md`):
+Bulk und z-Rand sind zweiter Ordnung, der laterale Zickzack-Hexrand nur **erster Ordnung**. Der
+lokale Abschneidefehler am Rand ist O(1). Die Richardson-Extrapolation bestaetigt den richtigen Grenzwert.
+
+- **Beibehalten:** Der Operator bleibt einfach, erhaltend, symmetrisch und stabil. Die
+  Claim-Grenze "randdominierte Groessen = O(h)" ist dokumentiert. Das genuegt fuer L0-L2-Visualisierung.
+- **Korrigieren:** Rand-Geometriekorrektur oder Spiegel-Ghost-Zellen. Das ist eine Operator-Aenderung
+  mit eigenem ADR. Noetig erst, wenn quantitative Aussagen ueber endliche Koerper (Spektrum,
+  Abklingzeiten, Randfluesse) Produktclaim werden.
+
+Status: **OFFEN** — Empfehlung: beibehalten, bis ein Claim die Korrektur verlangt.
+
 ## Weitere offene Faden (aus cwzl S4, ehrlich)
 
 - **Repo-Code-Gegenpruefung:** die cwzl-Analyse hatte keinen Repo-Zugriff (privat) — Aussagen zum

@@ -11,4 +11,4 @@ Ablage: `pr_nr/PR/<slug>.md` bzw. `pr_nr/NR/<slug>.md`.
 
 | Datum | Typ | Slug | Kurz | Root-Cause / Nutzen |
 |-------|-----|------|------|---------------------|
-| <YYYY-MM-DD> | NR | <slug> | <hier ausfuellen> | <hier ausfuellen> |
+| 2026-10-07 | NR | fvm-neumann-rand-erste-ordnung | Lateraler no-flux-Hexrand konvergiert nur O(h) (Eigenwerte + Eigenfunktion), Bulk/z-Rand O(h^2) | Zickzack-Randschicht hat O(1)-Abschneidefehler; keine Superkonvergenz. Nutzen: Claim-Grenze statt stiller O(h^2)-Annahme, `docs/FVM_neumann_VV.md` |
