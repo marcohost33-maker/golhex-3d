@@ -208,7 +208,10 @@ test('input validation fails closed', () => {
   assert.throws(() => extractSurfaceNets(field, shape, { edgeLength: 0, height: 1 }), /edgeLength/);
   assert.throws(() => extractSurfaceNets(field, shape, unit, { vertexMode: 'nope' as never }), /vertexMode/);
   const huge = field.slice().fill(Number.MAX_VALUE);
-  assert.throws(() => extractSurfaceNets(huge, shape, unit, { iso: -Number.MAX_VALUE }), /overflow/);
+  // R7 (007acc2 ENG-06): the default outsideValue iso+1 rounds back to iso here -> strict refusal.
+  assert.throws(() => extractSurfaceNets(huge, shape, unit, { iso: -Number.MAX_VALUE }), /strictly > iso/);
+  assert.throws(() => extractSurfaceNets(field, shape, unit, { iso: 0, outsideValue: 0 }), /strictly > iso/);
+  assert.throws(() => extractSurfaceNets(huge, shape, unit, { iso: -Number.MAX_VALUE, outsideValue: Number.MAX_VALUE }), /overflow/);
   assert.throws(() => inspectMesh(Float64Array.from([0, 0]), new Uint32Array()), /xyz/);
 });
 

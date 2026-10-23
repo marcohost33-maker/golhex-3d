@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { exactProductGreater, stableCrossingFraction } from './robust-decider.js';
 import { axialToCartesian, validateShape, type GridShape } from '../hex/grid.js';
 import type { PrismGeometry } from '../core/fvm.js';
 
@@ -125,7 +126,10 @@ export function extractSurfaceNets(
   assertFinite('iso', iso);
   const outsideValue = options.outsideValue ?? iso + 1;
   assertFinite('outsideValue', outsideValue);
-  if (outsideValue < iso) throw new RangeError('outsideValue must be >= iso so the padding is outside');
+  // The padded grid must be strictly outside: outsideValue === iso creates
+  // exact-tie boundary samples and can collapse exported float32 triangles.
+  // At large iso, the default iso+1 may round back to iso; fail closed.
+  if (!(outsideValue > iso)) throw new RangeError('outsideValue must be strictly > iso');
   const vertexMode = options.vertexMode ?? 'per-component';
   if (vertexMode !== 'per-component' && vertexMode !== 'per-cell') throw new RangeError('unknown vertexMode');
 
@@ -134,6 +138,12 @@ export function extractSurfaceNets(
   const ph = height + 2;
   const pd = depth + 2;
   const paddedSize = pw * ph * pd;
+  // R7: the public extractor needs its own resource gate; callers may bypass
+  // bakeIsoTieSafely, so its pre-extraction budget cannot be the only guard.
+  // This conservative LOCAL budget is not a promise of large-grid support.
+  if (!Number.isSafeInteger(paddedSize) || paddedSize > 250_000) {
+    throw new RangeError('padded grid exceeds local extractor resource budget');
+  }
   if (!Number.isSafeInteger(paddedSize * paddedSize)) throw new RangeError('grid too large for edge keys');
   const paddedIndex = (q: number, r: number, z: number): number => ((z + 1) * ph + (r + 1)) * pw + (q + 1);
 
@@ -209,10 +219,13 @@ export function extractSurfaceNets(
                 ambiguousVisits += 1;
                 const gc = face.corners.map((corner) => cornerG[corner] ?? 0);
                 const c0Inside = inside(face.corners[0]);
-                const insideProduct = c0Inside ? (gc[0] ?? 0) * (gc[2] ?? 0) : (gc[1] ?? 0) * (gc[3] ?? 0);
-                const outsideProduct = c0Inside ? (gc[1] ?? 0) * (gc[3] ?? 0) : (gc[0] ?? 0) * (gc[2] ?? 0);
-                // Asymptotic decider: bilinear saddle < iso <=> g_in*g_in' > g_out*g_out'.
-                const insideConnected = insideProduct > outsideProduct;
+                // R6 hardening: exact comparison of the represented binary64 values.
+                // Naive products can both underflow to 0 or overflow to Infinity,
+                // changing topology without changing the sign configuration.
+                // Equality retains the same deterministic outside-decider tie policy.
+                const insideConnected = c0Inside
+                  ? exactProductGreater(Math.abs(gc[0] ?? 0), Math.abs(gc[2] ?? 0), Math.abs(gc[1] ?? 0), Math.abs(gc[3] ?? 0))
+                  : exactProductGreater(Math.abs(gc[1] ?? 0), Math.abs(gc[3] ?? 0), Math.abs(gc[0] ?? 0), Math.abs(gc[2] ?? 0));
                 const cutCorners = insideConnected === c0Inside ? [1, 3] : [0, 2];
                 const segments = cutCorners.map((k) => [face.edges[(k + 3) % 4] ?? 0, face.edges[k] ?? 0] as const);
                 for (const [left, right] of segments) union(parent, left, right);
@@ -246,7 +259,9 @@ export function extractSurfaceNets(
             const ga = cornerG[a] ?? 0;
             const gb = cornerG[b] ?? 0;
             // Signs differ and the inside sample is < 0, so ga - gb != 0 and t lies in [0, 1].
-            const t = ga / (ga - gb);
+            // Retain the original fast path for unchanged normal-scale outputs,
+            // but handle ga - gb overflow for finite opposite-sign endpoints.
+            const t = stableCrossingFraction(ga, gb);
             const sum = sums[slot] ?? [0, 0, 0, 0];
             for (let axis = 0; axis < 3; axis += 1) {
               const pa = cornerXyz[a * 3 + axis] ?? 0;
@@ -402,6 +417,12 @@ export function extractSurfaceNets(
     polygons += 1;
   }
 
+  // R7: finite input parameters do not guarantee finite Cartesian vertices.
+  // E.g. axial radius 1e308 at a nonzero lattice coordinate can overflow or
+  // interpolate Infinity-Infinity into NaN. Never return such an IsoMesh.
+  if (positions.some((coordinate) => !Number.isFinite(coordinate))) {
+    throw new RangeError('non-finite Cartesian vertex after surface extraction');
+  }
   return Object.freeze({
     positions: Float64Array.from(positions),
     triangles: Uint32Array.from(triangles),
