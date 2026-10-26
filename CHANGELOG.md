@@ -16,6 +16,12 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - `src/mesh/glb.ts`: glTF-2.0-GLB-Export (+Y-up, float32) (ROADMAP-#13).
 - `src/mesh/evidence.ts` + `evidence/mesh/surface-nets-v1.json`: reproduzierbare Evidenz mit Drift-Gate.
 
+### Changed
+
+- **Verhaltensbruch:** `applyLaplacian()` und `fvmCoefficients()` werfen bei nicht darstellbaren
+  Zwischenwerten (NaN/Infinity, Ueberlauf der Koeffizientensumme) einen Fehler, statt NaN/Infinity
+  still zurueckzugeben. Aufrufer, die NaN-Ergebnisse selbst gefiltert haben, muessen den Fehler fangen.
+
 ### Fixed
 
 - `src/core/fvm.ts` (Cross-Family ENG06 R28..R36, 007acc2): CFL-Pruefung ohne absolute
