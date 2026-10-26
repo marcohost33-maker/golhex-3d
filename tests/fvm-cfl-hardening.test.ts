@@ -35,6 +35,13 @@ function rng(seed: number): () => number {
   };
 }
 
+/** diffusionStep that turns an unexpected throw into an assertion failure (I2). */
+function stepOrFail(field: Float64Array, shape: GridShape, parameters: Parameters<typeof diffusionStep>[2], context: string): Float64Array {
+  let result: Float64Array | undefined;
+  assert.doesNotThrow(() => { result = diffusionStep(field, shape, parameters); }, `diffusionStep threw (${context})`);
+  return result!;
+}
+
 /** Index of the first cell outside its input closed-neighbourhood hull, or -1. */
 function firstHullViolation(before: Float64Array, after: Float64Array, shape: GridShape): number {
   for (let index = 0; index < before.length; index += 1) {
@@ -125,11 +132,21 @@ test('I1 boundary: maxStableTimeStep is the acceptance boundary, its next repres
   }
 });
 
+test('I1 inclusive: stored weights summing to exactly 1 are admissible (a = sqrt(2/9) gives c_xy = 1)', () => {
+  const geometry = { edgeLength: Math.sqrt(2 / 9), height: 1 };
+  assert.equal(fvmCoefficients(geometry).lateral, 1, 'precondition: lateral coefficient is exactly 1');
+  // w_xy = w_z = 1/8 exactly, 6/8 + 2/8 = 1: the bound is inclusive, so it must be 1/8 itself.
+  assert.equal(maxStableTimeStep(geometry, 1), 0.125);
+  const after = stepOrFail(impulse(CUBE, CENTER), CUBE, { ...geometry, diffusivity: 1, dt: 0.125 }, 'inclusive');
+  assert.equal(after[CENTER], 0);
+  assert.equal(after[indexOf({ q: 2, r: 1, z: 1 }, CUBE)], 0.125);
+});
+
 test('I3 R36: at dt = maxStableTimeStep for a=0.5, h=1, D=1 an impulse stays non-negative', () => {
   const geometry = { edgeLength: 0.5, height: 1 };
   const dt = maxStableTimeStep(geometry, 1);
   const before = impulse(CUBE, CENTER);
-  const after = diffusionStep(before, CUBE, { ...geometry, diffusivity: 1, dt });
+  const after = stepOrFail(before, CUBE, { ...geometry, diffusivity: 1, dt }, 'R36');
   assert.ok(Math.min(...after) >= 0, `negative concentration ${Math.min(...after)} at dt=${dt}`);
   assert.equal(firstHullViolation(before, after, CUBE), -1);
 });
@@ -150,7 +167,7 @@ test('I2+I3 fuzz: extreme exponents, dt = bound and below, accepted steps stay f
     const field = Float64Array.from({ length: cells }, () => (random() < 0.3 ? 0 : random()));
     const candidates = Number.isFinite(maxDt) ? [maxDt, maxDt * random()] : [Number.MAX_VALUE];
     for (const dt of candidates) {
-      const after = diffusionStep(field, CUBE, { ...geometry, diffusivity, dt });
+      const after = stepOrFail(field, CUBE, { ...geometry, diffusivity, dt }, `sample ${sample}`);
       assert.ok(after.every(Number.isFinite), `non-finite output at sample ${sample}`);
       const violation = firstHullViolation(field, after, CUBE);
       assert.equal(violation, -1, `hull violated at cell ${violation}, sample ${sample}, dt=${dt}`);
@@ -171,7 +188,7 @@ test('I2+I3 fuzz: extreme exponents, dt = bound and below, accepted steps stay f
 
 test('I4 R29-A: dt*D underflow does not freeze transport', () => {
   const geometry = { edgeLength: 1e-150, height: 1e-150 };
-  const after = diffusionStep(impulse(CUBE, CENTER), CUBE, { ...geometry, diffusivity: 1e-300, dt: 1e-25 });
+  const after = stepOrFail(impulse(CUBE, CENTER), CUBE, { ...geometry, diffusivity: 1e-300, dt: 1e-25 }, 'R29-A');
   const lateralNeighbour = after[indexOf({ q: 2, r: 1, z: 1 }, CUBE)]!;
   const expected = 1e-25 * (1e-300 * fvmCoefficients(geometry).lateral);
   assert.ok(expected > 0);
@@ -185,19 +202,19 @@ test('I2 R29-B/R32: bound matches the closed form 3a^2/(10D) where intermediate 
     const bound = maxStableTimeStep({ edgeLength, height: edgeLength }, diffusivity);
     // Relative to the reference, with a floor of 64 subnormal units for subnormal answers.
     assert.ok(Math.abs(bound - reference) <= 1e-12 * reference + 64 * Number.MIN_VALUE, `a=${edgeLength} D=${diffusivity}: ${bound} vs ${reference}`);
-    const after = diffusionStep(impulse(CUBE, CENTER), CUBE, { edgeLength, height: edgeLength, diffusivity, dt: bound });
+    const after = stepOrFail(impulse(CUBE, CENTER), CUBE, { edgeLength, height: edgeLength, diffusivity, dt: bound }, `a=${edgeLength} D=${diffusivity}`);
     assert.ok(after.every((value) => Number.isFinite(value) && value >= 0));
   }
 });
 
 test('I4 R32-02: a sub-bound step where D*c overflows yields a finite field', () => {
-  const after = diffusionStep(impulse(CUBE, CENTER), CUBE, { edgeLength: 1e-154, height: 1e-154, diffusivity: 100, dt: 1e-312 });
+  const after = stepOrFail(impulse(CUBE, CENTER), CUBE, { edgeLength: 1e-154, height: 1e-154, diffusivity: 100, dt: 1e-312 }, 'R32-02');
   assert.ok(after.every(Number.isFinite), `non-finite output ${[...after].join(',')}`);
 });
 
 test('I4 R30: opposite-sign extremes produce the finite convex update instead of NaN', () => {
   const shape: GridShape = { width: 1, height: 1, depth: 2 };
-  const after = diffusionStep(Float64Array.of(1e308, -1e308), shape, { edgeLength: 1, height: 1, diffusivity: 1, dt: 0.1 });
+  const after = stepOrFail(Float64Array.of(1e308, -1e308), shape, { edgeLength: 1, height: 1, diffusivity: 1, dt: 0.1 }, 'R30');
   assert.ok(Math.abs(after[0]! - 8e307) <= 1e-15 * 8e307, `${after[0]}`);
   assert.ok(Math.abs(after[1]! + 8e307) <= 1e-15 * 8e307, `${after[1]}`);
 });
