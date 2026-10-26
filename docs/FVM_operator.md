@@ -65,6 +65,24 @@ konkret bei a = h = 1:   dt <= 3 / (10 D)     ( = 0.3 fuer D = 1, verifiziert )
 stiller Instabilitaets-Lauf) — nicht als Kommentar in der Doku. Dies deckt das Silent-Failure-Gate
 (Negativ-/Grenzwert-Input: zu grosses dt) ab.
 
+**Umsetzung seit ENG06-Integration (2026-10-26, `tests/fvm-cfl-hardening.test.ts`):**
+
+- Keine Toleranz: `dt <= maxStableTimeStep()` wird strikt verlangt. Die fruehere absolute
+  Toleranz `8*EPSILON*max(1, maxDt)` liess bei `maxDt << 1` (Mikrometer-/Nanometer-Gitter) ein
+  Vielfaches der Schranke zu.
+- Massgeblich ist das **exakte** Praedikat auf den gespeicherten Gewichten
+  `w_xy = (dt*D)*c_xy`, `w_z = (dt*D)*c_z`: `6*w_xy + 2*w_z <= 1`, ganzzahlig in Einheiten
+  `2^-1074` (BigInt) geprueft. `maxStableTimeStep()` bildet die geschlossene Form skaliert
+  (kein Ueberlauf von Summe, Rate oder Kehrwert) und senkt sie um ganze ULPs, bis das
+  Praedikat gilt; `diffusionStep()` prueft dasselbe Praedikat selbst.
+- Jeder angenommene Schritt erfuellt das lokale diskrete Maximumprinzip (Zelle bleibt in
+  `[min, max]` ihrer geschlossenen Eingangs-Nachbarschaft). Die Differenzform bleibt der
+  Normalpfad (byte-identisch); nur Zellen, die sie durch Rundung oder Ueberlauf verlaesst,
+  werden in konvexer Form neu berechnet und auf die Huelle geklemmt. Diese Klemme ist
+  nichtlinear und kann die Gesamtmasse um wenige ULPs verschieben.
+- Grenze: die globale 8-Nachbar-Schranke ist hinreichend, nicht scharf (Randzellen haben
+  weniger Nachbarn); Gewichte unterhalb `2^-1074` gehen weiterhin verloren.
+
 ## Verwendung
 
 - L2 rval-Diffusion / Wasser (masse-erhaltend) volumetrisch.

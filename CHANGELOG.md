@@ -16,4 +16,15 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - `src/mesh/glb.ts`: glTF-2.0-GLB-Export (+Y-up, float32) (ROADMAP-#13).
 - `src/mesh/evidence.ts` + `evidence/mesh/surface-nets-v1.json`: reproduzierbare Evidenz mit Drift-Gate.
 
+### Fixed
+
+- `src/core/fvm.ts` (Cross-Family ENG06 R28..R36, 007acc2): CFL-Pruefung ohne absolute
+  Epsilon-Toleranz (bei `a=h=1e-9` wurde ~3333x die Schranke angenommen, Zentrum -3332);
+  `maxStableTimeStep()` ueberlauf-/unterlauffest skaliert und an ein exaktes Praedikat der
+  gespeicherten Gewichte gebunden (vorher in 187/401 Stichproben exakte Summe > 1);
+  lokales diskretes Maximumprinzip je Schritt (Rundungs-Klemme nur ausserhalb der Huelle);
+  kein stilles NaN/Infinity und kein Einfrieren bei `dt*D`-Unterlauf. Normale Eingaben
+  bleiben byte-identisch. `applyLaplacian()` und `fvmCoefficients()` werfen jetzt bei nicht
+  darstellbaren Zwischenwerten statt NaN/Infinity zu liefern.
+
 <!-- Leere Sektionen weglassen. Verfuegbar: Added, Changed, Deprecated, Removed, Fixed, Security. -->
