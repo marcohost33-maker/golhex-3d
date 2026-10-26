@@ -110,6 +110,21 @@ test('I1 exact: at the reported bound the stored interior weights 6*w_xy + 2*w_z
   assert.equal(exceeded, 0, `${exceeded}/${cases.length} reported bounds exceed the exact monotonicity limit`);
 });
 
+test('I1 boundary: maxStableTimeStep is the acceptance boundary, its next representable value is rejected', () => {
+  const random = rng(31337);
+  const bytes = new DataView(new ArrayBuffer(8));
+  for (let sample = 0; sample < 200; sample += 1) {
+    const geometry = { edgeLength: 10 ** (8 * random() - 4), height: 10 ** (8 * random() - 4) };
+    const diffusivity = 10 ** (8 * random() - 4);
+    const maxDt = maxStableTimeStep(geometry, diffusivity);
+    bytes.setFloat64(0, maxDt);
+    bytes.setBigUint64(0, bytes.getBigUint64(0) + 1n);
+    const above = bytes.getFloat64(0);
+    assert.doesNotThrow(() => diffusionStep(impulse(CUBE, CENTER), CUBE, { ...geometry, diffusivity, dt: maxDt }));
+    assert.throws(() => diffusionStep(impulse(CUBE, CENTER), CUBE, { ...geometry, diffusivity, dt: above }), /stability bound/, `sample ${sample}`);
+  }
+});
+
 test('I3 R36: at dt = maxStableTimeStep for a=0.5, h=1, D=1 an impulse stays non-negative', () => {
   const geometry = { edgeLength: 0.5, height: 1 };
   const dt = maxStableTimeStep(geometry, 1);
