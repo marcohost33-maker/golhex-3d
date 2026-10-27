@@ -39,7 +39,7 @@ Fundament-Docs (Charter, Non-Goals, ADR-001..003, verifizierter FVM-Operator, Ro
 offene Entscheide) liegen in `docs/`. Fleet-Härtung läuft: CI aktiv; Dependabot + CI-Pinning
 in PR #6, FVM-Diffusionskernel (L2-Vorgriff) in PR #7. Repo-Audit: `docs/REVIEW_2026-07-11.md`.
 Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
-L3-Bake (ROADMAP-#11..#13) liegt als **IMPLEMENTED_ON_BRANCH** vor: Surface Nets auf dem
+L3-Bake (ROADMAP-#11..#13) ist auf `main` gemergt (PR #26, `a83ed7f`): Surface Nets auf dem
 Hexprismen-Dual + Manifold-Gate + GLB-Export (`src/mesh/`, `docs/SURFACE_NETS.md`).
 
 ## Build / Test

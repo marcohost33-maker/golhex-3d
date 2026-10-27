@@ -53,7 +53,7 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
   (Kugel-/Zylinder-SDF).
 - **#13 glTF/GLB-Export** an Tool3D-Print-Validator. DoD: Validator-Score dokumentiert.
 
-> **Stand #11-#13 (2026-10-19): IMPLEMENTED_ON_BRANCH** `claude/golhex-3d-next-steps-tvgzyd`
+> **Stand #11-#13: auf `main` gemergt** (PR #26, `a83ed7f`, 2026-10-23; vorher Branch `claude/golhex-3d-next-steps-tvgzyd`)
 > (`src/mesh/`, `docs/SURFACE_NETS.md`, `evidence/mesh/surface-nets-v1.json`). #11: Surface Nets auf
 > dem Dreiecksprismen-Dual, Ordnung ~2 (Vertex-Abstand/Volumen/Flaeche). #12: Vertex-Splitting je
 > Komponente + Asymptotic Decider + Bridge-Vertices; unabhaengiges Gate; 0 Defekte im Fuzz-Korpus,
