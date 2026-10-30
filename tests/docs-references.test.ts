@@ -24,7 +24,9 @@ function repoRoot(): string {
   throw new Error('repository root not found from the compiled test location');
 }
 
-const PARITY_REFERENCES = ['src/core/simulation.ts', 'README.md'] as const;
+const PARITY_REFERENCES = [
+  'src/core/simulation.ts', 'README.md', 'tests/core.test.ts', 'docs/OPEN_DECISIONS.md', 'docs/CHARTER.md',
+] as const;
 
 test('the parity tracker is cited as a ROADMAP ticket, never as a bare #5', () => {
   const root = repoRoot();
@@ -33,8 +35,11 @@ test('the parity tracker is cited as a ROADMAP ticket, never as a bare #5', () =
   // really be the engine-adapter parity ticket. Otherwise this test would pass
   // by pointing at nothing.
   const roadmap = readFileSync(join(root, 'docs', 'ROADMAP.md'), 'utf8');
-  assert.match(roadmap, /- \*\*#5 Engine-Adapter CA\/rval/, 'ROADMAP-#5 must be the engine adapter ticket');
-  assert.match(roadmap, /Paritaets-Test/, 'ROADMAP-#5 must carry the parity gate as its DoD');
+  // Scoped to the ticket's own bullet: matching anywhere in ROADMAP.md let the
+  // control pass after the DoD had moved out of #5 (and fail after a rewording).
+  const ticket = /^- \*\*#5 Engine-Adapter CA\/rval[\s\S]*?(?=^- \*\*#6 )/m.exec(roadmap)?.[0] ?? '';
+  assert.notEqual(ticket, '', 'ROADMAP-#5 must be the engine adapter ticket, followed by #6');
+  assert.match(ticket, /DoD[^\n]*:[\s\S]*bitgleich/, 'ROADMAP-#5 must carry the bit-identical parity gate as its DoD');
 
   for (const relative of PARITY_REFERENCES) {
     const text = readFileSync(join(root, relative), 'utf8');

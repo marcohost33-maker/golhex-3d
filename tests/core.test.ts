@@ -9,10 +9,10 @@ const shape: GridShape = { width: 4, height: 3, depth: 2 };
 // (PRNG, cell byte layout, or stateHash header/format) flips these — that is the
 // point: an encoding drift must turn CI red, not stay silently green.
 // - INITIAL depends only on seed + createState + stateHash encoding (NOT on step),
-//   so it stays valid across the future engine port (#5).
+//   so it stays valid across the future engine port (ROADMAP-#5).
 // - AFTER_20_PLACEHOLDER pins the full current pipeline INCLUDING the PLACEHOLDER
 //   step() (Conway B3/S23). It is EXPECTED to change when the parity-gated engine
-//   adapter (#5) replaces step(); update it deliberately in that PR.
+//   adapter (ROADMAP-#5) replaces step(); update it deliberately in that PR.
 const GOLDEN_HASH_INITIAL = '01de0543cb13d17c300a72020252a60be29dd6a3c4679e857d7159cc68705783';
 const GOLDEN_HASH_AFTER_20_PLACEHOLDER = '5062687135e6893cb66d5bfbe0c8ad7febf46f1b6fb4657ca909c405b513417a';
 

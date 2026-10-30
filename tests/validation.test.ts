@@ -11,10 +11,12 @@ import {
   validateClaimAssessment,
   validateLifeModel,
   type EvidenceClaimKind,
+  type EvidenceStatus,
   type LifeClaimType,
   type LifeModelDefinition,
   type NextSemantics,
   type RuleResult,
+  type Verdict,
   type VersionedLifeModel,
 } from '../src/validation/rules.js';
 
@@ -53,9 +55,9 @@ test('unknown terminal semantics fail closed instead of returning undefined', ()
       && /unknown terminal semantics: EVENTUALLY/.test((error as RangeError).message),
   );
 
-  // The guard must only fire at the terminal position: with a successor present
-  // the semantics are irrelevant and evaluation still yields a verdict.
-  assert.equal(evaluateNext([false, true], 0, Boolean, invented).verdict, 'TRUE');
+  // The declaration is invalid at every position, not only at the end of the
+  // trace: with a successor present it used to yield TRUE and hide the defect.
+  assert.throws(() => evaluateNext([false, true], 0, Boolean, invented), /unknown terminal semantics: EVENTUALLY/);
 });
 
 interface NextCase {
@@ -197,7 +199,7 @@ test('PROVEN uses an allowlist: an unknown claim kind is rejected, not admitted'
     proofScope: 'finite model M under assumptions A',
     proofReference: 'proof://artifact/sha256/example',
     assumptionsDigest: 'sha256:example',
-  }), /PROVEN is not valid for claim kind ONTOLOGICAL_LIFE_CLAIM/);
+  }), /unknown claim kind: ONTOLOGICAL_LIFE_CLAIM/); // now refused before the PROVEN check
 
   // Control: the two sanctioned kinds still pass with the same metadata, so the
   // rejection above is about the kind and not about the payload.
@@ -303,4 +305,30 @@ test('metamorphic precondition guard: boundary topology is not treated as transl
   const shape = { width: 7, height: 7, depth: 3 } as const;
   assert.equal(neighbors({ q: 3, r: 3, z: 1 }, shape).length, 8);
   assert.equal(neighbors({ q: 0, r: 0, z: 0 }, shape).length, 3);
+});
+
+test('unchecked inputs fail closed: verdicts, predicates, lists, claim kinds and statuses', () => {
+  assert.throws(() => applicable('MAYBE' as Verdict), /unknown verdict: MAYBE/);
+  assert.throws(() => applicable('TRUE', '   '), /reason must be non-empty/);
+  const silent = (() => undefined) as unknown as (next: boolean) => boolean;
+  assert.throws(() => evaluateNext([false, true], 0, silent, 'STRONG'), /predicate must return a boolean/);
+
+  const asString = { ...LIFE_MODEL, observables: 'abc' as unknown as readonly string[] };
+  assert.throws(
+    () => validateLifeModel({ ...asString, digest: computeLifeModelDigest(asString) }),
+    /observables must be an array of strings/,
+  );
+
+  for (const status of ['proven', 'VERIFIED!', ''] as const) {
+    assert.throws(
+      () => validateClaimAssessment({ kind: 'EMPIRICAL_WORLD_CLAIM', status: status as EvidenceStatus }),
+      /unknown evidence status/,
+    );
+  }
+  assert.throws(
+    () => validateClaimAssessment({ kind: 'OBSERVATION' as EvidenceClaimKind, status: 'VERIFIED' }),
+    /unknown claim kind: OBSERVATION/,
+  );
+  // Positive control: a known non-PROVEN status for an empirical claim is fine.
+  assert.doesNotThrow(() => validateClaimAssessment({ kind: 'EMPIRICAL_WORLD_CLAIM', status: 'CORROBORATED' }));
 });

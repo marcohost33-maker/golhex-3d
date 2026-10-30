@@ -32,7 +32,7 @@ Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
 
 - **Repo-Code-Gegenpruefung:** die cwzl-Analyse hatte keinen Repo-Zugriff (privat) — Aussagen zum
   Ist-Stand stuetzen sich auf den Session-Bericht. golhex v29.tsx selbst wurde dort nicht gelesen;
-  die Paritaets-Golden-Vectors (#5) machen die Engine-Annahmen unabhaengig belastbar.
+  die Paritaets-Golden-Vectors (ROADMAP-#5) machen die Engine-Annahmen unabhaengig belastbar.
 - **Isotropie-Check (Stand 2026-09-18):** ausfuehrbares Production-Operator-Gate fuer den
   Interior-/Bulk-Stencil: 512 quasi-uniforme 3D-Richtungen, `kappa=0.1/0.2`,
   komplexe Cos/Sin-Antwort (gerader + ungerader Symbolanteil), zwei

@@ -34,6 +34,11 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Verhaltensbruch (Fail-closed, ADR-004):** `src/validation/rules.ts` prueft alle geschlossenen
+  Mengen zur Laufzeit als Allowlist: unbekannter Verdict, Claim-Kind oder Evidenz-Status
+  (vorher: `status:'proven'` passierte still), ein String statt einer Liste, ein Praedikat ohne
+  Boolean-Rueckgabe und undeklarierte Terminal-Semantik an jeder Trace-Position (vorher nur am Ende).
+  Uebernimmt den Branch `agent/rule-validation-hardening` (PROVEN-Allowlist, MODEL|PROXY, ROADMAP-#5-Zitat).
 - **Verhaltensbruch (Fail-closed):** `stepHexGolPlanarV1()` lehnt Regel-Records mit gesetzten
   HexGol-Modifiern oder unbekannten Feldern ab (vorher still als B2/S34 gerechnet), ebenso
   Age/Colour-Widerspruch und Ueberlebende bei Age `0xffff` (vorher auf `0xffff` gekappt).

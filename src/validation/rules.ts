@@ -49,16 +49,34 @@ export interface ClaimAssessment {
   readonly assumptionsDigest?: string;
 }
 
+// The unions below are exhaustive at compile time, but these validators also
+// receive values from unchecked JSON; every closed set is therefore re-checked
+// at run time as an allowlist (fail closed).
+const VERDICTS: ReadonlySet<string> = new Set<Verdict>([
+  'TRUE', 'FALSE', 'INCONCLUSIVE', 'PRESUMABLY_TRUE', 'PRESUMABLY_FALSE',
+]);
+const NEXT_SEMANTICS: ReadonlySet<string> = new Set<NextSemantics>(['STRONG', 'WEAK', 'NOT_APPLICABLE_AT_END']);
+const CLAIM_KINDS: ReadonlySet<string> = new Set<EvidenceClaimKind>([
+  'FORMAL_MODEL_THEOREM', 'ALGORITHMIC_PROPERTY', 'EMPIRICAL_WORLD_CLAIM', 'INTERPRETATION',
+]);
+const EVIDENCE_STATUSES: ReadonlySet<string> = new Set<EvidenceStatus>(['PROVEN', 'VERIFIED', 'VALIDATED', 'CORROBORATED']);
+
 function requireNonEmpty(name: string, value: string): void {
+  if (typeof value !== 'string') throw new TypeError(`${name} must be a string`);
   if (value.trim().length === 0) throw new RangeError(`${name} must be non-empty`);
 }
 
 function requireNonEmptyList(name: string, values: readonly string[]): void {
+  // A string is iterable and has a length: 'abc' would pass as ['a','b','c'] and
+  // even produce the same digest.
+  if (!Array.isArray(values)) throw new TypeError(`${name} must be an array of strings`);
   if (values.length === 0) throw new RangeError(`${name} must contain at least one item`);
   for (const value of values) requireNonEmpty(`${name} item`, value);
 }
 
 export function applicable(verdict: Verdict, reason?: string): RuleResult {
+  if (!VERDICTS.has(verdict)) throw new RangeError(`unknown verdict: ${String(verdict)}`);
+  if (reason !== undefined) requireNonEmpty('reason', reason);
   return reason === undefined
     ? Object.freeze({ applicability: 'APPLICABLE', verdict })
     : Object.freeze({ applicability: 'APPLICABLE', verdict, reason });
@@ -78,10 +96,19 @@ export function evaluateNext<T>(
   if (!Number.isSafeInteger(index) || index < 0 || index >= trace.length) {
     throw new RangeError('index must address an existing trace element');
   }
+  // ADR-004 section 2: every transition rule declares its terminal semantics. An
+  // undeclared value is an invalid rule wherever it is evaluated; checking it only
+  // at the end of a trace let the defect surface late, on longer traces never.
+  if (!NEXT_SEMANTICS.has(semantics)) {
+    throw new RangeError('unknown terminal semantics: ' + String(semantics));
+  }
 
   if (index + 1 < trace.length) {
     const next = trace[index + 1] as T;
-    return applicable(predicate(next) ? 'TRUE' : 'FALSE');
+    const holds: unknown = predicate(next);
+    // A predicate returning undefined (a forgotten return) must not read as FALSE.
+    if (typeof holds !== 'boolean') throw new TypeError('predicate must return a boolean');
+    return applicable(holds ? 'TRUE' : 'FALSE');
   }
 
   switch (semantics) {
@@ -151,6 +178,12 @@ const PROVABLE_CLAIM_KINDS: ReadonlySet<string> = new Set<EvidenceClaimKind>([
 ]);
 
 export function validateClaimAssessment(assessment: ClaimAssessment): void {
+  // Before the early return: an unknown status ('proven', 'VERIFIED!') or kind
+  // used to pass silently because only the exact string 'PROVEN' was examined.
+  if (!CLAIM_KINDS.has(assessment.kind)) throw new RangeError(`unknown claim kind: ${String(assessment.kind)}`);
+  if (!EVIDENCE_STATUSES.has(assessment.status)) {
+    throw new RangeError(`unknown evidence status: ${String(assessment.status)}`);
+  }
   if (assessment.status !== 'PROVEN') return;
 
   if (!PROVABLE_CLAIM_KINDS.has(assessment.kind)) {
