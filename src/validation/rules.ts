@@ -91,6 +91,11 @@ export function evaluateNext<T>(
       return applicable('TRUE', 'weak next is satisfied at end of finite trace');
     case 'NOT_APPLICABLE_AT_END':
       return notApplicable('transition claim has no observed successor');
+    // The union is exhaustive at compile time, but this validator also receives
+    // values from unchecked sources. Falling through would return undefined and
+    // read as "no verdict" instead of "the semantics were never decided".
+    default:
+      throw new RangeError('unknown terminal semantics: ' + String(semantics));
   }
 }
 
@@ -122,15 +127,34 @@ export function validateLifeModel(model: VersionedLifeModel): void {
   requireNonEmpty('population', model.population);
   for (const confounder of model.confounders) requireNonEmpty('confounder', confounder);
 
+  // ADR-004 section 5: a life claim is a MODEL or PROXY claim, never an ontological
+  // one. The digest cannot carry this check: it is computed over claimType, so a
+  // forged claimType with a recomputed digest is self-consistent and would pass.
+  if (model.claimType !== 'MODEL' && model.claimType !== 'PROXY') {
+    throw new RangeError(`claimType must be MODEL or PROXY, got ${String(model.claimType)}`);
+  }
+
   const expected = computeLifeModelDigest(model);
   if (model.digest !== expected) throw new Error('life model digest mismatch');
 }
 
+/**
+ * ADR-004 §6 is an ALLOWLIST, not a denylist: `PROVEN` is permitted only for
+ * `FORMAL_MODEL_THEOREM` and `ALGORITHMIC_PROPERTY`. Enumerating the forbidden
+ * kinds instead would silently admit every kind added later (or any value that
+ * reaches the validator from unchecked JSON), which is exactly the failure mode
+ * this validator exists to prevent.
+ */
+const PROVABLE_CLAIM_KINDS: ReadonlySet<string> = new Set<EvidenceClaimKind>([
+  'FORMAL_MODEL_THEOREM',
+  'ALGORITHMIC_PROPERTY',
+]);
+
 export function validateClaimAssessment(assessment: ClaimAssessment): void {
   if (assessment.status !== 'PROVEN') return;
 
-  if (assessment.kind === 'EMPIRICAL_WORLD_CLAIM' || assessment.kind === 'INTERPRETATION') {
-    throw new Error(`PROVEN is not valid for claim kind ${assessment.kind}`);
+  if (!PROVABLE_CLAIM_KINDS.has(assessment.kind)) {
+    throw new Error(`PROVEN is not valid for claim kind ${String(assessment.kind)}`);
   }
 
   if (assessment.proofScope === undefined || assessment.proofReference === undefined || assessment.assumptionsDigest === undefined) {

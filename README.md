@@ -34,7 +34,8 @@ auditieren / verbessern). Siehe `00_landkarte/README.md`.
 ## Status
 **M1 in Arbeit** (M0 Fundament abgeschlossen). Deterministischer 3D-Hex-Kern (`src/hex/`,
 `src/core/`) mit Golden-Hash-Tests und CI liegt auf `main`; `step()` ist als **PLACEHOLDER**
-gekennzeichnet, bis das Paritäts-Gate gegen golhex-v29 besteht (ROADMAP M1, Ticket #5).
+gekennzeichnet, bis das Paritäts-Gate gegen golhex-v29 besteht (ROADMAP M1, Ticket
+ROADMAP-#5 in `docs/ROADMAP.md` — eine ROADMAP-Nummer, **keine** GitHub-Issue-Nummer).
 Fundament-Docs (Charter, Non-Goals, ADR-001..003, verifizierter FVM-Operator, Roadmap,
 offene Entscheide) liegen in `docs/`. Fleet-Härtung läuft: CI aktiv; Dependabot + CI-Pinning
 in PR #6, FVM-Diffusionskernel (L2-Vorgriff) in PR #7. Repo-Audit: `docs/REVIEW_2026-07-11.md`.
