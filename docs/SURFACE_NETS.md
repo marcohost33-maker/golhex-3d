@@ -65,6 +65,18 @@ Splitting ist tragend, nicht dekorativ.
 **Vertex-Clamping** gilt per Konstruktion: Patch-Vertex = konvexe Kombination von Punkten auf
 den Zellkanten (liegt im konvexen Prisma), Bridge-Vertex = Mittelpunkt auf der Flaeche.
 
+**Offenes statt geschlossenes Prisma (`CROSSING_INSET`, 2026-10-30).** Geklemmt auf das
+*geschlossene* Prisma garantiert Clamping Schnittfreiheit nur "non-manifoldness aside" (CGAL
+Isosurfacing_3). Liegt ein Sample (fast) auf `iso`, wird `t = 0` bzw. `1`: der Schnittpunkt sitzt
+auf der Gitterecke, die bis zu sechs Dual-Zellen teilen, deren Vertices fallen zusammen, die Flaeche
+beruehrt sich selbst. Exakt gemessen (Abschnitt 4b): 64/400 Fuzz-Netze und die feinste Kugelstufe
+(52 Dreieckspaare an 6 koinzidenten Vertices), dazu 488 Null-Flaechen-Dreiecke; `checkedBake`
+lehnte 79/786 Netze mit `FLOAT32_COLLISION` ab. Mit `t in [2^-12, 1 - 2^-12]` ist jeder Vertex eine
+echte Konvexkombination von Kanten-Innenpunkten, liegt im offenen Prisma, und disjunkte offene
+Prismen koennen keinen Vertex teilen. Ergebnis: 0/400 Selbstberuehrungen, 0 Null-Flaechen-Dreiecke,
+0 Bake-Kollisionen; Topologie unveraendert (0 Defekte), Ordnungen unveraendert (Abschnitt 5),
+Golden-Hash unveraendert. Mutation `CROSSING_INSET = 0` faellt in zwei Tests.
+
 ## 4. Unabhaengiges Gate (`inspectMesh`)
 
 Kennt den Extraktor nicht; prueft aus der rohen Dreiecksliste: Index-Bereich, degenerierte und
@@ -72,6 +84,16 @@ doppelte Dreiecke, Rand-Kanten (=1), Non-Manifold-Kanten (≥3), Orientierungs-K
 (jede 2er-Kante genau einmal je Richtung), Vertex-Link = ein Zyklus/Pfad, Komponenten,
 Euler-Charakteristik je Komponente, Genus, Flaeche, Divergenz-Volumen.
 Mutationskontrollen (Loch, Flip, Duplikat, Index, Degeneriert, Bow-Tie) schlagen alle an.
+
+### 4b. Geometrisches Gate (`findSelfIntersections`)
+
+Exakt auf den gespeicherten Doubles (jede endliche Double ist ein ganzzahliges Vielfaches von
+`2^-1074`, BigInt-Orientierungspraedikate, kein Epsilon). Faelle: ohne gemeinsamen Vertex (Kante
+gegen Dreieck, beidseitig, inkl. koplanar), ein gemeinsamer Vertex (Gegenkanten gegen das andere
+Dreieck), gemeinsame Kante (nur koplanare Faltung). Meldet zusaetzlich koinzidente Vertices.
+`checkedBake` prueft es auf den **exportierten float32-Koordinaten** (`FLOAT32_SELF_INTERSECTION`).
+Kontrollen: Kreuz, Durchstoss, Punktkontakt, koplanares Enthaltensein, Faltung, Faecher, Pinch zweier
+Tetraeder; Mutationsprobe 8/9 (der 9. ist im beidseitigen Test aequivalent).
 
 ## 5. Messungen (eigener Lauf, `evidence/mesh/surface-nets-v1.json`)
 
@@ -85,15 +107,19 @@ Kugel R=4.5, feste Domaene, Verfeinerung a,h → a/2,h/2 → a/4,h/4 (a=1, h=1.5
 | rel. Flaechenfehler | 1.94 | 2.05 |
 
 Topologie: Kugel χ=2, Torus χ=0 (Genus 1), zwei Kugeln `[2, 2]`, alle geschlossen + orientiert.
-GLB-Export: Khronos glTF-Validator 2.0.0-dev.3.10 → 0 Errors / 0 Warnings / 0 Infos / 0 Hints
-(Golden-Fixture + 10 Fuzz-Netze; lokal ausgefuehrt, nicht im CI).
+GLB-Export: Khronos glTF-Validator 2.0.0-dev.3.10 → 0 Errors / 0 Warnings / 0 Infos / 0 Hints,
+seit 2026-10-30 **im CI** (`tests/glb-khronos.test.ts`, exakt gepinnte devDependency).
 
 ## 6. Claim-Grenzen (ehrlich)
 
-- Topologie wird **kombinatorisch** geprueft; **geometrische Selbstdurchdringung wird nicht geprueft.**
+- Topologie wird kombinatorisch geprueft, Selbstdurchdringung/-beruehrung **geometrisch exakt**
+  (4b) und fuer Evidenz-Faelle + Fuzz-Korpus auf **0** gegatet. Fuer beliebige Felder ist
+  Schnittfreiheit nicht bewiesen: Vertices verschiedener Komponenten **derselben** Zelle koennen sich
+  nahe kommen (vor dem Inset: 2 solche Fast-Kontakte im Korpus). Eine beweisbar schnittfreie
+  Extraktion (Schaefer, Ju & Warren, *Manifold and intersection-free* auf Oktrees) bleibt offen.
 - Vertex-Abstand ist **einseitig und vertex-gesampelt** (untere Schranke der Hausdorff-Distanz).
-- Samples **exakt gleich `iso`** erzeugen zusammenfallende Schnittpunkte → Null-Flaechen-Dreiecke
-  (Topologie bleibt manifold; Gate meldet `zeroAreaTriangles`). Fuer Druck-Export `iso` minimal versetzen.
+- Samples **exakt gleich `iso`** erzeugten zusammenfallende Schnittpunkte; seit `CROSSING_INSET`
+  liegen sie bis zu `2^-12` Kantenlaengen vom Sample entfernt (Geometrie-Verschiebung << O(h^2)).
 - `meshHash` der Golden-Quadrik ist **R3 innerhalb node-ts** (nur `+ − × ÷ √`); SDF-/Metrikwerte
   nutzen `Math.hypot`/`Math.log` → **R2** (Evidenz-Vergleich mit rel. Toleranz 1e-9).
 - GLB speichert Positionen als float32 (glTF-Pflicht); `(x,y,z) → (x,z,−y)` fuer +Y-up, Rotation mit det +1.
@@ -108,3 +134,8 @@ GLB-Export: Khronos glTF-Validator 2.0.0-dev.3.10 → 0 Errors / 0 Warnings / 0 
 - Nielson 2004, *Dual Marching Cubes*, Proc. IEEE Visualization — mehrere Dual-Vertices je Zelle.
 - Schaefer, Ju & Warren 2007, *Manifold Dual Contouring*, IEEE TVCG 13(3) — Vertex-Splitting fuer Manifoldness.
 - Khronos glTF 2.0 Specification (2.0.1) — GLB-Container, Accessor `min`/`max`, Alignment.
+- CGAL 6.1 Isosurfacing_3 (Methods): Clamping in die Dual-Zelle schliesst Selbstschnitte aus,
+  "non-manifoldness aside" — https://doc.cgal.org/6.1/Isosurfacing_3/group__IS__Methods__grp.html
+- Keeter 2023, *A simple adversarial model for dual contouring* — https://mattkeeter.com/blog/2023-04-23-adversarial
+- Schaefer, Ju & Warren, *Manifold Dual Contouring* / intersection-free Isoflaechen auf Oktrees —
+  https://people.engr.tamu.edu/schaefer/research/iso_simplicial.pdf
