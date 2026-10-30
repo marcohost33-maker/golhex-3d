@@ -318,6 +318,13 @@ test('unchecked inputs fail closed: verdicts, predicates, lists, claim kinds and
     () => validateLifeModel({ ...asString, digest: computeLifeModelDigest(asString) }),
     /observables must be an array of strings/,
   );
+  const confounderString = { ...LIFE_MODEL, confounders: 'abc' as unknown as readonly string[] };
+  assert.throws(
+    () => validateLifeModel({ ...confounderString, digest: computeLifeModelDigest(confounderString) }),
+    /confounders must be an array of strings/,
+  );
+  const noConfounders = { ...LIFE_MODEL, confounders: [] };
+  assert.doesNotThrow(() => validateLifeModel({ ...noConfounders, digest: computeLifeModelDigest(noConfounders) }));
 
   for (const status of ['proven', 'VERIFIED!', ''] as const) {
     assert.throws(

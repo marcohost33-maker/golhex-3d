@@ -152,6 +152,8 @@ export function validateLifeModel(model: VersionedLifeModel): void {
   requireNonEmptyList('falsificationCriteria', model.falsificationCriteria);
   requireNonEmpty('scope', model.scope);
   requireNonEmpty('population', model.population);
+  // May be empty, but must be a list (a string would iterate as characters).
+  if (!Array.isArray(model.confounders)) throw new TypeError('confounders must be an array of strings');
   for (const confounder of model.confounders) requireNonEmpty('confounder', confounder);
 
   // ADR-004 section 5: a life claim is a MODEL or PROXY claim, never an ontological
