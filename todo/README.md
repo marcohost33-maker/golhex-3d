@@ -11,5 +11,9 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-10-19 | Geometrie-Fehlerzerlegung PR #24 (areaRelError + radiale Envelope) — Mesh-Metriken wiederverwenden | P1 | offen |
 | 2026-10-19 | `oracle`-Job als Required Check (Owner-Gate, Ruleset protect-main) | P1 | Marco |
 | 2026-10-19 | Geometrische Selbstdurchdringung im Mesh-Gate (bisher nur kombinatorisch) | P2 | offen |
+| 2026-10-30 | ROADMAP-#6 Viewer: `InstancedMesh` + Web Worker fuer den Tick-Loop; L1-GLB `evidence/object/number-field-12x12.glb` sichten (Screenshot-Gate) | P1 | Marco (Optik) |
+| 2026-10-30 | ROADMAP-#5 DoD-Referenz von golhex-v29 auf HexGol (#21) ratifizieren | P1 | Marco |
+| 2026-10-30 | Issue #22 Profilmatrix: zweites Totalistikprofil, INT, Torus, Farben/Modifier als Producer-Vektoren | P1 | offen |
+| 2026-10-30 | Tool3D-Print-Validator-Score auch fuer das L1-Saeulen-GLB (Khronos lokal 0/0/0/0) | P1 | offen |
 
 <Erledigtes nach `archiv/` verschieben oder abhaken.>

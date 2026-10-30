@@ -1,0 +1,864 @@
+{
+  "schema": "golhex-3d-fvm-neumann-evidence-v1",
+  "issue": "marcohost33-maker/golhex-3d#23",
+  "generator": "research/fvm_neumann_oracle.py",
+  "generatorSha256": "6740280ecca9a5fcffd1cad918a185b42062c988e8343ff4bb8601435f6b676f",
+  "provenance": {
+    "backend": "CPython + numpy (independent re-implementation, not a TS transpile)",
+    "python": "3.13.16",
+    "numpy": "2.5.3",
+    "lapackRoutine": "numpy.linalg.eigh / eigvalsh",
+    "precision": "float64",
+    "seed": null,
+    "boundaryConvention": "homogeneous no-flux: missing neighbour faces contribute zero flux",
+    "reproducibilityLevel": "R2 (tolerance) across implementations; values are not bit-pinned"
+  },
+  "matrixOracle": [
+    {
+      "shape": {
+        "width": 4,
+        "height": 3,
+        "depth": 3
+      },
+      "geometry": {
+        "edgeLength": 1.0,
+        "height": 1.0
+      },
+      "cells": 36,
+      "symmetryDefectMax": 0.0,
+      "rowSumAbsMax": 4.440892098500626e-16,
+      "nullity": 1,
+      "maxEigenvalue": 3.2253117277641907e-15,
+      "minEigenvalue": -4.690686930889322,
+      "eigenvaluesAscending": [
+        -4.690686930889322,
+        -4.513532006411863,
+        -4.236949398940413,
+        -4.20179131171229,
+        -4.13792140317548,
+        -3.978600539377476,
+        -3.77966102266143,
+        -3.716880978848628,
+        -3.4304138588844295,
+        -3.3801459214977063,
+        -3.1556388498231867,
+        -2.999999999999998,
+        -2.6906869308893224,
+        -2.5135320064118636,
+        -2.236949398940412,
+        -2.201791311712288,
+        -2.13792140317548,
+        -1.9786005393774775,
+        -1.7796610226614313,
+        -1.7168809788486286,
+        -1.6906869308893235,
+        -1.5135320064118636,
+        -1.4304138588844293,
+        -1.3801459214977054,
+        -1.236949398940411,
+        -1.2017913117122878,
+        -1.1556388498231862,
+        -1.1379214031754803,
+        -1.0000000000000004,
+        -0.9786005393774787,
+        -0.7796610226614307,
+        -0.7168809788486283,
+        -0.4304138588844292,
+        -0.3801459214977067,
+        -0.1556388498231842,
+        3.2253117277641907e-15
+      ],
+      "explicitEuler": {
+        "diffusivity": 1.0,
+        "dtMax": 0.30000000000000004,
+        "minAmplificationFactor": -0.40720607926679686,
+        "note": "forward Euler is stable on the boundary-inclusive operator iff min amplification >= -1"
+      }
+    },
+    {
+      "shape": {
+        "width": 3,
+        "height": 4,
+        "depth": 4
+      },
+      "geometry": {
+        "edgeLength": 0.7,
+        "height": 1.3
+      },
+      "cells": 48,
+      "symmetryDefectMax": 0.0,
+      "rowSumAbsMax": 4.440892098500626e-16,
+      "nullity": 1,
+      "maxEigenvalue": 2.73920687794725e-15,
+      "minEigenvalue": -5.470626203074232,
+      "eigenvaluesAscending": [
+        -5.470626203074232,
+        -5.109085540875336,
+        -4.633813444273586,
+        -4.544631239913189,
+        -4.472880041488444,
+        -4.342533289372511,
+        -4.272272782074685,
+        -4.017388669376592,
+        -3.7970006854729386,
+        -3.7078184811125423,
+        -3.636067282687797,
+        -3.6113896556703704,
+        -3.5057205305718657,
+        -3.4832671172768954,
+        -3.4503814916108673,
+        -3.4354600232740418,
+        -3.1805759105759432,
+        -3.088840829411965,
+        -2.8986403418397564,
+        -2.871005722311894,
+        -2.7992545238871496,
+        -2.7960527145199108,
+        -2.7745768968697195,
+        -2.6689077717712184,
+        -2.646454358476248,
+        -2.5243865284498197,
+        -2.452635330025076,
+        -2.343763151775295,
+        -2.3378750172249734,
+        -2.322288577909144,
+        -2.0618275830391086,
+        -2.0202447114633677,
+        -1.997143957913222,
+        -1.9592399557192646,
+        -1.9377641380690747,
+        -1.809641599675601,
+        -1.5911449442069991,
+        -1.5010622584243243,
+        -1.4630224058135253,
+        -1.2250148242384606,
+        -1.1834319526627208,
+        -1.122427196918616,
+        -0.8783956303763861,
+        -0.7758080030565427,
+        -0.6642494996236781,
+        -0.3466191938620737,
+        -0.31763030576160434,
+        2.73920687794725e-15
+      ],
+      "explicitEuler": {
+        "diffusivity": 1.0,
+        "dtMax": 0.2561134020618557,
+        "minAmplificationFactor": -0.4011006882780739,
+        "note": "forward Euler is stable on the boundary-inclusive operator iff min amplification >= -1"
+      }
+    }
+  ],
+  "kronecker": [
+    {
+      "shape": {
+        "width": 5,
+        "height": 4,
+        "depth": 4
+      },
+      "geometry": {
+        "edgeLength": 1.0,
+        "height": 1.0
+      },
+      "maxAbsDifference": 6.217248937900877e-15
+    },
+    {
+      "shape": {
+        "width": 5,
+        "height": 4,
+        "depth": 4
+      },
+      "geometry": {
+        "edgeLength": 0.7,
+        "height": 1.3
+      },
+      "maxAbsDifference": 4.440892098500626e-15
+    }
+  ],
+  "lateralRefinement": {
+    "domain": "60-degree rhombus, side 1 (axial N x N lateral grid, area-equivalent cell placement)",
+    "sector": "fields even under reflection across the short diagonal == equilateral-triangle Neumann problem",
+    "reference": "Lame/McCartin: (m^2+mn+n^2) * 16 pi^2 / (9 s^2)",
+    "lame10": 17.545963379714415,
+    "lame11": 52.637890139143245,
+    "referenceSelfCheck": {
+      "maxAbsNormalDerivativeOnEdgesAndShortDiagonal": 1.3877787807814457e-10,
+      "maxRelativeHelmholtzResidual": 8.832406803792904e-08,
+      "note": "central differences; expected O(step^2) and O(lapStep^2) residuals, not exact zero"
+    },
+    "rows": [
+      {
+        "n": 4,
+        "sectorEigenvaluesOverLameUnit": [
+          0.8031105881004278,
+          0.8535259415914322,
+          2.002091254301824,
+          2.582842818794338,
+          2.77840087130223,
+          3.4643389626359617,
+          3.5779704196799575,
+          4.649907212204773,
+          4.820750209258165
+        ],
+        "lateralSpacing": 0.25,
+        "edgeLength": 0.14433756729740646,
+        "nullEigenvalue": -1.3877195477012697e-14,
+        "lambda10Pair": [
+          14.091348968671014,
+          14.975934914799534
+        ],
+        "lambda11": 35.1286198308263,
+        "relErrorLambda10Low": -0.1968894118995722,
+        "relErrorLambda10High": -0.14647405840856778,
+        "relErrorLambda11": -0.3326362485660587,
+        "eigenfunction11Rms": {
+          "global": 0.1943249335538897,
+          "interior": 0.21867903464350666,
+          "boundary": 0.1854977079914813
+        },
+        "truncation11Max": {
+          "boundary": 45.40599627403937,
+          "interiorRing2": null
+        }
+      },
+      {
+        "n": 8,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9075637149594181,
+          0.9470207280147166,
+          2.5904197890311402,
+          3.455522281331436,
+          3.585211614166938,
+          5.5130350542397055,
+          5.744985416842488,
+          7.130032630705104,
+          7.334377136469702
+        ],
+        "lateralSpacing": 0.125,
+        "edgeLength": 0.07216878364870323,
+        "nullEigenvalue": 2.117251275547466e-14,
+        "lambda10Pair": [
+          15.924079707435522,
+          16.616391013576703
+        ],
+        "lambda11": 45.451410756427926,
+        "relErrorLambda10Low": -0.09243628504058185,
+        "relErrorLambda10High": -0.052979271985283405,
+        "relErrorLambda11": -0.13652673698961995,
+        "eigenfunction11Rms": {
+          "global": 0.13939415026596025,
+          "interior": 0.11749996707916505,
+          "boundary": 0.16328567677603825
+        },
+        "truncation11Max": {
+          "boundary": 32.542339710375444,
+          "interiorRing2": 3.903204861711302
+        }
+      },
+      {
+        "n": 16,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9562046684567514,
+          0.9791984453701515,
+          2.8307523768370597,
+          3.7895687819060573,
+          3.8515336727360476,
+          6.391664365893463,
+          6.587303507692839,
+          8.380520673008228,
+          8.429318600813078
+        ],
+        "lateralSpacing": 0.0625,
+        "edgeLength": 0.036084391824351615,
+        "nullEigenvalue": 4.679443005783511e-13,
+        "lambda10Pair": [
+          16.777532096254124,
+          17.180980063937966
+        ],
+        "lambda11": 49.66827754102259,
+        "relErrorLambda10Low": -0.043795331543248585,
+        "relErrorLambda10High": -0.02080155462984841,
+        "relErrorLambda11": -0.05641587438764675,
+        "eigenfunction11Rms": {
+          "global": 0.08084319151668118,
+          "interior": 0.06999428625303387,
+          "boundary": 0.10900121651892024
+        },
+        "truncation11Max": {
+          "boundary": 27.975543492836493,
+          "interiorRing2": 1.4207644594940092
+        }
+      },
+      {
+        "n": 32,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9788329944011007,
+          0.9910730988464335,
+          2.925923757873245,
+          3.912518566835519,
+          3.941353530208395,
+          6.740025820664058,
+          6.854337380882092,
+          8.780205066071401,
+          8.791551290472265
+        ],
+        "lateralSpacing": 0.03125,
+        "edgeLength": 0.018042195912175808,
+        "nullEigenvalue": -1.8622185743687836e-13,
+        "lambda10Pair": [
+          17.174567874617917,
+          17.389332298979607
+        ],
+        "lambda11": 51.33815110748034,
+        "relErrorLambda10Low": -0.021167005598899332,
+        "relErrorLambda10High": -0.008926901153566497,
+        "relErrorLambda11": -0.02469208070891835,
+        "eigenfunction11Rms": {
+          "global": 0.04308019378480239,
+          "interior": 0.03959639104037629,
+          "boundary": 0.06282066165224735
+        },
+        "truncation11Max": {
+          "boundary": 26.739558077676662,
+          "interiorRing2": 0.46680146930034994
+        }
+      },
+      {
+        "n": 64,
+        "sectorEigenvaluesOverLameUnit": [
+          0.9896153199174508,
+          0.9959099162377758,
+          2.9657944315230353,
+          3.960937834110686,
+          3.974656368134766,
+          6.882318818030689,
+          6.942853227571876,
+          8.913567059396275,
+          8.916271650169913
+        ],
+        "lateralSpacing": 0.015625,
+        "edgeLength": 0.009021097956087904,
+        "nullEigenvalue": 1.2431899140148058e-13,
+        "lambda10Pair": [
+          17.363754163275956,
+          17.474198919802465
+        ],
+        "lambda11": 52.03772048726411,
+        "relErrorLambda10Low": -0.010384680082549235,
+        "relErrorLambda10High": -0.004090083762224192,
+        "relErrorLambda11": -0.011401856158988203,
+        "eigenfunction11Rms": {
+          "global": 0.02217872231300884,
+          "interior": 0.021213537264117947,
+          "boundary": 0.03362671130027185
+        },
+        "truncation11Max": {
+          "boundary": 26.42450492692396,
+          "interiorRing2": 0.12426077354888321
+        }
+      },
+      {
+        "n": 96,
+        "sectorEigenvaluesOverLameUnit": [
+          0.993122682877928,
+          0.9973566624786218,
+          2.9778441739234895,
+          3.9750201782808796,
+          3.9839957721290857,
+          6.924400237155633,
+          6.9654211045306145,
+          8.947666518526638,
+          8.948847685464289
+        ],
+        "lateralSpacing": 0.010416666666666666,
+        "edgeLength": 0.006014065304058602,
+        "nullEigenvalue": 1.2936039965443166e-12,
+        "lambda10Pair": [
+          17.425294225339858,
+          17.499583476364087
+        ],
+        "lambda11": 52.24914482615747,
+        "relErrorLambda10Low": -0.006877317122071932,
+        "relErrorLambda10High": -0.0026433375213782487,
+        "relErrorLambda11": -0.007385275358836855,
+        "eigenfunction11Rms": {
+          "global": 0.014924641672572377,
+          "interior": 0.014482215649034772,
+          "boundary": 0.02291876987139829
+        },
+        "truncation11Max": {
+          "boundary": 26.365894078947946,
+          "interiorRing2": 0.055861072356321984
+        }
+      }
+    ],
+    "observedOrderLambda10Low": [
+      {
+        "from": 4,
+        "to": 8,
+        "observedOrder": 1.090854344645576
+      },
+      {
+        "from": 8,
+        "to": 16,
+        "observedOrder": 1.0776821890450983
+      },
+      {
+        "from": 16,
+        "to": 32,
+        "observedOrder": 1.0489598986683193
+      },
+      {
+        "from": 32,
+        "to": 64,
+        "observedOrder": 1.027360419968243
+      },
+      {
+        "from": 64,
+        "to": 96,
+        "observedOrder": 1.0163711258539183
+      }
+    ],
+    "observedOrderLambda11": [
+      {
+        "from": 4,
+        "to": 8,
+        "observedOrder": 1.2847618809346966
+      },
+      {
+        "from": 8,
+        "to": 16,
+        "observedOrder": 1.2750104392498465
+      },
+      {
+        "from": 16,
+        "to": 32,
+        "observedOrder": 1.1920527554555416
+      },
+      {
+        "from": 32,
+        "to": 64,
+        "observedOrder": 1.1147797058308282
+      },
+      {
+        "from": 64,
+        "to": 96,
+        "observedOrder": 1.0710859033338027
+      }
+    ],
+    "observedOrderEigenfunction11GlobalRms": [
+      {
+        "from": 4,
+        "to": 8,
+        "observedOrder": 0.4793010037606186
+      },
+      {
+        "from": 8,
+        "to": 16,
+        "observedOrder": 0.7859718366975342
+      },
+      {
+        "from": 16,
+        "to": 32,
+        "observedOrder": 0.9081015378864578
+      },
+      {
+        "from": 32,
+        "to": 64,
+        "observedOrder": 0.9578484833452269
+      },
+      {
+        "from": 64,
+        "to": 96,
+        "observedOrder": 0.9769514479157343
+      }
+    ],
+    "observedOrderEigenfunction11BoundaryRms": [
+      {
+        "from": 4,
+        "to": 8,
+        "observedOrder": 0.184003116056294
+      },
+      {
+        "from": 8,
+        "to": 16,
+        "observedOrder": 0.5830540085354448
+      },
+      {
+        "from": 16,
+        "to": 32,
+        "observedOrder": 0.7950331932118431
+      },
+      {
+        "from": 32,
+        "to": 64,
+        "observedOrder": 0.9016314482363371
+      },
+      {
+        "from": 64,
+        "to": 96,
+        "observedOrder": 0.9454932194540732
+      }
+    ],
+    "richardsonFirstOrderLambda10Low": [
+      {
+        "from": 4,
+        "to": 8,
+        "extrapolated": 17.75681044620003,
+        "relError": 0.012016841818408501
+      },
+      {
+        "from": 8,
+        "to": 16,
+        "extrapolated": 17.630984485072723,
+        "relError": 0.004845621954084571
+      },
+      {
+        "from": 16,
+        "to": 32,
+        "extrapolated": 17.57160365298171,
+        "relError": 0.0014613203454499255
+      },
+      {
+        "from": 32,
+        "to": 64,
+        "extrapolated": 17.552940451933996,
+        "relError": 0.0003976454338008604
+      },
+      {
+        "from": 64,
+        "to": 96,
+        "extrapolated": 17.548374349467665,
+        "relError": 0.00013740879888287703
+      }
+    ],
+    "richardsonFirstOrderLambda11": [
+      {
+        "from": 4,
+        "to": 8,
+        "extrapolated": 55.77420168202955,
+        "relError": 0.0595827745868188
+      },
+      {
+        "from": 8,
+        "to": 16,
+        "extrapolated": 53.885144325617254,
+        "relError": 0.023694988214326446
+      },
+      {
+        "from": 16,
+        "to": 32,
+        "extrapolated": 53.008024673938095,
+        "relError": 0.007031712969810055
+      },
+      {
+        "from": 32,
+        "to": 64,
+        "extrapolated": 52.73728986704788,
+        "relError": 0.0018883683909419408
+      },
+      {
+        "from": 64,
+        "to": 96,
+        "extrapolated": 52.67199350394418,
+        "relError": 0.0006478862414657075
+      }
+    ],
+    "modeDependence": {
+      "question": "is the O(h) eigenvalue error a pure dilation (effective boundary shift)?",
+      "test": "a pure similarity dilation gives the same relative error for every mode",
+      "exactMultiplesOfLameUnit": [
+        1,
+        1,
+        3,
+        4,
+        4,
+        7,
+        7,
+        9,
+        9
+      ],
+      "leadingCoefficientNTimesRelError": {
+        "n": 96,
+        "perMode": [
+          -0.6602224437189079,
+          -0.2537604020523112,
+          -0.7089864344483345,
+          -0.5995157212588893,
+          -0.3841014689019424,
+          -1.036796747579887,
+          -0.47422485215157295,
+          -0.5582238023825236,
+          -0.5456246883809209
+        ]
+      },
+      "leadingCoefficientSpread": 0.7830363455275757,
+      "pairSplit": [
+        {
+          "n": 4,
+          "relativeSplit": 0.05041535349100442
+        },
+        {
+          "n": 8,
+          "relativeSplit": 0.039457013055298445
+        },
+        {
+          "n": 16,
+          "relativeSplit": 0.02299377691340018
+        },
+        {
+          "n": 32,
+          "relativeSplit": 0.012240104445332833
+        },
+        {
+          "n": 64,
+          "relativeSplit": 0.006294596320325043
+        },
+        {
+          "n": 96,
+          "relativeSplit": 0.004233979600693684
+        }
+      ],
+      "pairSplitObservedOrder": [
+        {
+          "from": 4,
+          "to": 8,
+          "observedOrder": 0.35358141257053866
+        },
+        {
+          "from": 8,
+          "to": 16,
+          "observedOrder": 0.7790382865730789
+        },
+        {
+          "from": 16,
+          "to": 32,
+          "observedOrder": 0.9096275911612528
+        },
+        {
+          "from": 32,
+          "to": 64,
+          "observedOrder": 0.9594301043239345
+        },
+        {
+          "from": 64,
+          "to": 96,
+          "observedOrder": 0.9780106247142674
+        }
+      ],
+      "verdict": "REFUTED: coefficients differ per mode and the D3 pair splits at O(h)"
+    }
+  },
+  "verticalRefinement": {
+    "length": 1.0,
+    "continuumLambda1": 9.869604401089358,
+    "rows": [
+      {
+        "depth": 4,
+        "height": 0.25,
+        "lambda1": 9.37258300203048,
+        "relError": -0.05035879644821628
+      },
+      {
+        "depth": 8,
+        "height": 0.125,
+        "lambda1": 9.743419838555294,
+        "relError": -0.012785169233341961
+      },
+      {
+        "depth": 16,
+        "height": 0.0625,
+        "lambda1": 9.83793643354601,
+        "relError": -0.0032086359550390874
+      },
+      {
+        "depth": 32,
+        "height": 0.03125,
+        "lambda1": 9.861679775340777,
+        "relError": -0.0008029324607687733
+      },
+      {
+        "depth": 64,
+        "height": 0.015625,
+        "lambda1": 9.86762276722776,
+        "relError": -0.00020078148840290194
+      }
+    ],
+    "observedOrder": [
+      {
+        "from": 4,
+        "to": 8,
+        "observedOrder": 1.977772546514061
+      },
+      {
+        "from": 8,
+        "to": 16,
+        "observedOrder": 1.994439238286263
+      },
+      {
+        "from": 16,
+        "to": 32,
+        "observedOrder": 1.998609569170211
+      },
+      {
+        "from": 32,
+        "to": 64,
+        "observedOrder": 1.9996523773187127
+      }
+    ]
+  },
+  "spectralRadius": {
+    "lateralSymbolMaxOverCxy": 9.0,
+    "claim": "rho(-L) <= 9 c_xy + 4 c_z on any no-flux sub-domain (zero-extension argument)",
+    "sharpExplicitEulerDt": "dt <= 2 / (D (9 c_xy + 4 c_z)); documented dt_max = 1 / (D (6 c_xy + 2 c_z))",
+    "ratioSharpToDocumentedAtUnitPrism": 1.111111111111111,
+    "rows": [
+      {
+        "shape": {
+          "width": 4,
+          "height": 3,
+          "depth": 3
+        },
+        "geometry": {
+          "edgeLength": 1.0,
+          "height": 1.0
+        },
+        "spectralRadius": 4.690686930889322,
+        "sharpLatticeBound": 6.0,
+        "documentedBound": 6.666666666666666,
+        "ratioToSharp": 0.7817811551482204
+      },
+      {
+        "shape": {
+          "width": 3,
+          "height": 4,
+          "depth": 4
+        },
+        "geometry": {
+          "edgeLength": 0.7,
+          "height": 1.3
+        },
+        "spectralRadius": 5.470626203074232,
+        "sharpLatticeBound": 6.448496558386669,
+        "documentedBound": 7.8090407760737435,
+        "ratioToSharp": 0.8483568462108186
+      },
+      {
+        "shape": {
+          "width": 9,
+          "height": 9,
+          "depth": 6
+        },
+        "geometry": {
+          "edgeLength": 1.0,
+          "height": 1.0
+        },
+        "spectralRadius": 5.678422003353244,
+        "sharpLatticeBound": 6.0,
+        "documentedBound": 6.666666666666666,
+        "ratioToSharp": 0.9464036672255407
+      },
+      {
+        "shape": {
+          "width": 12,
+          "height": 10,
+          "depth": 2
+        },
+        "geometry": {
+          "edgeLength": 0.7,
+          "height": 1.3
+        },
+        "spectralRadius": 5.190071149355642,
+        "sharpLatticeBound": 6.448496558386669,
+        "documentedBound": 7.8090407760737435,
+        "ratioToSharp": 0.8048497975246081
+      },
+      {
+        "shape": {
+          "width": 1,
+          "height": 1,
+          "depth": 40
+        },
+        "geometry": {
+          "edgeLength": 1.0,
+          "height": 1.0
+        },
+        "spectralRadius": 3.993834667466256,
+        "sharpLatticeBound": 6.0,
+        "documentedBound": 6.666666666666666,
+        "ratioToSharp": 0.665639111244376
+      }
+    ]
+  },
+  "diskStaircase": {
+    "domain": "unit disk, cells with centre inside (D6-symmetric staircase)",
+    "reference": "Neumann disk: (j'_{1,1} / R)^2, j'_{1,1} = 1.8411837813406593, double",
+    "rows": [
+      {
+        "cellsPerRadius": 8,
+        "cells": 241,
+        "lambda1Pair": [
+          3.1581256858091726,
+          3.158125685809274
+        ],
+        "pairDegeneracyDefect": 3.206089621473424e-14,
+        "areaEquivalentRadius": 1.0188468657807919,
+        "relErrorNominalRadius": -0.06838788275221282,
+        "relErrorAreaEquivalentRadius": -0.03294103300882114
+      },
+      {
+        "cellsPerRadius": 16,
+        "cells": 931,
+        "lambda1Pair": [
+          3.33343551698009,
+          3.333435516980924
+        ],
+        "pairDegeneracyDefect": 2.501921911643803e-13,
+        "areaEquivalentRadius": 1.0012562437750938,
+        "relErrorNominalRadius": -0.016673423215228137,
+        "relErrorAreaEquivalentRadius": -0.014201275598001807
+      },
+      {
+        "cellsPerRadius": 24,
+        "cells": 2083,
+        "lambda1Pair": [
+          3.370422681922269,
+          3.370422681925282
+        ],
+        "pairDegeneracyDefect": 8.939962649177799e-13,
+        "areaEquivalentRadius": 0.9984441408506297,
+        "relErrorNominalRadius": -0.005762619000687291,
+        "relErrorAreaEquivalentRadius": -0.00885399890430043
+      },
+      {
+        "cellsPerRadius": 32,
+        "cells": 3697,
+        "lambda1Pair": [
+          3.384317283092611,
+          3.384317283107311
+        ],
+        "pairDegeneracyDefect": 4.343635597612644e-12,
+        "areaEquivalentRadius": 0.9976199524461873,
+        "relErrorNominalRadius": -0.0016638654669756273,
+        "relErrorAreaEquivalentRadius": -0.006410385215549695
+      }
+    ],
+    "observedOrderAreaEquivalent": [
+      {
+        "from": 8,
+        "to": 16,
+        "observedOrder": 1.213865275303544
+      },
+      {
+        "from": 16,
+        "to": 24,
+        "observedOrder": 1.1652360990179538
+      },
+      {
+        "from": 24,
+        "to": 32,
+        "observedOrder": 1.1225928770923532
+      }
+    ]
+  }
+}

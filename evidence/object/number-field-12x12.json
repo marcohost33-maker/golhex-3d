@@ -1,0 +1,45 @@
+{
+  "schema": "golhex-l1-number-field-object-v1",
+  "input": {
+    "field": "v2(3n+1)",
+    "numbers": "n(I) = 1 + 2 I, I = r*W + q (ADR-002 index)",
+    "shape": {
+      "width": 12,
+      "height": 12,
+      "depth": 1
+    },
+    "geometry": {
+      "edgeLength": 1
+    },
+    "height": "h = v2(3n+1) (unit 1); every cell occupied"
+  },
+  "valuationHistogram": {
+    "1": 72,
+    "2": 36,
+    "3": 18,
+    "4": 9,
+    "5": 4,
+    "6": 3,
+    "7": 1,
+    "8": 1
+  },
+  "mesh": {
+    "columns": 144,
+    "vertices": 1002,
+    "triangles": 2000,
+    "closedManifold": true,
+    "consistentlyOriented": true,
+    "components": 1,
+    "genus": 0,
+    "signedVolume": 745.6478726584016,
+    "meshHash": "c11d94f2e0b45b0bcc66c8b3caf871f323a2715695d5dc83d0aaf4e8d133cab8"
+  },
+  "glb": {
+    "path": "evidence/object/number-field-12x12.glb",
+    "bytes": 36660,
+    "sha256": "b2caa3a5ba4f07fa5c6bceaaeccc9190ff1f693e7b5053fefdbcb544d4fffb0f",
+    "gate": "PASS_FLOAT32_PREFLIGHT_ONLY",
+    "frame": "+Y up (simulation +Z rotated by -90 deg about X)"
+  },
+  "claimBoundary": "Geometry/topology evidence only: no dynamics, no printability or self-intersection claim beyond the combinatorial gate."
+}
