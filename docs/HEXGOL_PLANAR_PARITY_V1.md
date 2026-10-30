@@ -18,8 +18,15 @@ the tick sequence, and a SHA-256 for every canonical checkpoint state
 ## What this proves
 
 `src/engines/hexgol-planar.ts` reproduces every committed HexGol checkpoint for the bounded
-v1 profile: odd-r edge topology supplied by the producer, H:B2/S34, single living colour,
-A1-A5/System/adiabatic modifiers off, full `col/age/ghost` state plus births/deaths.
+v1 profile: odd-r edge topology (the producer table must equal the consumer's rebuilt one),
+H:B2/S34, single living colour, A1-A5/System/adiabatic modifiers off, full `col/age/ghost`
+state plus births/deaths.
+
+Fail-closed boundary of the port (follow-up to #21): a rule record with any modifier set to
+another value than the vector's (`colorMode` other than `mix`, `a1`-`a4` true, `a5` not `off`,
+`sysT`, `spN` != 0, `adia`) or with an unknown key is rejected; so is a state whose age
+contradicts its colour (age 0 exactly for empty cells), and a surviving cell at age `0xffff`
+(no vector shows what the producer does there).
 
 ## What this does not prove
 

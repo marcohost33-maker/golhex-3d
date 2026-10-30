@@ -27,9 +27,14 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `exact_oracle.py --check` byte-genau (faengt auch einen Vorzeichenwechsel von `-0.0`).
 - Trajektorien-Audit: Tests fuer die privaten Kopien von Baseline und letztem akzeptierten
   Feld (zwei vorher ueberlebende Mutanten der eigenen Probe zu #28).
+- `src/engines/hexgol-planar.ts` (ROADMAP-#5 Phase 1/2, PR #21): HexGol-Golden-Vector-v1-Paritaet
+  (H:B2/S34, odd-r Edge, Single-Color), Producer-Pins gegen HexGol verifiziert.
 
 ### Changed
 
+- **Verhaltensbruch (Fail-closed):** `stepHexGolPlanarV1()` lehnt Regel-Records mit gesetzten
+  HexGol-Modifiern oder unbekannten Feldern ab (vorher still als B2/S34 gerechnet), ebenso
+  Age/Colour-Widerspruch und Ueberlebende bei Age `0xffff` (vorher auf `0xffff` gekappt).
 - **Verhaltensbruch:** `applyLaplacian()` und `fvmCoefficients()` werfen bei nicht darstellbaren
   Zwischenwerten (NaN/Infinity, Ueberlauf der Koeffizientensumme) einen Fehler, statt NaN/Infinity
   still zurueckzugeben. Aufrufer, die NaN-Ergebnisse selbst gefiltert haben, muessen den Fehler fangen.

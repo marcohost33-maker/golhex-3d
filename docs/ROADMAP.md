@@ -26,16 +26,20 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
   von Nigin-3D: Drag/Zoom/Reset, Zurueck+Schliessen). DoD: Screenshot-Gate = Marco (Optik = Marco).
 - **#5 Engine-Adapter CA/rval (KEIN Neubau).** `src/engines/` adaptiert die produktive
   HexGol-Logik ueber versionierte Golden-Vector-Vertraege.
-  - **Phase 1 umgesetzt als PR/Review-Gate:** `golhex-planar-golden-v1` fuer H:B2/S34,
+  - **Phase 1 auf `main` gemergt (PR #21, `03dba1d`):** `golhex-planar-golden-v1` fuer H:B2/S34,
     odd-r Edge-Topologie, Single-Color/no-modifiers, komplette Checkpoints t=0..5.
-    Der Consumer reproduziert `col/age/ghost` + births/deaths bitgleich; der explizite
-    Producer-Nachbartisch isoliert zunaechst Transition-Paritaet von Koordinaten-Paritaet.
-  - **Phase 2 umgesetzt als PR/Review-Gate:** odd-r Rechteck wird in ein maskiertes axiales
-    Bounding-Gitter eingebettet; Roundtrip + Producer-Nachbartabelle sind bytegleich.
+    Der Consumer reproduziert `col/age/ghost` + births/deaths bitgleich. Producer-Beleg
+    2026-10-30: HexGol #187 gemergt, Pin `15a1be0` auf dem Default-Branch, Engine-Blob
+    `631c07d` unveraendert, Generator-Neulauf bytegleich. Modifier-Flags, Age/Colour-Widerspruch
+    und Age-Saettigung werden abgelehnt statt ignoriert (Folge-PR).
+  - **Phase 2 auf `main` gemergt (PR #21):** odd-r Rechteck wird in ein maskiertes axiales
+    Bounding-Gitter eingebettet; Roundtrip + Producer-Nachbartabelle sind bytegleich. Der
+    Adapter verlangt die eigene rekonstruierte Tabelle, Transition und Topologie sind damit
+    gemeinsam gegatet (nicht mehr isoliert).
   - **Noch offen fuer DoD (Issue #22):** breitere Rule-/Color-/INT-/Watzlawick-/rval-Profile sowie weitere
     Boundaries/Shapes. Erst nach diesen Gates den PLACEHOLDER-Einstieg
     `src/core/simulation.ts::step()` ersetzen.
-  DoD bleibt: 2D-Feldzustand nach N Schritten **bitgleich** zur gepinnten HexGol-Referenz;
+  - **DoD bleibt:** 2D-Feldzustand nach N Schritten **bitgleich** zur gepinnten HexGol-Referenz;
   keine Dynamik-Promotion aus nur einem Teilprofil.
 - **#6 L1 Feld -> Objekt.** Belegte Zellen -> `THREE.InstancedMesh`-Prismen; rval-Wert = Hoehe
   (Heightfield); nur Matrizen/Farben pro Tick updaten, kein Mesh-Rebuild. DoD: Determinismus-Test

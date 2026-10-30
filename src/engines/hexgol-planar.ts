@@ -12,10 +12,43 @@ export interface HexGolPlanarStateV1 {
   readonly ghost: Uint8Array;
 }
 
+/**
+ * The producer's rule record. Only `birth`/`survival` drive the transition; every
+ * other field is a HexGol modifier that v1 does not implement, so it is accepted
+ * only at the value the Golden Vector was produced with (absent = that value).
+ */
 export interface HexGolTotalisticRuleV1 {
   readonly birth: readonly number[];
   readonly survival: readonly number[];
+  readonly family?: string;
+  readonly label?: string;
+  readonly colorMode?: string;
+  readonly a1?: boolean;
+  readonly a2?: boolean;
+  readonly a3?: boolean;
+  readonly a4?: boolean;
+  readonly a5?: string;
+  readonly sysT?: boolean;
+  readonly spN?: number;
+  readonly adia?: boolean;
 }
+
+/** Modifier values of golhex-planar-golden-v1; anything else is outside the evidence. */
+const V1_RULE_FIELDS: Readonly<Record<string, unknown>> = Object.freeze({
+  family: 'totalistic-hex',
+  label: 'H:B2/S34',
+  colorMode: 'mix',
+  a1: false,
+  a2: false,
+  a3: false,
+  a4: false,
+  a5: 'off',
+  sysT: false,
+  spN: 0,
+  adia: false,
+});
+
+const AGE_MAX = 0xffff;
 
 export interface HexGolPlanarStepResultV1 {
   readonly state: HexGolPlanarStateV1;
@@ -43,6 +76,13 @@ function validateState(state: HexGolPlanarStateV1): void {
   for (const value of state.ghost) {
     if (value !== 0) throw new RangeError('v1 requires A4/ghost semantics off');
   }
+  // HexGol keeps age 0 exactly for empty cells and age >= 1 for living ones (every
+  // checkpoint of the vector obeys this); a mismatch is a state v1 never saw.
+  for (let i = 0; i < n; i += 1) {
+    if ((state.col[i] !== 0) !== (state.age[i] !== 0)) {
+      throw new RangeError(`v1 requires age 0 exactly for empty cells (cell ${i})`);
+    }
+  }
 }
 
 function validateTotalisticRule(rule: HexGolTotalisticRuleV1): void {
@@ -57,6 +97,18 @@ function validateTotalisticRule(rule: HexGolTotalisticRuleV1): void {
     && rule.survival[1] === 4;
   if (!birthIsB2 || !survivalIsS34) {
     throw new RangeError('v1 supports exactly H:B2/S34');
+  }
+  // A set modifier used to be ignored silently (a4:true still stepped plain
+  // B2/S34). Unknown keys are refused too: they could be modifiers of a newer
+  // producer that this port does not know about.
+  for (const [key, value] of Object.entries(rule)) {
+    if (key === 'birth' || key === 'survival') continue;
+    if (!Object.hasOwn(V1_RULE_FIELDS, key)) {
+      throw new RangeError(`v1 does not know rule field '${key}'`);
+    }
+    if (value !== undefined && value !== V1_RULE_FIELDS[key]) {
+      throw new RangeError(`v1 requires ${key}=${String(V1_RULE_FIELDS[key])}, got ${String(value)}`);
+    }
   }
 }
 
@@ -90,8 +142,8 @@ function validateNeighborTable(
 
 /**
  * Bounded port of the production HexGol transition used by Golden Vector v1.
- * Topology comes from the producer fixture so transition parity is isolated
- * from the later coordinate/topology adapter parity gate.
+ * The neighbour table comes from the caller but must equal the table rebuilt
+ * by hexgol-topology.ts, so transition and topology parity are checked together.
  */
 export function stepHexGolPlanarV1(
   state: HexGolPlanarStateV1,
@@ -123,7 +175,12 @@ export function stepHexGolPlanarV1(
     const nextAlive = selfAlive ? survival.has(live) : birth.has(live);
     if (nextAlive) {
       col[i] = 1;
-      age[i] = selfAlive ? Math.min((state.age[i] ?? 0) + 1, 0xffff) : 1;
+      if (selfAlive && (state.age[i] ?? 0) >= AGE_MAX) {
+        // No vector shows what the producer does past 0xffff; refuse instead of
+        // inventing a saturation rule.
+        throw new RangeError(`v1 has no evidence for age beyond ${AGE_MAX} (cell ${i})`);
+      }
+      age[i] = selfAlive ? (state.age[i] ?? 0) + 1 : 1;
       if (!selfAlive) births += 1;
     } else if (selfAlive) {
       deaths += 1;
