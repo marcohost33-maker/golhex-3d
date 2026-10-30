@@ -1,9 +1,10 @@
 {
   "schema": "golhex-surface-nets-evidence-v1",
   "claimBoundary": [
-    "Topology (closed, edge/vertex-manifold, consistently oriented) is checked combinatorially by an independent gate; geometric self-intersection is NOT checked.",
+    "Topology (closed, edge/vertex-manifold, consistently oriented) is checked combinatorially by an independent gate.",
+    "Geometric self-intersection/contact is decided exactly (src/mesh/self-intersection.ts) and gated at zero for these cases and the fuzz corpus. Before CROSSING_INSET, samples on the iso level put crossings on shared lattice corners: 64/400 fuzz meshes and the finest sphere touched themselves at coincident vertices although combinatorially manifold.",
     "Vertex distance is one-sided and vertex-sampled (a lower bound of Hausdorff distance).",
-    "Samples exactly equal to iso yield coincident crossing points and zero-area triangles; topology stays manifold.",
+    "Crossing fractions are clamped to [2^-12, 1 - 2^-12] (CROSSING_INSET): a vertex is a strict convex combination of edge-interior points, i.e. inside the open dual cell; positions move by at most 2^-12 of an edge, only where a sample is (near) the iso level.",
     "golden-quadric hash is R3 within one backend (only +,-,*,/,sqrt); SDF/metric values use Math.hypot/Math.log and are R2."
   ],
   "results": {
@@ -38,6 +39,8 @@
           "componentEuler": [
             2
           ],
+          "selfIntersectingPairs": 0,
+          "coincidentVertices": 0,
           "vertexDistanceMax": 0.16678473826147577,
           "vertexDistanceRms": 0.10475599252437391,
           "volumeRelError": 0.10221192074227224,
@@ -61,10 +64,12 @@
           "componentEuler": [
             2
           ],
+          "selfIntersectingPairs": 0,
+          "coincidentVertices": 0,
           "vertexDistanceMax": 0.038506215091709706,
-          "vertexDistanceRms": 0.02671242663555153,
-          "volumeRelError": 0.026722304660190557,
-          "areaRelError": 0.014650184258473425
+          "vertexDistanceRms": 0.026714414636124315,
+          "volumeRelError": 0.02672395611291782,
+          "areaRelError": 0.014651213166048015
         },
         {
           "refinement": 4,
@@ -84,10 +89,12 @@
           "componentEuler": [
             2
           ],
+          "selfIntersectingPairs": 0,
+          "coincidentVertices": 0,
           "vertexDistanceMax": 0.009937990158315202,
-          "vertexDistanceRms": 0.006722650420121319,
-          "volumeRelError": 0.00664431917203196,
-          "areaRelError": 0.003527003406765816
+          "vertexDistanceRms": 0.006722873362176288,
+          "volumeRelError": 0.006644510703777794,
+          "areaRelError": 0.0035271033155802687
         }
       ],
       "orders": [
@@ -95,17 +102,17 @@
           "from": 1,
           "to": 2,
           "vertexDistanceMax": 2.114824052378474,
-          "vertexDistanceRms": 1.9714498293664295,
-          "volumeRelError": 1.9354471210515998,
-          "areaRelError": 1.9393818406945391
+          "vertexDistanceRms": 1.971342464659825,
+          "volumeRelError": 1.9353579644810115,
+          "areaRelError": 1.9392805213045796
         },
         {
           "from": 2,
           "to": 4,
           "vertexDistanceMax": 1.954065304360391,
-          "vertexDistanceRms": 1.9904090045460456,
-          "volumeRelError": 2.007851155568747,
-          "areaRelError": 2.054403935452823
+          "vertexDistanceRms": 1.9904685262080284,
+          "volumeRelError": 2.007898725046643,
+          "areaRelError": 2.0544643884491096
         }
       ]
     },
@@ -131,7 +138,9 @@
         "closedManifold": true,
         "consistentlyOriented": true,
         "signedVolumePositive": true,
-        "ambiguousFaces": 0
+        "ambiguousFaces": 0,
+        "selfIntersectingPairs": 0,
+        "coincidentVertices": 0
       },
       {
         "name": "two-spheres",
@@ -155,7 +164,9 @@
         "closedManifold": true,
         "consistentlyOriented": true,
         "signedVolumePositive": true,
-        "ambiguousFaces": 0
+        "ambiguousFaces": 0,
+        "selfIntersectingPairs": 0,
+        "coincidentVertices": 0
       }
     ],
     "fuzz": {
@@ -165,7 +176,9 @@
       "ambiguousFaces": 2094,
       "splitCells": 1800,
       "bridgedFaces": 437,
-      "zeroAreaTriangles": 488
+      "zeroAreaTriangles": 0,
+      "selfIntersectingMeshes": 0,
+      "selfIntersectingWithCoincidentVertices": 0
     },
     "goldenQuadric": {
       "shape": {

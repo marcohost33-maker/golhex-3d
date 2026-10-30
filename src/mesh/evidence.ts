@@ -1,6 +1,7 @@
 import { axialToCartesian, type GridShape } from '../hex/grid.js';
 import type { PrismGeometry } from '../core/fvm.js';
 import { inspectMesh } from './manifold.js';
+import { findSelfIntersections } from './self-intersection.js';
 import { observedOrder, vertexSurfaceDistance, type SignedDistance } from './metrics.js';
 import { extractSurfaceNets, meshHash, type VertexMode } from './surface-nets.js';
 
@@ -97,6 +98,7 @@ function sphereStudy() {
       closedManifold: report.closedManifold,
       consistentlyOriented: report.consistentlyOriented,
       componentEuler: report.componentEuler,
+      ...geometricContact(mesh),
       vertexDistanceMax: distance.max,
       vertexDistanceRms: distance.rms,
       volumeRelError: Math.abs(report.signedVolume - exactVolume) / exactVolume,
@@ -118,6 +120,12 @@ function sphereStudy() {
   return { radius, levels, orders };
 }
 
+/** Exact geometric self-contact of a mesh (src/mesh/self-intersection.ts). */
+function geometricContact(mesh: { readonly positions: Float64Array; readonly triangles: Uint32Array }) {
+  const report = findSelfIntersections(mesh.positions, mesh.triangles);
+  return { selfIntersectingPairs: report.intersectingPairs, coincidentVertices: report.coincidentVertices };
+}
+
 function topologyCase(name: string, shape: GridShape, geometry: PrismGeometry, fn: SignedDistance) {
   const { mesh, report } = topology({ shape, geometry, field: sampleField(shape, geometry, fn) });
   return {
@@ -133,6 +141,7 @@ function topologyCase(name: string, shape: GridShape, geometry: PrismGeometry, f
     consistentlyOriented: report.consistentlyOriented,
     signedVolumePositive: report.signedVolume > 0,
     ambiguousFaces: mesh.ambiguousFaces,
+    ...geometricContact(mesh),
   };
 }
 
@@ -190,13 +199,26 @@ export function buildSurfaceNetsEvidence() {
   const [wx, wy, wz] = domainCentre(twinShape, twinGeometry);
 
   const corpus = fuzzCorpus(400, 0x2026_1019);
-  const fuzz = { cases: corpus.length, perComponentDefects: 0, perCellDefects: 0, ambiguousFaces: 0, splitCells: 0, bridgedFaces: 0, zeroAreaTriangles: 0 };
+  const fuzz = {
+    cases: corpus.length, perComponentDefects: 0, perCellDefects: 0, ambiguousFaces: 0, splitCells: 0, bridgedFaces: 0, zeroAreaTriangles: 0,
+    // Geometric self-contact of the per-component meshes (closed sets, exact):
+    // meshes with any intersecting triangle pair, and of those how many have
+    // distinct vertices at identical coordinates (clamped component vertices).
+    selfIntersectingMeshes: 0, selfIntersectingWithCoincidentVertices: 0,
+  };
   for (const fieldCase of corpus) {
     const { mesh, report } = topology(fieldCase);
     fuzz.ambiguousFaces += mesh.ambiguousFaces;
     fuzz.splitCells += mesh.splitCells;
     fuzz.bridgedFaces += mesh.bridgedFaces;
     fuzz.zeroAreaTriangles += report.zeroAreaTriangles;
+    if (mesh.triangles.length > 0) {
+      const contact = geometricContact(mesh);
+      if (contact.selfIntersectingPairs > 0) {
+        fuzz.selfIntersectingMeshes += 1;
+        if (contact.coincidentVertices > 0) fuzz.selfIntersectingWithCoincidentVertices += 1;
+      }
+    }
     const sound = report.triangles === 0
       || (report.consistentlyOriented && report.signedVolume > 0 && report.componentEuler.every((chi) => chi % 2 === 0));
     if (!sound) fuzz.perComponentDefects += 1;
@@ -209,9 +231,10 @@ export function buildSurfaceNetsEvidence() {
   return {
     schema: MESH_EVIDENCE_SCHEMA,
     claimBoundary: [
-      'Topology (closed, edge/vertex-manifold, consistently oriented) is checked combinatorially by an independent gate; geometric self-intersection is NOT checked.',
+      'Topology (closed, edge/vertex-manifold, consistently oriented) is checked combinatorially by an independent gate.',
+      'Geometric self-intersection/contact is decided exactly (src/mesh/self-intersection.ts) and gated at zero for these cases and the fuzz corpus. Before CROSSING_INSET, samples on the iso level put crossings on shared lattice corners: 64/400 fuzz meshes and the finest sphere touched themselves at coincident vertices although combinatorially manifold.',
       'Vertex distance is one-sided and vertex-sampled (a lower bound of Hausdorff distance).',
-      'Samples exactly equal to iso yield coincident crossing points and zero-area triangles; topology stays manifold.',
+      'Crossing fractions are clamped to [2^-12, 1 - 2^-12] (CROSSING_INSET): a vertex is a strict convex combination of edge-interior points, i.e. inside the open dual cell; positions move by at most 2^-12 of an edge, only where a sample is (near) the iso level.',
       'golden-quadric hash is R3 within one backend (only +,-,*,/,sqrt); SDF/metric values use Math.hypot/Math.log and are R2.',
     ],
     results: {

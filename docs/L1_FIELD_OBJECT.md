@@ -45,7 +45,10 @@ Festkoerper `{0 <= z < h(q, r)}`. Als erste Feldquelle dient das Zahlenfeld `v2(
   Grundflaeche. Der Test zaehlt `V - E + F` der Grundflaeche unabhaengig vom Builder nach und
   vergleicht Komponenten und Geschlecht mit dem Mesh-Gate (Ring aus 6 Zellen = Torus).
 - **Determinismus:** Ecken werden kombinatorisch identifiziert (sortiertes Zell-Tripel), nie
-  ueber Float-Koordinaten. Positionen nutzen nur `+ - * /` und `sqrt(3)` (ADR-003). Die
+  ueber Float-Koordinaten. Positionen nutzen nur `+ - * /` und `sqrt(3)` (ADR-003). ECMA-262 verlangt
+  fuer `Math.sqrt` das korrekt gerundete Ergebnis (`sec-math.sqrt`: "Return 𝔽(the square root of
+  ℝ(n))"), anders als fuer `Math.exp`/`Math.hypot` ("implementation-approximated");
+  `tests/r3-arithmetic.test.ts` prueft das auf der laufenden Engine exakt. Die
   Ausgabereihenfolge ist die Zellindex-Reihenfolge. R1-Anker: `meshHash` des 8x8-Zahlenfelds
   ist im Test gepinnt.
 - **Gates (unabhaengig vom Builder):** `inspectMesh` (geschlossen, keine Non-Manifold-Kanten
@@ -67,7 +70,7 @@ mit Geschlecht 0 und hat das Volumen 745.6478726584016.
 Das Klassen-Histogramm 72/36/18/9/... trifft fuer k <= 4 exakt `144/2^k` (9 volle Perioden
 modulo 32). Das GLB oeffnet in jedem glTF-Viewer und ist fuer das Sicht-Gate (Marco) gedacht.
 Der **Khronos glTF-Validator 2.0.0-dev.3.10** meldet 0 Fehler, 0 Warnungen, 0 Infos und
-0 Hints (lokal, 2026-10-30). Neu erzeugen mit `npm run evidence:object`, pruefen mit
+0 Hints; seit 2026-10-30 laeuft er im CI (`tests/glb-khronos.test.ts`). Neu erzeugen mit `npm run evidence:object`, pruefen mit
 `npm run evidence:object:check`; die Testsuite prueft JSON und GLB-Bytes ebenfalls.
 
 ## Claim-Grenzen
@@ -75,7 +78,8 @@ Der **Khronos glTF-Validator 2.0.0-dev.3.10** meldet 0 Fehler, 0 Warnungen, 0 In
 - Geometrie- und Topologie-Evidenz, **keine** Dynamik: `step()` bleibt PLACEHOLDER, und das
   Zahlenfeld ist eine statische Feldquelle, keine golhex-"Zahl"-Regel. Die rval-Zahl-Paritaet
   gehoert zu ROADMAP-#5.
-- Keine geometrische Selbstdurchdringungs-Pruefung. Bei Saeulen auf getrennten Zellen ist sie
-  per Konstruktion ausgeschlossen, das Gate prueft sie aber nicht (todo P2).
+- Geometrische Selbstdurchdringung wird seit 2026-10-30 exakt geprueft (`src/mesh/self-intersection.ts`):
+  Evidenz 0 Paare und 0 koinzidente Vertices, 40 Fuzz-Felder 0; `checkedBake` prueft zusaetzlich die
+  exportierten float32-Koordinaten. Ein verschobener Eck-Vertex wird erkannt (Mutationskontrolle).
 - Offen fuer ROADMAP-#6: Three.js-`InstancedMesh`-Viewer mit Matrix-Update je Tick und Web
   Worker. Optik = Marco (Screenshot-Gate, ROADMAP-#4).

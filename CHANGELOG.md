@@ -44,6 +44,13 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   mit Drift-Gate (`npm run evidence:object[:check]`). `checkedBake()` nimmt optional einen
   GLB-`generator`-Namen.
 
+- `src/mesh/self-intersection.ts`: exaktes geometrisches Selbstschnitt-Gate (BigInt-Praedikate auf den
+  gespeicherten Doubles, kein Epsilon; Faelle ohne/mit gemeinsamem Vertex/Kante), meldet koinzidente
+  Vertices. `checkedBake()` prueft es auf den exportierten float32-Koordinaten (`FLOAT32_SELF_INTERSECTION`).
+- `tests/glb-khronos.test.ts`: Khronos glTF-Validator 2.0.0-dev.3.10 (exakte devDependency) im CI fuer
+  L1-GLB, Golden-Quadrik, Iso-Tie-Kugel und Torus; Negativkontrolle mit korruptem GLB.
+- `tests/r3-arithmetic.test.ts`: prueft exakt, dass `Math.sqrt` korrekt rundet (ECMA-262 `sec-math.sqrt`).
+
 ### Changed
 
 - **Verhaltensbruch (Fail-closed, ADR-004):** `src/validation/rules.ts` prueft alle geschlossenen
@@ -60,6 +67,12 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Fixed
 
+- `src/mesh/surface-nets.ts`: Schnittparameter auf `[2^-12, 1-2^-12]` begrenzt (`CROSSING_INSET`). Samples auf
+  `iso` legten Schnittpunkte auf geteilte Gitterecken; Vertices benachbarter Dual-Zellen fielen zusammen und
+  die (kombinatorisch manifolde) Flaeche beruehrte sich selbst: 64/400 Fuzz-Netze, feinste Kugelstufe,
+  488 Null-Flaechen-Dreiecke, 79/786 Bake-Ablehnungen. Jetzt 0; Topologie, Konvergenzordnungen und
+  Golden-Hash unveraendert. `evidence/mesh/surface-nets-v1.json` neu erzeugt (neue Felder, Metriken in
+  der 5. Stelle).
 - `src/validation/fvm-spectral.ts`: Jacobi-Eigenwerte auf einer Zweierpotenz-skalierten Kopie;
   vorher unterliefen/ueberliefen die Quadrate der Nebendiagonale bei `|a| < ~1e-154` bzw.
   `> ~1e154` und die unrotierte Diagonale kam als Ergebnis zurueck (Normalbereich bit-identisch).

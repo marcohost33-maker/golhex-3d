@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "gltf-validator": "2.0.0-dev.3.10",
     "typescript": "^7.0.2"
   }
 }

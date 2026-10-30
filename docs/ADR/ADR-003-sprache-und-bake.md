@@ -14,7 +14,10 @@ ab L2/HQST-3D, wenn transzendente Funktionen im Zustands-Update stehen.
 **Begruendung TS fuer L0-L1:**
 - CA ist Integer-Logik -> ohnehin deterministisch.
 - rval-Diffusion nutzt nur **IEEE-754-Basisoperationen (+, -, *, /, sqrt)** — diese sind auch in
-  JavaScript **korrekt gerundet und deterministisch**, cross-browser bit-stabil.
+  JavaScript **korrekt gerundet und deterministisch**, cross-browser bit-stabil. (Belegt: ECMA-262
+  `sec-math.sqrt` definiert `Math.sqrt` exakt als 𝔽(√ℝ(n)); `Math.exp`, `Math.hypot`, `Math.sin` usw.
+  sind dagegen "implementation-approximated" und gehoeren nicht in R3-Pfade. Canary:
+  `tests/r3-arithmetic.test.ts`, Stand 2026-10-30.)
 - Nur `Math.sin / cos / exp / pow` sind **implementationsabhaengig** (nicht spezifiziert korrekt
   gerundet). Solange die nicht im Zustands-Update stehen (L0-L1 tun das nicht), ist TS ausreichend.
 - Fixed-Point (Q32.32 via BigInt) ist damit **unnoetig und zu langsam** — verworfen (F2).

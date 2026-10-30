@@ -31,6 +31,8 @@
     "consistentlyOriented": true,
     "components": 1,
     "genus": 0,
+    "selfIntersectingPairs": 0,
+    "coincidentVertices": 0,
     "signedVolume": 745.6478726584016,
     "meshHash": "c11d94f2e0b45b0bcc66c8b3caf871f323a2715695d5dc83d0aaf4e8d133cab8"
   },
@@ -41,5 +43,5 @@
     "gate": "PASS_FLOAT32_PREFLIGHT_ONLY",
     "frame": "+Y up (simulation +Z rotated by -90 deg about X)"
   },
-  "claimBoundary": "Geometry/topology evidence only: no dynamics, no printability or self-intersection claim beyond the combinatorial gate."
+  "claimBoundary": "Geometry/topology evidence only: no dynamics and no printability claim. Self-intersection is decided exactly on float64 (here) and on the exported float32 coordinates (checkedBake)."
 }

@@ -24,6 +24,20 @@ import type { PrismGeometry } from '../core/fvm.js';
  */
 export type VertexMode = 'per-component' | 'per-cell';
 
+/**
+ * Crossing fractions are clamped to [CROSSING_INSET, 1 - CROSSING_INSET].
+ * A sample on (or within rounding of) the iso level gave t = 0 or 1, i.e. a
+ * crossing ON the lattice corner shared by up to six dual cells; their
+ * vertices then coincided and the surface touched itself although it was
+ * combinatorially manifold (exact gate: 64/400 fuzz meshes, the finest sphere
+ * of the refinement study; also the 488 zero-area triangles of the corpus).
+ * With the inset every vertex is a strict convex combination of edge-interior
+ * points, so it lies in the open dual cell and cells cannot share it. 2^-12 of
+ * an edge stays far above float32 resolution after export and far below the
+ * O(h^2) discretisation error. Ordinary crossings are untouched.
+ */
+export const CROSSING_INSET = 2 ** -12;
+
 export interface SurfaceNetsOptions {
   /** Iso level. A sample is inside iff value < iso (ties count as outside). */
   readonly iso?: number;
@@ -261,7 +275,7 @@ export function extractSurfaceNets(
             // Signs differ and the inside sample is < 0, so ga - gb != 0 and t lies in [0, 1].
             // Retain the original fast path for unchanged normal-scale outputs,
             // but handle ga - gb overflow for finite opposite-sign endpoints.
-            const t = stableCrossingFraction(ga, gb);
+            const t = Math.min(Math.max(stableCrossingFraction(ga, gb), CROSSING_INSET), 1 - CROSSING_INSET);
             const sum = sums[slot] ?? [0, 0, 0, 0];
             for (let axis = 0; axis < 3; axis += 1) {
               const pa = cornerXyz[a * 3 + axis] ?? 0;
@@ -280,6 +294,7 @@ export function extractSurfaceNets(
 
           // The vertex is a convex combination of points on the cell's edges, so it
           // stays inside the convex dual prism: vertex clamping holds by construction.
+          // With CROSSING_INSET the points are edge-interior, so it is the OPEN prism.
           const baseVertex = positions.length / 3;
           for (const sum of sums) {
             const count = sum[3] ?? 1;

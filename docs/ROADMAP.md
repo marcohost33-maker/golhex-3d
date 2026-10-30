@@ -1,6 +1,6 @@
 # ROADMAP — golhex-3d (`ENG-06`)
 
-Status: **M1 aktiv** (M0 abgeschlossen) · 2026-07-11 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
+Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-10-30 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
 Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
 
 > **Nummerierungs-Hinweis:** `#1-#17` sind ROADMAP-Ticket-Nummern, KEINE GitHub-Issue-Nummern.
@@ -85,7 +85,11 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
 > dem Dreiecksprismen-Dual, Ordnung ~2 (Vertex-Abstand/Volumen/Flaeche). #12: Vertex-Splitting je
 > Komponente + Asymptotic Decider + Bridge-Vertices; unabhaengiges Gate; 0 Defekte im Fuzz-Korpus,
 > Negativkontrolle per-cell 245/400 defekt. #13: GLB-Export, Khronos-Validator 0/0/0/0 (lokal).
-> **Offen:** Tool3D-Print-Validator-Score (#13-DoD), Independent Review, Merge = Marco.
+> **2026-10-30:** exaktes geometrisches Selbstschnitt-Gate (`src/mesh/self-intersection.ts`, auch in
+> `checkedBake` auf float32). Befund: 64/400 Fuzz-Netze und die feinste Kugelstufe beruehrten sich an
+> koinzidenten Vertices (Schnittpunkte auf geteilten Gitterecken bei Samples auf `iso`); behoben mit
+> `CROSSING_INSET` (0/400, 0 Null-Flaechen-Dreiecke, Ordnungen und Golden-Hash unveraendert).
+> Khronos-Validator laeuft im CI. **Offen:** Tool3D-Print-Validator-Score (#13-DoD), Independent Review, Merge = Marco.
 
 ## Milestone M4 — Kern-Haertung (danach, bei Bedarf)
 

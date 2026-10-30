@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkedBake } from '../src/mesh/checked-bake.js';
+import { findSelfIntersections } from '../src/mesh/self-intersection.js';
 import { sampleField, domainCentre } from '../src/mesh/evidence.js';
 import { exactProductGreater, stableCrossingFraction } from '../src/mesh/robust-decider.js';
 import { extractSurfaceNets } from '../src/mesh/surface-nets.js';
@@ -55,10 +56,16 @@ test('R7: checkedBake publishes bytes only for a mesh that passes the float32 pr
   const mesh = ball(2.5);
   const ok = checkedBake(mesh);
   assert.ok(ok.ok && ok.glb.length > 0, 'positive control: a sphere bakes');
-  // Found while integrating: r = 3 puts lattice samples exactly on the iso level; the extractor
-  // emits two vertices at the same position (already in float64). encodeGlb alone exports it.
-  const tie = checkedBake(ball(3));
-  assert.ok(!tie.ok && tie.reason === 'FLOAT32_COLLISION', 'exact iso tie from the real extractor is refused');
+  // r = 3 puts lattice samples exactly on the iso level. The extractor used to put the
+  // crossings at t = 1, i.e. on the shared lattice corner, so neighbouring dual cells emitted
+  // vertices at the same position (a self-touching surface) and this bake was refused with
+  // FLOAT32_COLLISION. With CROSSING_INSET every vertex lies in the open cell interior.
+  const tieMesh = ball(3);
+  const tie = checkedBake(tieMesh);
+  assert.ok(tie.ok, `exact iso tie now bakes: ${tie.ok ? '' : tie.reason}`);
+  const contact = findSelfIntersections(tieMesh.positions, tieMesh.triangles);
+  assert.equal(contact.coincidentVertices, 0);
+  assert.equal(contact.intersectingPairs, 0);
   const positions = Float64Array.from(mesh.positions);
   positions[3] = positions[0]! + 1e-12; positions[4] = positions[1]!; positions[5] = positions[2]!;
   const bad = checkedBake({ positions, triangles: mesh.triangles });

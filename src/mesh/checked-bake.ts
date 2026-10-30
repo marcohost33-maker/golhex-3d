@@ -2,12 +2,14 @@ import {inspectF32Topology} from './f32-topology.js';
 /** Candidate addition, NOT part of upstream PR #26.
  * A fail-closed float32 preflight before calling the upstream GLB exporter.
  * R5 additionally checks closed oriented vertex/edge combinatorial manifolds
- * on rounded float32 positions. It is STILL not a self-intersection
- * or printability oracle.
+ * on rounded float32 positions. It also refuses geometric self-intersection
+ * of the EXPORTED (float32-rounded) triangles, decided exactly
+ * (self-intersection.ts). It is STILL not a printability oracle.
  */
 import {encodeGlb} from './glb.js';
+import {findSelfIntersections} from './self-intersection.js';
 import type {IsoMesh} from './surface-nets.js';
-export type BakeFailure = 'NO_SURFACE'|'INVALID_MESH'|'FLOAT32_COLLISION'|'FLOAT32_DEGENERATE_TRIANGLE'|'FLOAT32_TOPOLOGY';
+export type BakeFailure = 'NO_SURFACE'|'INVALID_MESH'|'FLOAT32_COLLISION'|'FLOAT32_DEGENERATE_TRIANGLE'|'FLOAT32_TOPOLOGY'|'FLOAT32_SELF_INTERSECTION';
 export type BakeResult = {ok:true;glb:Uint8Array;gate:'PASS_FLOAT32_PREFLIGHT_ONLY'} |
  {ok:false;reason:BakeFailure;detail:string;triangle?:number;vertex?:number};
 export function checkedBake(mesh:Pick<IsoMesh,'positions'|'triangles'>,generator?:string):BakeResult {
@@ -44,6 +46,12 @@ export function checkedBake(mesh:Pick<IsoMesh,'positions'|'triangles'>,generator
  }
  const topology=inspectF32Topology(points,mesh.triangles);
  if(!topology.ok)return {ok:false,reason:'FLOAT32_TOPOLOGY',detail:topology.reason};
+ // Exact test on the coordinates that will be written (float32 values are exact doubles).
+ const crossing=findSelfIntersections(Float64Array.from(points.flat()),mesh.triangles);
+ if(crossing.intersectingPairs>0){
+  const [first]=crossing.examples;
+  return {ok:false,reason:'FLOAT32_SELF_INTERSECTION',detail:`${crossing.intersectingPairs} triangle pairs intersect in exported coordinates`,...(first?{triangle:first[0]}:{})};
+ }
  try{return {ok:true,gate:'PASS_FLOAT32_PREFLIGHT_ONLY',glb:generator===undefined?encodeGlb(mesh):encodeGlb(mesh,generator)};}
  catch(error){return {ok:false,reason:'INVALID_MESH',detail:String(error)};}
 }

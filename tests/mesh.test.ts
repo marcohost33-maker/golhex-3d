@@ -161,6 +161,20 @@ test('committed evidence reproduces (R2 tolerance for float metrics, exact other
   const fresh = JSON.parse(JSON.stringify(evidence())) as { schema: string; results: unknown };
   assert.equal(committed.schema, fresh.schema);
   assert.deepEqual(evidenceDrift(committed.results, fresh.results), []);
+  // Gated, not only recorded: no geometric self-contact and no zero-area triangle
+  // anywhere in the evidence (both were non-zero before CROSSING_INSET).
+  const results = fresh.results as unknown as {
+    fuzz: { selfIntersectingMeshes: number; zeroAreaTriangles: number; perComponentDefects: number };
+    sphereRefinement: { levels: { selfIntersectingPairs: number; coincidentVertices: number }[] };
+    topology: { selfIntersectingPairs: number; coincidentVertices: number }[];
+  };
+  assert.equal(results.fuzz.selfIntersectingMeshes, 0);
+  assert.equal(results.fuzz.zeroAreaTriangles, 0);
+  assert.equal(results.fuzz.perComponentDefects, 0);
+  for (const entry of [...results.sphereRefinement.levels, ...results.topology]) {
+    assert.equal(entry.selfIntersectingPairs, 0);
+    assert.equal(entry.coincidentVertices, 0);
+  }
   // The drift check itself must bite on a tampered value.
   const tampered = JSON.parse(JSON.stringify(committed.results)) as { fuzz: { perCellDefects: number } };
   tampered.fuzz.perCellDefects += 1;
