@@ -20,3 +20,5 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run ci
+      # Committed exact-oracle fixture == fresh run of its generator (ENG06 R11).
+      - run: python3 -I evidence/fvm-exact/exact_oracle.py --check evidence/fvm-exact/exact-oracle-vectors.json

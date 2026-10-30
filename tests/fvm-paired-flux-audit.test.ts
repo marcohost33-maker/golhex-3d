@@ -135,3 +135,23 @@ test('auditDiffusionTrajectory: invalid options and inputs fail closed', () => {
     { steps: 2, massTolerance: 0 });
   assert.equal(report.passed, true);
 });
+
+test('auditDiffusionTrajectory: baseline and last accepted field are private copies', () => {
+  // A stepper that closes over the caller's array must not shift the baseline:
+  // without the copy, mass would be judged against [99, 2] and fail.
+  const initial = Float64Array.from([1, 2]);
+  const aliasing = auditDiffusionTrajectory(initial, () => {
+    initial[0] = 99;
+    return Float64Array.from([1, 2]);
+  }, { steps: 2, massTolerance: 0 });
+  assert.equal(aliasing.passed, true, JSON.stringify(aliasing.failure));
+  assert.equal(aliasing.mass.beforeUnits, aliasing.mass.afterUnits);
+  // A stepper that scribbles on its argument and then fails must not corrupt the
+  // reported last accepted state.
+  const scribble = auditDiffusionTrajectory(Float64Array.from([1, 2]), (f) => {
+    f[0] = 99;
+    return new Float64Array(1);
+  }, { steps: 1, massTolerance: 0 });
+  assert.deepEqual(scribble.failure, { step: 1, reason: 'shape' });
+  assert.equal(scribble.mass.exactlyConserved, true);
+});

@@ -22,6 +22,11 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   in Einheiten von 2^-1074, korrekt gerundeter Drift-Quotient mit explizitem Status
   (overflow/underflow/zero baseline), exaktes Toleranz-Gate, Langzeit-Trajektorien-Audit.
   Orakel: `evidence/fvm-exact/exact_oracle.py` (Python `Fraction`). Nur Test-/Evidenzpfad.
+- Orakel-Fixture an ihren Generator gebunden (Cross-Family R11): `generatorSha256` im JSON,
+  der Node-Test lehnt eine Fixture eines anderen Generators ab; CI regeneriert sie mit
+  `exact_oracle.py --check` byte-genau (faengt auch einen Vorzeichenwechsel von `-0.0`).
+- Trajektorien-Audit: Tests fuer die privaten Kopien von Baseline und letztem akzeptierten
+  Feld (zwei vorher ueberlebende Mutanten der eigenen Probe zu #28).
 
 ### Changed
 
