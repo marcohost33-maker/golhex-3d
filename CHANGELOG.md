@@ -22,9 +22,26 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   in Einheiten von 2^-1074, korrekt gerundeter Drift-Quotient mit explizitem Status
   (overflow/underflow/zero baseline), exaktes Toleranz-Gate, Langzeit-Trajektorien-Audit.
   Orakel: `evidence/fvm-exact/exact_oracle.py` (Python `Fraction`). Nur Test-/Evidenzpfad.
+- Orakel-Fixture an ihren Generator gebunden (Cross-Family R11): `generatorSha256` im JSON,
+  der Node-Test lehnt eine Fixture eines anderen Generators ab; CI regeneriert sie mit
+  `exact_oracle.py --check` byte-genau (faengt auch einen Vorzeichenwechsel von `-0.0`).
+- Trajektorien-Audit: Tests fuer die privaten Kopien von Baseline und letztem akzeptierten
+  Feld (zwei vorher ueberlebende Mutanten der eigenen Probe zu #28).
+- `src/engines/hexgol-planar.ts` (ROADMAP-#5 Phase 1/2, PR #21): HexGol-Golden-Vector-v1-Paritaet
+  (H:B2/S34, odd-r Edge, Single-Color), Producer-Pins gegen HexGol verifiziert.
+- `tests/fvm-isotropy.test.ts` (PR #20): Fourier-Isotropie-Gate des Bulk-Stencils ueber
+  `applyLaplacian()` auf ebenen Wellen (512 Richtungen, zwei Aspektverhaeltnisse, D6-Rotation).
 
 ### Changed
 
+- **Verhaltensbruch (Fail-closed, ADR-004):** `src/validation/rules.ts` prueft alle geschlossenen
+  Mengen zur Laufzeit als Allowlist: unbekannter Verdict, Claim-Kind oder Evidenz-Status
+  (vorher: `status:'proven'` passierte still), ein String statt einer Liste, ein Praedikat ohne
+  Boolean-Rueckgabe und undeklarierte Terminal-Semantik an jeder Trace-Position (vorher nur am Ende).
+  Uebernimmt den Branch `agent/rule-validation-hardening` (PROVEN-Allowlist, MODEL|PROXY, ROADMAP-#5-Zitat).
+- **Verhaltensbruch (Fail-closed):** `stepHexGolPlanarV1()` lehnt Regel-Records mit gesetzten
+  HexGol-Modifiern oder unbekannten Feldern ab (vorher still als B2/S34 gerechnet), ebenso
+  Age/Colour-Widerspruch und Ueberlebende bei Age `0xffff` (vorher auf `0xffff` gekappt).
 - **Verhaltensbruch:** `applyLaplacian()` und `fvmCoefficients()` werfen bei nicht darstellbaren
   Zwischenwerten (NaN/Infinity, Ueberlauf der Koeffizientensumme) einen Fehler, statt NaN/Infinity
   still zurueckzugeben. Aufrufer, die NaN-Ergebnisse selbst gefiltert haben, muessen den Fehler fangen.

@@ -8,8 +8,15 @@ exactCenteredEnergyNumerator. Deterministic: fixed seed, no clock, no I/O
 besides stdout.
 
 Regenerate the committed fixture (small, read by tests/fvm-exact-audit.test.ts):
-  py -3.12 evidence/fvm-exact/exact_oracle.py > evidence/fvm-exact/exact-oracle-vectors.json
+  python3 -I evidence/fvm-exact/exact_oracle.py > evidence/fvm-exact/exact-oracle-vectors.json
+Check that the committed fixture is exactly what this generator produces (CI):
+  python3 -I evidence/fvm-exact/exact_oracle.py --check evidence/fvm-exact/exact-oracle-vectors.json
 Larger differential corpus (not committed):  ... exact_oracle.py 1500 400
+
+The fixture records generatorSha256 (this file's bytes); the Node test refuses a
+fixture whose generator hash does not match, so an edited generator without a
+regenerated fixture fails even where Python is not run (ENG06 R11 follow-up).
+Measured reproducible under CPython 3.12.10 and 3.13.17 (only "python" differs).
 """
 from __future__ import annotations
 
@@ -19,6 +26,7 @@ import math
 import random
 import sys
 from fractions import Fraction
+from pathlib import Path
 
 SEED = 20261028
 MASS_CASES = 160
@@ -116,18 +124,62 @@ def energy_case(rng: random.Random) -> dict:
             "afterNumeratorSha256": digest(na), "nonincreasing": na <= nb}
 
 
-def main() -> None:
+def generator_sha256() -> str:
+    """SHA-256 of this file's bytes: binds the fixture to the code that made it (R11)."""
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+def build(mass_cases: int, energy_cases: int, python: str) -> dict:
     rng = random.Random(SEED)
-    mass_cases = int(sys.argv[1]) if len(sys.argv) > 1 else MASS_CASES
-    energy_cases = int(sys.argv[2]) if len(sys.argv) > 2 else ENERGY_CASES
     mass = [mass_case(rng) for _ in range(mass_cases)]
     energy = [energy_case(rng) for _ in range(energy_cases)]
-    json.dump({"schema": "golhex-3d/eng06-exact-oracle/v1", "seed": SEED,
-               "generator": "evidence/fvm-exact/exact_oracle.py",
-               "python": sys.version.split()[0], "mass": mass, "energy": energy},
-              sys.stdout, indent=None, separators=(",", ":"))
-    sys.stdout.write("\n")
+    return {"schema": "golhex-3d/eng06-exact-oracle/v1", "seed": SEED,
+            "generator": "evidence/fvm-exact/exact_oracle.py",
+            "generatorSha256": generator_sha256(),
+            "python": python, "mass": mass, "energy": energy}
+
+
+def render(doc: dict) -> str:
+    return json.dumps(doc, indent=None, separators=(",", ":")) + "\n"
+
+
+def check(path: Path) -> int:
+    """Regenerate the default fixture and compare it byte for byte.
+
+    Only the recorded interpreter version is taken over from the committed file
+    (provenance, not content). Bytes rather than parsed values, so that a sign
+    flip of a zero (-0.0 == 0.0 in Python) or a reformatting is also caught.
+    """
+    committed = path.read_text(encoding="utf-8")
+    try:
+        python = json.loads(committed)["python"]
+    except (ValueError, KeyError, TypeError) as exc:
+        print(f"FAIL {path}: unreadable fixture ({exc})", file=sys.stderr)
+        return 1
+    expected = render(build(MASS_CASES, ENERGY_CASES, str(python)))
+    if committed == expected:
+        print(f"OK {path} reproduces from generator {generator_sha256()[:12]}")
+        return 0
+    prefix = 0
+    while prefix < min(len(committed), len(expected)) and committed[prefix] == expected[prefix]:
+        prefix += 1
+    print(f"FAIL {path} differs from a fresh run at byte {prefix}: "
+          f"committed {committed[prefix:prefix + 60]!r} vs regenerated {expected[prefix:prefix + 60]!r}",
+          file=sys.stderr)
+    return 1
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["--check"]:
+        if len(argv) != 2:
+            print("usage: exact_oracle.py --check <fixture.json>", file=sys.stderr)
+            return 2
+        return check(Path(argv[1]))
+    mass_cases = int(argv[0]) if len(argv) > 0 else MASS_CASES
+    energy_cases = int(argv[1]) if len(argv) > 1 else ENERGY_CASES
+    sys.stdout.write(render(build(mass_cases, energy_cases, sys.version.split()[0])))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))

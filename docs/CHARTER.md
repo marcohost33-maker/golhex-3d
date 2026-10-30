@@ -32,7 +32,7 @@ statt Physik neu zu erfinden:
 
 Der Zugriff erfolgt ueber **Engine-Adapter** (`src/engines/`), die die golhex-v29-Logik
 adaptieren — nicht kopieren-und-abaendern. Bevor 3D obendrauf kommt, muss der Adapter die
-2D-Engine-Ergebnisse **bitgleich reproduzieren** (Golden-Vector-Paritaet, siehe ROADMAP #5).
+2D-Engine-Ergebnisse **bitgleich reproduzieren** (Golden-Vector-Paritaet, siehe ROADMAP-#5).
 
 ## 3. Architektur-Grundgesetz: Renderer strikt getrennt vom Zustands-Kern
 

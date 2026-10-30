@@ -72,8 +72,8 @@ explizit getesteten Prismen `a=h=1` und `a=0.7, h=1.3` sowie das Fehlen eines
 detektierbaren ungeraden Stencil-Anteils in diesen Sweeps. Die no-flux-Randzellen
 verwenden absichtlich einen anderen, fehlende-Nachbarn-behandelnden Operator und
 sind durch Nullmodus/Massenerhaltung sowie boundary-inklusive Tests auf
-Selbstadjungiertheit und negative Semidefinitheit, **nicht** durch dieses
-Plane-Wave-Isotropie-Gate validiert. Das Gate belegt weder exakte Rotationsinvarianz bei endlicher
+Selbstadjungiertheit und negative Semidefinitheit (stichprobenartig), **nicht** durch dieses
+Plane-Wave-Isotropie-Gate geprueft. Das Gate belegt weder exakte Rotationsinvarianz bei endlicher
 Aufloesung noch die physikalische Gueltigkeit eines Materialmodells oder beliebige
 ungepruefte Aspektverhaeltnisse.
 

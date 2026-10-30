@@ -55,7 +55,8 @@ interface Contract {
 }
 
 const fixturePath = resolve(process.cwd(), 'contracts/golhex-planar-golden-v1.json');
-const raw = readFileSync(fixturePath, 'utf8');
+const rawBytes = readFileSync(fixturePath);
+const raw = rawBytes.toString('utf8');
 const contract = JSON.parse(raw) as Contract;
 
 test('vendored HexGol Golden Vector has the reviewed producer identity', () => {
@@ -68,7 +69,9 @@ test('vendored HexGol Golden Vector has the reviewed producer identity', () => {
   assert.deepEqual(contract.rule.survival, [3, 4]);
   assert.equal(HEXGOL_PLANAR_PROFILE_V1, 'H:B2/S34|odd-r|edge|single-color|no-modifiers');
   assert.equal(
-    createHash('sha256').update(raw).digest('hex'),
+    // Hash the file bytes, not the decoded string: a BOM or invalid UTF-8 would
+    // otherwise be normalised away before the pin is checked.
+    createHash('sha256').update(rawBytes).digest('hex'),
     'c4c3b1d9ae0d25bddcbce8e41f666e1f4814a9be33fea0bee96f3a2954a7b5b1',
   );
 });
@@ -203,4 +206,56 @@ test('v1 fails closed outside its declared colour/ghost profile', () => {
     () => stepHexGolPlanarV1(ghosted, contract.topology.neighborTable, contract.rule),
     /ghost semantics off/,
   );
+});
+
+test('v1 fails closed on producer modifiers and states it has no evidence for', () => {
+  const cp = contract.checkpoints[0]!;
+  const base: HexGolPlanarStateV1 = {
+    rows: contract.topology.rows,
+    cols: contract.topology.cols,
+    tick: cp.tick,
+    col: Uint8Array.from(cp.col),
+    age: Uint16Array.from(cp.age),
+    ghost: Uint8Array.from(cp.ghost),
+  };
+  const table = contract.topology.neighborTable;
+  // Positive control: the producer's own full rule record is accepted.
+  assert.doesNotThrow(() => stepHexGolPlanarV1(base, table, contract.rule));
+
+  // Each modifier used to be ignored silently (plain B2/S34 output); now refused.
+  const modifiers: readonly [string, unknown][] = [
+    ['a1', true], ['a2', true], ['a3', true], ['a4', true], ['a5', 'on'],
+    ['sysT', true], ['spN', 1], ['adia', true], ['colorMode', 'pure'],
+    ['family', 'int-hex'], ['label', 'H:B2/S35'],
+  ];
+  for (const [key, value] of modifiers) {
+    assert.throws(
+      () => stepHexGolPlanarV1(base, table, { ...contract.rule, [key]: value }),
+      new RegExp(`requires ${key}=`),
+      key,
+    );
+  }
+  assert.throws(
+    () => stepHexGolPlanarV1(base, table, { ...contract.rule, a6: true } as never),
+    /does not know rule field 'a6'/,
+  );
+
+  const liveIndex = base.col.findIndex((value) => value !== 0);
+  const deadIndex = base.col.findIndex((value) => value === 0);
+  const deadWithAge = { ...base, age: base.age.slice() };
+  deadWithAge.age[deadIndex] = 7;
+  assert.throws(() => stepHexGolPlanarV1(deadWithAge, table, contract.rule), /age 0 exactly for empty/);
+  const liveWithoutAge = { ...base, age: base.age.slice() };
+  liveWithoutAge.age[liveIndex] = 0;
+  assert.throws(() => stepHexGolPlanarV1(liveWithoutAge, table, contract.rule), /age 0 exactly for empty/);
+
+  // A surviving cell at the Uint16 ceiling: no vector says what HexGol does next.
+  const first = stepHexGolPlanarV1(base, table, contract.rule).state;
+  const survivor = first.col.findIndex((value, i) => value !== 0 && (base.col[i] ?? 0) !== 0);
+  assert.ok(survivor >= 0, 'vector must contain a surviving cell for this control');
+  const saturated = { ...base, age: base.age.slice() };
+  saturated.age[survivor] = 0xffff;
+  assert.throws(() => stepHexGolPlanarV1(saturated, table, contract.rule), /no evidence for age beyond 65535/);
+  saturated.age[survivor] = 0xfffe;
+  assert.equal(stepHexGolPlanarV1(saturated, table, contract.rule).state.age[survivor], 0xffff);
 });

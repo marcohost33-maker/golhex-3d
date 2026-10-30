@@ -32,7 +32,7 @@ Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
 
 - **Repo-Code-Gegenpruefung:** die cwzl-Analyse hatte keinen Repo-Zugriff (privat) — Aussagen zum
   Ist-Stand stuetzen sich auf den Session-Bericht. golhex v29.tsx selbst wurde dort nicht gelesen;
-  die Paritaets-Golden-Vectors (#5) machen die Engine-Annahmen unabhaengig belastbar.
+  die Paritaets-Golden-Vectors (ROADMAP-#5) machen die Engine-Annahmen unabhaengig belastbar.
 - **Isotropie-Check (Stand 2026-09-18):** ausfuehrbares Production-Operator-Gate fuer den
   Interior-/Bulk-Stencil: 512 quasi-uniforme 3D-Richtungen, `kappa=0.1/0.2`,
   komplexe Cos/Sin-Antwort (gerader + ungerader Symbolanteil), zwei
@@ -40,5 +40,6 @@ Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
   Vektors. Offen im #8-DoD bleiben breite Dispersionskurven ueber groessere
   `kappa`-Bereiche sowie eine staerkere spektrale/Refinement-Analyse der
   Neumann-Raender (Issue #23). Grundinvarianten des no-flux-Operators (Nullmodus, Massenerhaltung,
-  Selbstadjungiertheit, negative Semidefinitheit) sind inzwischen executable Gates;
+  Selbstadjungiertheit, negative Semidefinitheit) sind inzwischen executable Gates (die
+  letzten beiden stichprobenartig an einem Vektorpaar);
   aus dem Bulk-Plane-Wave-Test wird weiterhin kein Rand-Isotropie-Claim abgeleitet.

@@ -126,9 +126,15 @@ interface EnergyVector {
 test('differential: every committed Python-Fraction oracle vector agrees exactly', () => {
   const path = new URL('../../evidence/fvm-exact/exact-oracle-vectors.json', import.meta.url);
   const oracle = JSON.parse(readFileSync(path, 'utf8')) as {
-    schema: string; mass: MassVector[]; energy: EnergyVector[];
+    schema: string; generatorSha256: string; mass: MassVector[]; energy: EnergyVector[];
   };
   assert.equal(oracle.schema, 'golhex-3d/eng06-exact-oracle/v1');
+  // R11: the fixture must come from the committed generator. A fresh byte-for-byte
+  // regeneration is CI's job (exact_oracle.py --check); this catches an edited
+  // generator whose fixture was not regenerated, also where Python is not run.
+  const generator = readFileSync(new URL('../../evidence/fvm-exact/exact_oracle.py', import.meta.url));
+  assert.equal(createHash('sha256').update(generator).digest('hex'), oracle.generatorSha256,
+    'fixture was not produced by the committed exact_oracle.py; regenerate it');
   assert.ok(oracle.mass.length >= 100 && oracle.energy.length >= 20);
   for (const [i, c] of oracle.mass.entries()) {
     const got = compareExactMass(c.before, c.after);

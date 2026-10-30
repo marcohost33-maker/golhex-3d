@@ -10,9 +10,13 @@ import {
   notApplicable,
   validateClaimAssessment,
   validateLifeModel,
+  type EvidenceClaimKind,
+  type EvidenceStatus,
+  type LifeClaimType,
   type LifeModelDefinition,
   type NextSemantics,
   type RuleResult,
+  type Verdict,
   type VersionedLifeModel,
 } from '../src/validation/rules.js';
 
@@ -39,6 +43,21 @@ test('terminal next semantics are explicit and non-interchangeable', () => {
     verdict: null,
     reason: 'transition claim has no observed successor',
   });
+});
+
+test('unknown terminal semantics fail closed instead of returning undefined', () => {
+  const trace = [false] as const;
+  const invented = 'EVENTUALLY' as NextSemantics;
+
+  assert.throws(
+    () => evaluateNext(trace, 0, Boolean, invented),
+    (error: unknown) => error instanceof RangeError
+      && /unknown terminal semantics: EVENTUALLY/.test((error as RangeError).message),
+  );
+
+  // The declaration is invalid at every position, not only at the end of the
+  // trace: with a successor present it used to yield TRUE and hide the defect.
+  assert.throws(() => evaluateNext([false, true], 0, Boolean, invented), /unknown terminal semantics: EVENTUALLY/);
 });
 
 interface NextCase {
@@ -125,6 +144,22 @@ test('life-model digest binds operationalization and falsification metadata', ()
   assert.throws(() => validateLifeModel(mutated), /digest mismatch/);
 });
 
+test('life-model claim type is restricted to MODEL|PROXY (ontology claims fail closed)', () => {
+  // The digest is computed OVER claimType, so a forged claim type with a
+  // recomputed digest is internally consistent: only an explicit check catches it.
+  const forged = { ...LIFE_MODEL, claimType: 'ONTOLOGICAL' as LifeClaimType };
+  const model: VersionedLifeModel = { ...forged, digest: computeLifeModelDigest(forged) };
+  assert.equal(model.digest, computeLifeModelDigest(model), 'precondition: digest is self-consistent');
+
+  assert.throws(() => validateLifeModel(model), /claimType must be MODEL or PROXY, got ONTOLOGICAL/);
+
+  // Control: both sanctioned claim types still validate.
+  for (const claimType of ['MODEL', 'PROXY'] as const) {
+    const ok = { ...LIFE_MODEL, claimType };
+    assert.doesNotThrow(() => validateLifeModel({ ...ok, digest: computeLifeModelDigest(ok) }));
+  }
+});
+
 test('PROVEN is claim-typed and requires proof scope', () => {
   assert.doesNotThrow(() => validateClaimAssessment({
     kind: 'FORMAL_MODEL_THEOREM',
@@ -153,6 +188,32 @@ test('PROVEN is claim-typed and requires proof scope', () => {
   }));
 });
 
+test('PROVEN uses an allowlist: an unknown claim kind is rejected, not admitted', () => {
+  // A kind that ADR-004 never sanctioned. A denylist implementation admits it;
+  // the allowlist required by ADR-004 section 6 must reject it even though every
+  // proof-metadata field is present and non-empty.
+  const invented = 'ONTOLOGICAL_LIFE_CLAIM' as EvidenceClaimKind;
+  assert.throws(() => validateClaimAssessment({
+    kind: invented,
+    status: 'PROVEN',
+    proofScope: 'finite model M under assumptions A',
+    proofReference: 'proof://artifact/sha256/example',
+    assumptionsDigest: 'sha256:example',
+  }), /unknown claim kind: ONTOLOGICAL_LIFE_CLAIM/); // now refused before the PROVEN check
+
+  // Control: the two sanctioned kinds still pass with the same metadata, so the
+  // rejection above is about the kind and not about the payload.
+  for (const kind of ['FORMAL_MODEL_THEOREM', 'ALGORITHMIC_PROPERTY'] as const) {
+    assert.doesNotThrow(() => validateClaimAssessment({
+      kind,
+      status: 'PROVEN',
+      proofScope: 'finite model M under assumptions A',
+      proofReference: 'proof://artifact/sha256/example',
+      assumptionsDigest: 'sha256:example',
+    }));
+  }
+});
+
 function stateWithActive(shape: GridShape, active: readonly HexCoord3[], tick = 0): SimulationState {
   const cells = new Uint8Array(shape.width * shape.height * shape.depth);
   for (const coord of active) cells[indexOf(coord, shape)] = 1;
@@ -168,30 +229,63 @@ function rotate60(offset: readonly [number, number, number]): readonly [number, 
   return [-r, q + r, z];
 }
 
+function liveCount(state: SimulationState): number {
+  let total = 0;
+  for (const cell of state.cells) total += cell;
+  return total;
+}
+
+function canonicalPattern(pattern: readonly (readonly [number, number, number])[]): string {
+  return JSON.stringify([...pattern].map((offset) => [...offset]).sort());
+}
+
 test('metamorphic: placeholder rule is locally translation-equivariant away from boundaries', () => {
   const shape = { width: 9, height: 9, depth: 3 } as const;
   const pattern = [[1, 0, 0], [0, 1, 0], [-1, 1, 0]] as const;
   const a = { q: 3, r: 3, z: 1 } as const;
   const b = { q: 5, r: 4, z: 1 } as const;
 
-  const nextA = step(stateWithActive(shape, pattern.map((offset) => add(a, offset))));
-  const nextB = step(stateWithActive(shape, pattern.map((offset) => add(b, offset))));
+  const inputA = stateWithActive(shape, pattern.map((offset) => add(a, offset)));
+  const inputB = stateWithActive(shape, pattern.map((offset) => add(b, offset)));
+  const nextA = step(inputA);
+  const nextB = step(inputB);
+
   assert.equal(nextA.cells[indexOf(a, shape)], nextB.cells[indexOf(b, shape)]);
+
+  // Anti-degeneration: the equality above is also satisfied by an empty field
+  // (0 === 0) or by reading the same cell twice. Pin down that two DIFFERENT
+  // cells of two non-empty configurations were compared, and that the compared
+  // value is the non-default one.
+  assert.equal(liveCount(inputA), pattern.length, 'input A must carry the full pattern');
+  assert.equal(liveCount(inputB), pattern.length, 'input B must carry the full pattern');
+  assert.notEqual(indexOf(a, shape), indexOf(b, shape), 'the two centers must be distinct cells');
+  assert.equal(nextA.cells[indexOf(a, shape)], 1, 'compared center must be alive: 0 === 0 proves nothing');
 });
 
 test('metamorphic: planar D6 rotations preserve the center update for the isotropic placeholder rule', () => {
   const shape = { width: 11, height: 11, depth: 3 } as const;
   const center = { q: 5, r: 5, z: 1 } as const;
   let pattern: readonly (readonly [number, number, number])[] = [[1, 0, 0], [0, 1, 0], [-1, 1, 0]];
+  const start = canonicalPattern(pattern);
   const outputs: number[] = [];
+  const orbit: string[] = [];
 
   for (let rotation = 0; rotation < 6; rotation += 1) {
     const state = stateWithActive(shape, pattern.map((offset) => add(center, offset)));
+    assert.equal(liveCount(state), pattern.length, 'each rotated input must carry the full pattern');
+    orbit.push(canonicalPattern(pattern));
     outputs.push(step(state).cells[indexOf(center, shape)] ?? -1);
     pattern = pattern.map(rotate60);
   }
 
   assert.deepEqual(outputs, [1, 1, 1, 1, 1, 1]);
+
+  // Anti-degeneration: the six results above are only evidence for D6 invariance
+  // if six DIFFERENT configurations were actually evaluated. A rotation that
+  // silently degenerated to the identity would produce the same green line.
+  assert.equal(orbit.length, 6, 'six rotations must have been evaluated');
+  assert.equal(new Set(orbit).size, 6, 'the six rotated patterns must be pairwise distinct');
+  assert.equal(canonicalPattern(pattern), start, 'six 60-degree rotations must close the orbit');
 });
 
 test('metamorphic: a change outside the radius-1 causal neighborhood cannot affect the next center state', () => {
@@ -211,4 +305,37 @@ test('metamorphic precondition guard: boundary topology is not treated as transl
   const shape = { width: 7, height: 7, depth: 3 } as const;
   assert.equal(neighbors({ q: 3, r: 3, z: 1 }, shape).length, 8);
   assert.equal(neighbors({ q: 0, r: 0, z: 0 }, shape).length, 3);
+});
+
+test('unchecked inputs fail closed: verdicts, predicates, lists, claim kinds and statuses', () => {
+  assert.throws(() => applicable('MAYBE' as Verdict), /unknown verdict: MAYBE/);
+  assert.throws(() => applicable('TRUE', '   '), /reason must be non-empty/);
+  const silent = (() => undefined) as unknown as (next: boolean) => boolean;
+  assert.throws(() => evaluateNext([false, true], 0, silent, 'STRONG'), /predicate must return a boolean/);
+
+  const asString = { ...LIFE_MODEL, observables: 'abc' as unknown as readonly string[] };
+  assert.throws(
+    () => validateLifeModel({ ...asString, digest: computeLifeModelDigest(asString) }),
+    /observables must be an array of strings/,
+  );
+  const confounderString = { ...LIFE_MODEL, confounders: 'abc' as unknown as readonly string[] };
+  assert.throws(
+    () => validateLifeModel({ ...confounderString, digest: computeLifeModelDigest(confounderString) }),
+    /confounders must be an array of strings/,
+  );
+  const noConfounders = { ...LIFE_MODEL, confounders: [] };
+  assert.doesNotThrow(() => validateLifeModel({ ...noConfounders, digest: computeLifeModelDigest(noConfounders) }));
+
+  for (const status of ['proven', 'VERIFIED!', ''] as const) {
+    assert.throws(
+      () => validateClaimAssessment({ kind: 'EMPIRICAL_WORLD_CLAIM', status: status as EvidenceStatus }),
+      /unknown evidence status/,
+    );
+  }
+  assert.throws(
+    () => validateClaimAssessment({ kind: 'OBSERVATION' as EvidenceClaimKind, status: 'VERIFIED' }),
+    /unknown claim kind: OBSERVATION/,
+  );
+  // Positive control: a known non-PROVEN status for an empirical claim is fine.
+  assert.doesNotThrow(() => validateClaimAssessment({ kind: 'EMPIRICAL_WORLD_CLAIM', status: 'CORROBORATED' }));
 });

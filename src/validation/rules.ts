@@ -49,16 +49,34 @@ export interface ClaimAssessment {
   readonly assumptionsDigest?: string;
 }
 
+// The unions below are exhaustive at compile time, but these validators also
+// receive values from unchecked JSON; every closed set is therefore re-checked
+// at run time as an allowlist (fail closed).
+const VERDICTS: ReadonlySet<string> = new Set<Verdict>([
+  'TRUE', 'FALSE', 'INCONCLUSIVE', 'PRESUMABLY_TRUE', 'PRESUMABLY_FALSE',
+]);
+const NEXT_SEMANTICS: ReadonlySet<string> = new Set<NextSemantics>(['STRONG', 'WEAK', 'NOT_APPLICABLE_AT_END']);
+const CLAIM_KINDS: ReadonlySet<string> = new Set<EvidenceClaimKind>([
+  'FORMAL_MODEL_THEOREM', 'ALGORITHMIC_PROPERTY', 'EMPIRICAL_WORLD_CLAIM', 'INTERPRETATION',
+]);
+const EVIDENCE_STATUSES: ReadonlySet<string> = new Set<EvidenceStatus>(['PROVEN', 'VERIFIED', 'VALIDATED', 'CORROBORATED']);
+
 function requireNonEmpty(name: string, value: string): void {
+  if (typeof value !== 'string') throw new TypeError(`${name} must be a string`);
   if (value.trim().length === 0) throw new RangeError(`${name} must be non-empty`);
 }
 
 function requireNonEmptyList(name: string, values: readonly string[]): void {
+  // A string is iterable and has a length: 'abc' would pass as ['a','b','c'] and
+  // even produce the same digest.
+  if (!Array.isArray(values)) throw new TypeError(`${name} must be an array of strings`);
   if (values.length === 0) throw new RangeError(`${name} must contain at least one item`);
   for (const value of values) requireNonEmpty(`${name} item`, value);
 }
 
 export function applicable(verdict: Verdict, reason?: string): RuleResult {
+  if (!VERDICTS.has(verdict)) throw new RangeError(`unknown verdict: ${String(verdict)}`);
+  if (reason !== undefined) requireNonEmpty('reason', reason);
   return reason === undefined
     ? Object.freeze({ applicability: 'APPLICABLE', verdict })
     : Object.freeze({ applicability: 'APPLICABLE', verdict, reason });
@@ -78,10 +96,19 @@ export function evaluateNext<T>(
   if (!Number.isSafeInteger(index) || index < 0 || index >= trace.length) {
     throw new RangeError('index must address an existing trace element');
   }
+  // ADR-004 section 2: every transition rule declares its terminal semantics. An
+  // undeclared value is an invalid rule wherever it is evaluated; checking it only
+  // at the end of a trace let the defect surface late, on longer traces never.
+  if (!NEXT_SEMANTICS.has(semantics)) {
+    throw new RangeError('unknown terminal semantics: ' + String(semantics));
+  }
 
   if (index + 1 < trace.length) {
     const next = trace[index + 1] as T;
-    return applicable(predicate(next) ? 'TRUE' : 'FALSE');
+    const holds: unknown = predicate(next);
+    // A predicate returning undefined (a forgotten return) must not read as FALSE.
+    if (typeof holds !== 'boolean') throw new TypeError('predicate must return a boolean');
+    return applicable(holds ? 'TRUE' : 'FALSE');
   }
 
   switch (semantics) {
@@ -91,6 +118,11 @@ export function evaluateNext<T>(
       return applicable('TRUE', 'weak next is satisfied at end of finite trace');
     case 'NOT_APPLICABLE_AT_END':
       return notApplicable('transition claim has no observed successor');
+    // The union is exhaustive at compile time, but this validator also receives
+    // values from unchecked sources. Falling through would return undefined and
+    // read as "no verdict" instead of "the semantics were never decided".
+    default:
+      throw new RangeError('unknown terminal semantics: ' + String(semantics));
   }
 }
 
@@ -120,17 +152,44 @@ export function validateLifeModel(model: VersionedLifeModel): void {
   requireNonEmptyList('falsificationCriteria', model.falsificationCriteria);
   requireNonEmpty('scope', model.scope);
   requireNonEmpty('population', model.population);
+  // May be empty, but must be a list (a string would iterate as characters).
+  if (!Array.isArray(model.confounders)) throw new TypeError('confounders must be an array of strings');
   for (const confounder of model.confounders) requireNonEmpty('confounder', confounder);
+
+  // ADR-004 section 5: a life claim is a MODEL or PROXY claim, never an ontological
+  // one. The digest cannot carry this check: it is computed over claimType, so a
+  // forged claimType with a recomputed digest is self-consistent and would pass.
+  if (model.claimType !== 'MODEL' && model.claimType !== 'PROXY') {
+    throw new RangeError(`claimType must be MODEL or PROXY, got ${String(model.claimType)}`);
+  }
 
   const expected = computeLifeModelDigest(model);
   if (model.digest !== expected) throw new Error('life model digest mismatch');
 }
 
+/**
+ * ADR-004 §6 is an ALLOWLIST, not a denylist: `PROVEN` is permitted only for
+ * `FORMAL_MODEL_THEOREM` and `ALGORITHMIC_PROPERTY`. Enumerating the forbidden
+ * kinds instead would silently admit every kind added later (or any value that
+ * reaches the validator from unchecked JSON), which is exactly the failure mode
+ * this validator exists to prevent.
+ */
+const PROVABLE_CLAIM_KINDS: ReadonlySet<string> = new Set<EvidenceClaimKind>([
+  'FORMAL_MODEL_THEOREM',
+  'ALGORITHMIC_PROPERTY',
+]);
+
 export function validateClaimAssessment(assessment: ClaimAssessment): void {
+  // Before the early return: an unknown status ('proven', 'VERIFIED!') or kind
+  // used to pass silently because only the exact string 'PROVEN' was examined.
+  if (!CLAIM_KINDS.has(assessment.kind)) throw new RangeError(`unknown claim kind: ${String(assessment.kind)}`);
+  if (!EVIDENCE_STATUSES.has(assessment.status)) {
+    throw new RangeError(`unknown evidence status: ${String(assessment.status)}`);
+  }
   if (assessment.status !== 'PROVEN') return;
 
-  if (assessment.kind === 'EMPIRICAL_WORLD_CLAIM' || assessment.kind === 'INTERPRETATION') {
-    throw new Error(`PROVEN is not valid for claim kind ${assessment.kind}`);
+  if (!PROVABLE_CLAIM_KINDS.has(assessment.kind)) {
+    throw new Error(`PROVEN is not valid for claim kind ${String(assessment.kind)}`);
   }
 
   if (assessment.proofScope === undefined || assessment.proofReference === undefined || assessment.assumptionsDigest === undefined) {
