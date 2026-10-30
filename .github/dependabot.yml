@@ -9,6 +9,12 @@ updates:
       development-toolchain:
         dependency-type: development
 
+  - package-ecosystem: pip
+    directory: /research
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -61,6 +61,10 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
 - **#8 3D-FVM-Diffusion.** `FVM_operator.md` implementieren (c_xy, c_z vorberechnet),
   **Stabilitaets-Assert** `dt <= V/sum_j(A_ij D_ij/d_ij)`. DoD: Erhaltungs-Test (Masse bis 1e-12),
   Konvergenz-Test (dt, dt/2, dt/4), Symmetrie-Test, Isotropie-Regression (Fourier-Symbol-Check).
+  **Rand-V&V (Issue #23, 2026-10-07):** Spektrum + Refinement gegen numpy-Orakel als CI-Gate
+  (`docs/FVM_neumann_VV.md`, CI-Job `oracle` rechnet die Evidenz nach). Gemessen: z-Rand O(h^2),
+  lateraler Zickzack-Rand **O(h)** (modenabhaengig, kein Geometrie-Versatz), Kreis-Maskenrand
+  O(h) zum richtigen Grenzwert. Bewiesene Stabilitaet fuer jedes Teilgebiet.
 - **#9 rval-Wasser volumetrisch.** Masse-erhaltende Regel auf dem 3D-Gitter. DoD: 2D-Schnitt
   reproduziert die 2D-Engine (Paritaet), 3D-Masse erhalten.
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
