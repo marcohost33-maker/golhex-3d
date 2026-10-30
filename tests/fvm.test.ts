@@ -5,6 +5,15 @@ import { applyLaplacian, diffusionStep, fvmCoefficients, maxStableTimeStep } fro
 
 const geometry = { edgeLength: 1, height: 1 } as const;
 
+function dot(left: Float64Array, right: Float64Array): number {
+  assert.equal(left.length, right.length);
+  let sum = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    sum += (left[index] ?? 0) * (right[index] ?? 0);
+  }
+  return sum;
+}
+
 function l2Distance(left: Float64Array, right: Float64Array): number {
   let sum = 0;
   for (let index = 0; index < left.length; index += 1) {
@@ -47,6 +56,40 @@ test('one explicit step conserves total mass to floating-point tolerance', () =>
   const next = diffusionStep(field, shape, { ...geometry, diffusivity: 0.8, dt: 0.2 });
   const after = next.reduce((sum, value) => sum + value, 0);
   assert.ok(Math.abs(after - before) < 1e-12, `${after} != ${before}`);
+});
+
+test('no-flux boundary operator is conservative, self-adjoint and negative semidefinite', () => {
+  const shape: GridShape = { width: 5, height: 4, depth: 3 };
+  const prism = { edgeLength: 0.7, height: 1.3 } as const;
+  const length = shape.width * shape.height * shape.depth;
+  const u = Float64Array.from({ length }, (_, i) =>
+    Math.sin(i * 0.37) + 0.31 * Math.cos(i * 0.11),
+  );
+  const v = Float64Array.from({ length }, (_, i) =>
+    Math.cos(i * 0.23) - 0.17 * Math.sin(i * 0.41),
+  );
+
+  const lu = applyLaplacian(u, shape, prism);
+  const lv = applyLaplacian(v, shape, prism);
+
+  // Homogeneous no-flux boundaries must not create or destroy total mass.
+  const rowSumAction = lu.reduce((sum, value) => sum + value, 0);
+  assert.ok(Math.abs(rowSumAction) < 1e-12, `sum(Lu)=${rowSumAction}`);
+
+  // The finite-volume graph Laplacian with reciprocal face fluxes is symmetric:
+  // <u,Lv> == <Lu,v>. This is a boundary-inclusive property, unlike the bulk
+  // plane-wave isotropy test.
+  const left = dot(u, lv);
+  const right = dot(lu, v);
+  const symmetryScale = Math.max(1, Math.abs(left), Math.abs(right));
+  assert.ok(
+    Math.abs(left - right) <= 1e-12 * symmetryScale,
+    `self-adjointness mismatch: <u,Lv>=${left}, <Lu,v>=${right}`,
+  );
+
+  // Diffusion must dissipate the discrete L2 energy: <u,Lu> <= 0.
+  const energy = dot(u, lu);
+  assert.ok(energy <= 1e-12, `expected non-positive discrete energy, got ${energy}`);
 });
 
 test('impulse response respects lateral and vertical symmetry classes', () => {
