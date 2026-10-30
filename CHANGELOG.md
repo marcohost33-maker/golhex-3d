@@ -15,6 +15,13 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - `src/mesh/manifold.ts`: unabhaengiges Mesh-Gate (Rand/Non-Manifold/Orientierung/Vertex-Link/Euler).
 - `src/mesh/glb.ts`: glTF-2.0-GLB-Export (+Y-up, float32) (ROADMAP-#13).
 - `src/mesh/evidence.ts` + `evidence/mesh/surface-nets-v1.json`: reproduzierbare Evidenz mit Drift-Gate.
+- `diffusionStepPairedFluxWithDiagnostics()` (Cross-Family ENG06 R37): zaehlt Donor-Kappungen der
+  Paired-Face-Referenz (`cappedFaces`, `largestRelativeCap`); `rejectDonorCaps` lehnt statt zu kappen.
+  Die Kappung war der einzige stille nichtlineare Zweig (eigene Probe: 9/20'000 Faelle am CFL-Rand).
+- `src/audit/` (ENG06 R38-R42): exakte Masse und zentrierte Energie gespeicherter binary64-Felder
+  in Einheiten von 2^-1074, korrekt gerundeter Drift-Quotient mit explizitem Status
+  (overflow/underflow/zero baseline), exaktes Toleranz-Gate, Langzeit-Trajektorien-Audit.
+  Orakel: `evidence/fvm-exact/exact_oracle.py` (Python `Fraction`). Nur Test-/Evidenzpfad.
 
 ### Changed
 

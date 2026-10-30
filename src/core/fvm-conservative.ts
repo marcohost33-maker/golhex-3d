@@ -81,12 +81,54 @@ export function maxStableTimeStepPairedFlux(geometry: PrismGeometry, diffusivity
  * Floating-point caveat: pair transfers are shared, but updates of distinct
  * receiver accumulators still round; this is not exact binary mass accounting.
  * The donor budget cap prevents underflow below zero at the CFL boundary.
+ * When a cap fires the step is no longer the linear discrete operator and the
+ * result can depend on face order (ENG06 R37); that is observable through
+ * diffusionStepPairedFluxWithDiagnostics(), and refusable with rejectDonorCaps.
  */
 export function diffusionStepPairedFlux(
   field: Float64Array,
   shape: GridShape,
   parameters: DiffusionParameters,
 ): Float64Array {
+  return diffusionStepPairedFluxWithDiagnostics(field, shape, parameters).field;
+}
+
+/** Per-step evidence of the reference's only nonlinear branch (ENG06 R37). */
+export interface PairedFluxDiagnostics {
+  /** Undirected faces traversed (each internal face exactly once). */
+  readonly faces: number;
+  /** Faces whose requested transfer exceeded the donor's remaining budget. */
+  readonly cappedFaces: number;
+  /** max over capped faces of (requested - applied) / requested; 0 if none. */
+  readonly largestRelativeCap: number;
+}
+
+export interface PairedFluxStepResult {
+  readonly field: Float64Array;
+  readonly diagnostics: PairedFluxDiagnostics;
+}
+
+export interface PairedFluxOptions {
+  /**
+   * Fail closed instead of capping: throw a RangeError on the first face whose
+   * transfer would have been capped. For studies that assume a linear operator.
+   */
+  readonly rejectDonorCaps?: boolean;
+}
+
+/**
+ * Same arithmetic and face order as diffusionStepPairedFlux (byte-identical
+ * field), plus a count of donor-budget caps. The cap branch is the reference's
+ * one silent nonlinearity; R37 measured it firing at the admissible CFL edge.
+ */
+export function diffusionStepPairedFluxWithDiagnostics(
+  field: Float64Array,
+  shape: GridShape,
+  parameters: DiffusionParameters,
+  options: PairedFluxOptions = {},
+): PairedFluxStepResult {
+  const rejectDonorCaps = options.rejectDonorCaps ?? false;
+  if (typeof rejectDonorCaps !== 'boolean') throw new TypeError('rejectDonorCaps must be a boolean');
   validateShape(shape);
   if (!(field instanceof Float64Array)) throw new TypeError('field must be Float64Array');
   if (field.length !== shape.width * shape.height * shape.depth) throw new RangeError('field length mismatch');
@@ -101,7 +143,9 @@ export function diffusionStepPairedFlux(
   // Do not recompute the exact maximum when a smaller dt is supplied.
   const upper = maxStableTimeStep(parameters, parameters.diffusivity);
   if (!(parameters.dt <= upper)) throw new RangeError('dt exceeds the monotone CFL bound'); // NaN-safe
-  if (parameters.dt === 0 || parameters.diffusivity === 0) return field.slice();
+  if (parameters.dt === 0 || parameters.diffusivity === 0) {
+    return { field: field.slice(), diagnostics: { faces: 0, cappedFaces: 0, largestRelativeCap: 0 } };
+  }
   // Research reference fails closed on nonrepresentable weight products; the
   // production R34 solver has a separate extreme-exponent implementation.
   const [wxy, wz] = referenceWeights(parameters.dt, parameters.diffusivity, parameters);
@@ -114,22 +158,38 @@ export function diffusionStepPairedFlux(
   }
   const incoming = new Float64Array(field.length);
   const remaining = field.slice();
+  let faces = 0;
+  let cappedFaces = 0;
+  let largestRelativeCap = 0;
   for (let i = 0; i < field.length; i += 1) {
     const coord = coordOf(i, shape);
     for (const neighbour of neighbors(coord, shape)) {
       const j = indexOf(neighbour, shape);
       if (j <= i) continue; // exactly one traversal of each undirected face
+      faces += 1;
       const u = field[i]!;
       const v = field[j]!;
       if (u === v) continue;
       const donor = u > v ? i : j;
       const receiver = u > v ? j : i;
       const weight = neighbour.z === coord.z ? wxy : wz;
-      let flux = weight * Math.abs(u - v); // finite for nonnegative finite endpoints
-      if (!Number.isFinite(flux)) throw new RangeError('non-finite face transfer');
+      const requested = weight * Math.abs(u - v); // finite for nonnegative finite endpoints
+      if (!Number.isFinite(requested)) throw new RangeError('non-finite face transfer');
       // The admissible CFL inequality guarantees enough donor mass in exact
-      // arithmetic; cap one-ULP overshoots of its rounded face sum.
-      flux = Math.min(flux, remaining[donor]!);
+      // arithmetic; cap one-ULP overshoots of its rounded face sum. The cap is
+      // counted, never silent (ENG06 R37).
+      const budget = remaining[donor]!;
+      let flux = requested;
+      if (requested > budget) {
+        if (rejectDonorCaps) {
+          throw new RangeError(`donor cap would fire on face ${i}-${j} (rejectDonorCaps)`);
+        }
+        cappedFaces += 1;
+        // requested > budget >= 0, so requested > 0 and the ratio is in (0, 1].
+        const relative = (requested - budget) / requested;
+        if (relative > largestRelativeCap) largestRelativeCap = relative;
+        flux = budget;
+      }
       const oldReceiver = incoming[receiver]!;
       if (oldReceiver + flux === Infinity) throw new RangeError('receiver accumulation overflow');
       remaining[donor] = remaining[donor]! - flux;
@@ -142,5 +202,5 @@ export function diffusionStepPairedFlux(
     if (!Number.isFinite(value) || value < 0) throw new RangeError('paired-flux result not finite/nonnegative');
     result[i] = value;
   }
-  return result;
+  return { field: result, diagnostics: { faces, cappedFaces, largestRelativeCap } };
 }
