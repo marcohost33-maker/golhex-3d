@@ -65,6 +65,44 @@ konkret bei a = h = 1:   dt <= 3 / (10 D)     ( = 0.3 fuer D = 1, verifiziert )
 stiller Instabilitaets-Lauf) — nicht als Kommentar in der Doku. Dies deckt das Silent-Failure-Gate
 (Negativ-/Grenzwert-Input: zu grosses dt) ab.
 
+**Umsetzung seit ENG06-Integration (2026-10-26, `tests/fvm-cfl-hardening.test.ts`):**
+
+- Keine Toleranz: `dt <= maxStableTimeStep()` wird strikt verlangt. Die fruehere absolute
+  Toleranz `8*EPSILON*max(1, maxDt)` liess bei `maxDt << 1` (Mikrometer-/Nanometer-Gitter) ein
+  Vielfaches der Schranke zu.
+- Massgeblich ist das **exakte** Praedikat auf den gespeicherten Gewichten
+  `w_xy = (dt*D)*c_xy`, `w_z = (dt*D)*c_z`: `6*w_xy + 2*w_z <= 1`, ganzzahlig in Einheiten
+  `2^-1074` (BigInt) geprueft. `maxStableTimeStep()` bildet die geschlossene Form skaliert
+  (kein Ueberlauf von Summe, Rate oder Kehrwert) und senkt sie um ganze ULPs, bis das
+  Praedikat gilt; `diffusionStep()` prueft dasselbe Praedikat selbst.
+- Jeder angenommene Schritt erfuellt das lokale diskrete Maximumprinzip (Zelle bleibt in
+  `[min, max]` ihrer geschlossenen Eingangs-Nachbarschaft). Die Differenzform bleibt der
+  Normalpfad (byte-identisch); nur Zellen, die sie durch Rundung oder Ueberlauf verlaesst,
+  werden in konvexer Form neu berechnet und auf die Huelle geklemmt. Diese Klemme ist
+  nichtlinear und kann die Gesamtmasse um wenige ULPs verschieben.
+- Grenze: die globale 8-Nachbar-Schranke ist hinreichend, nicht scharf (Randzellen haben
+  weniger Nachbarn); Gewichte unterhalb `2^-1074` gehen weiterhin verloren.
+
+## Exakte Audits gespeicherter Werte (ENG06 R37-R42)
+
+- **Toleranz ist nicht Erhaltung.** Ein Massentest "bis 1e-12" besteht, obwohl die gespeicherte
+  Summe nach einem Paired-Flux-Schritt abweicht (R38-Feld `sin(4.31 i)^2+0.001`, 3x3x3, `dt=0.25`:
+  exakte relative Drift `1.0672543138229494e-17`). `src/audit/float64-mass-ledger.ts` entscheidet
+  das exakt: jede endliche Double ist ein ganzzahliges Vielfaches von `2^-1074`.
+- **Quotient einmal runden.** `relativeDrift` wird aus dem exakten Bruch korrekt gerundet
+  (round-half-even, Subnormale, Ueberlauf); `relativeDriftStatus` trennt `underflow` (Drift != 0,
+  rundet auf 0) von `exact_zero` und `overflow` (JSON `null`) von `undefined_zero_baseline`.
+- **Energie ohne Toleranz.** Fuer gleiche Zellvolumina ist die Ordnung der zentrierten Energie die
+  der ganzen Zahl `n*sum(b_i^2) - (sum b_i)^2`. Eine Toleranz-Schwelle liess den masse-erhaltenden
+  Mutanten `[.5,.5,0] -> [.5+2^-52, .5-2^-52, 0]` durch (R42).
+- **Donor-Kappung sichtbar.** Die Paired-Face-Referenz kappt am CFL-Rand gelegentlich einen
+  Fluss auf das Restbudget des Spenders; dann ist der Schritt nicht mehr linear und kann von der
+  Kantenreihenfolge abhaengen (R37). `diffusionStepPairedFluxWithDiagnostics()` zaehlt das,
+  `rejectDonorCaps: true` lehnt ab.
+- **Grenzen.** Die Audits sind O(Zellen) BigInt-Arbeit je Schritt und gehoeren in Tests/Evidenz,
+  nicht in den Produktions-Tick. Energie gilt nur fuer gleiche Volumina. Gemessen ist nur, was in
+  den Tests steht; keine Aussage ueber Konvergenz oder beliebige Felder.
+
 ## Verwendung
 
 - L2 rval-Diffusion / Wasser (masse-erhaltend) volumetrisch.

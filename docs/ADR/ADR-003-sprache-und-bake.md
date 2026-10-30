@@ -53,6 +53,17 @@ Bedingungen fuer bitgleichen Cross-Browser-R3:
 **Aufgeschoben:** Feature-preserving Dual Contouring (DC/QEF, scharfe CAD-Kanten) erst **L3+**,
 wenn scharfe Kanten wirklich gebraucht werden. Fuer L0-L1 braucht es **gar kein nalgebra/QEF** (F5).
 
+## Nachtrag 2026-10-19 — Umsetzung E3 (ROADMAP-#11/#12)
+
+- Vertex-Splitting ist **konstruktiv** umgesetzt (ein Vertex je Zusammenhangskomponente, ambige
+  Flaechen per Asymptotic Decider, Bridge-Vertices fuer doppelt beruehrende Patches). Das Gate
+  bleibt trotzdem nachgeschaltet und unabhaengig — "manifold by construction" wurde im eigenen
+  Fuzz zweimal falsifiziert, bevor es hielt (Lineage in `docs/SURFACE_NETS.md` §3, `pr_nr/`).
+- **Abweichung:** das Gate ist ein eigenstaendiger TS-Nachbau statt Wiederverwendung der
+  Tool3D-Print-v1.5.1-Checks (deren Code ist hier nicht verfuegbar). Gegenpruefung gegen den
+  Tool3D-Print-Validator bleibt offen (ROADMAP-#13). Bestaetigung der Abweichung = Marco/Equalita.
+- Evidenz-Datensatz nach ADR-001: `evidence/mesh/surface-nets-v1.json` (Drift-Gate im Test).
+
 ## Konsequenzen
 
 - L0-L1-Bau ohne Rust-Toolchain moeglich (schneller Start, Screenshot-Gate frueh).

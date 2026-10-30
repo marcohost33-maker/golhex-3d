@@ -57,6 +57,13 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
   (Kugel-/Zylinder-SDF).
 - **#13 glTF/GLB-Export** an Tool3D-Print-Validator. DoD: Validator-Score dokumentiert.
 
+> **Stand #11-#13: auf `main` gemergt** (PR #26, `a83ed7f`, 2026-10-23; vorher Branch `claude/golhex-3d-next-steps-tvgzyd`)
+> (`src/mesh/`, `docs/SURFACE_NETS.md`, `evidence/mesh/surface-nets-v1.json`). #11: Surface Nets auf
+> dem Dreiecksprismen-Dual, Ordnung ~2 (Vertex-Abstand/Volumen/Flaeche). #12: Vertex-Splitting je
+> Komponente + Asymptotic Decider + Bridge-Vertices; unabhaengiges Gate; 0 Defekte im Fuzz-Korpus,
+> Negativkontrolle per-cell 245/400 defekt. #13: GLB-Export, Khronos-Validator 0/0/0/0 (lokal).
+> **Offen:** Tool3D-Print-Validator-Score (#13-DoD), Independent Review, Merge = Marco.
+
 ## Milestone M4 — Kern-Haertung (danach, bei Bedarf)
 
 - **#14 Rust/WASM-Kern** (noetig fuer HQST-3D/Kuramoto): libm, kein Relaxed-SIMD, NaN-Guard,

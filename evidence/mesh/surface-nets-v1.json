@@ -1,0 +1,190 @@
+{
+  "schema": "golhex-surface-nets-evidence-v1",
+  "claimBoundary": [
+    "Topology (closed, edge/vertex-manifold, consistently oriented) is checked combinatorially by an independent gate; geometric self-intersection is NOT checked.",
+    "Vertex distance is one-sided and vertex-sampled (a lower bound of Hausdorff distance).",
+    "Samples exactly equal to iso yield coincident crossing points and zero-area triangles; topology stays manifold.",
+    "golden-quadric hash is R3 within one backend (only +,-,*,/,sqrt); SDF/metric values use Math.hypot/Math.log and are R2."
+  ],
+  "results": {
+    "singleCell": {
+      "polygons": 8,
+      "vertices": 12,
+      "triangles": 20,
+      "componentEuler": [
+        2
+      ],
+      "closedManifold": true,
+      "consistentlyOriented": true
+    },
+    "sphereRefinement": {
+      "radius": 4.5,
+      "levels": [
+        {
+          "refinement": 1,
+          "shape": {
+            "width": 16,
+            "height": 16,
+            "depth": 10
+          },
+          "geometry": {
+            "edgeLength": 1,
+            "height": 1.5
+          },
+          "vertices": 278,
+          "triangles": 552,
+          "closedManifold": true,
+          "consistentlyOriented": true,
+          "componentEuler": [
+            2
+          ],
+          "vertexDistanceMax": 0.16678473826147577,
+          "vertexDistanceRms": 0.10475599252437391,
+          "volumeRelError": 0.10221192074227224,
+          "areaRelError": 0.05618950342512868
+        },
+        {
+          "refinement": 2,
+          "shape": {
+            "width": 32,
+            "height": 32,
+            "depth": 20
+          },
+          "geometry": {
+            "edgeLength": 0.5,
+            "height": 0.75
+          },
+          "vertices": 1032,
+          "triangles": 2060,
+          "closedManifold": true,
+          "consistentlyOriented": true,
+          "componentEuler": [
+            2
+          ],
+          "vertexDistanceMax": 0.038506215091709706,
+          "vertexDistanceRms": 0.02671242663555153,
+          "volumeRelError": 0.026722304660190557,
+          "areaRelError": 0.014650184258473425
+        },
+        {
+          "refinement": 4,
+          "shape": {
+            "width": 64,
+            "height": 64,
+            "depth": 40
+          },
+          "geometry": {
+            "edgeLength": 0.25,
+            "height": 0.375
+          },
+          "vertices": 4152,
+          "triangles": 8300,
+          "closedManifold": true,
+          "consistentlyOriented": true,
+          "componentEuler": [
+            2
+          ],
+          "vertexDistanceMax": 0.009937990158315202,
+          "vertexDistanceRms": 0.006722650420121319,
+          "volumeRelError": 0.00664431917203196,
+          "areaRelError": 0.003527003406765816
+        }
+      ],
+      "orders": [
+        {
+          "from": 1,
+          "to": 2,
+          "vertexDistanceMax": 2.114824052378474,
+          "vertexDistanceRms": 1.9714498293664295,
+          "volumeRelError": 1.9354471210515998,
+          "areaRelError": 1.9393818406945391
+        },
+        {
+          "from": 2,
+          "to": 4,
+          "vertexDistanceMax": 1.954065304360391,
+          "vertexDistanceRms": 1.9904090045460456,
+          "volumeRelError": 2.007851155568747,
+          "areaRelError": 2.054403935452823
+        }
+      ]
+    },
+    "topology": [
+      {
+        "name": "torus",
+        "shape": {
+          "width": 20,
+          "height": 20,
+          "depth": 10
+        },
+        "geometry": {
+          "edgeLength": 1,
+          "height": 1
+        },
+        "vertices": 616,
+        "triangles": 1232,
+        "components": 1,
+        "componentEuler": [
+          0
+        ],
+        "genus": 1,
+        "closedManifold": true,
+        "consistentlyOriented": true,
+        "signedVolumePositive": true,
+        "ambiguousFaces": 0
+      },
+      {
+        "name": "two-spheres",
+        "shape": {
+          "width": 22,
+          "height": 14,
+          "depth": 9
+        },
+        "geometry": {
+          "edgeLength": 1,
+          "height": 1.25
+        },
+        "vertices": 484,
+        "triangles": 960,
+        "components": 2,
+        "componentEuler": [
+          2,
+          2
+        ],
+        "genus": 0,
+        "closedManifold": true,
+        "consistentlyOriented": true,
+        "signedVolumePositive": true,
+        "ambiguousFaces": 0
+      }
+    ],
+    "fuzz": {
+      "cases": 400,
+      "perComponentDefects": 0,
+      "perCellDefects": 245,
+      "ambiguousFaces": 2094,
+      "splitCells": 1800,
+      "bridgedFaces": 437,
+      "zeroAreaTriangles": 488
+    },
+    "goldenQuadric": {
+      "shape": {
+        "width": 12,
+        "height": 12,
+        "depth": 8
+      },
+      "geometry": {
+        "edgeLength": 1,
+        "height": 1.25
+      },
+      "meshHash": "c1feaec44717380ff6b68c6a054a9469aea192a0d9209fe3966774176e3bc0ed"
+    }
+  },
+  "runtime": {
+    "backend": "node-ts",
+    "node": "v22.22.0",
+    "platform": "linux",
+    "arch": "x64",
+    "precision": "f64"
+  }
+}

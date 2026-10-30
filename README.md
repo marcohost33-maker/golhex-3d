@@ -39,6 +39,12 @@ Fundament-Docs (Charter, Non-Goals, ADR-001..003, verifizierter FVM-Operator, Ro
 offene Entscheide) liegen in `docs/`. Fleet-Härtung läuft: CI aktiv; Dependabot + CI-Pinning
 in PR #6, FVM-Diffusionskernel (L2-Vorgriff) in PR #7. Repo-Audit: `docs/REVIEW_2026-07-11.md`.
 Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
+L3-Bake (ROADMAP-#11..#13) ist auf `main` gemergt (PR #26, `a83ed7f`): Surface Nets auf dem
+Hexprismen-Dual + Manifold-Gate + GLB-Export (`src/mesh/`, `docs/SURFACE_NETS.md`).
+
+## Build / Test
+`npm ci --ignore-scripts && npm run ci` (Typecheck + alle Tests). Mesh-Evidenz neu erzeugen:
+`npm run evidence:mesh`, Drift pruefen: `npm run evidence:mesh:check`.
 
 ## Doku-Einstieg (`docs/`)
 - `CHARTER.md` — Zweck, Engine-Wiederverwendung, Renderer-Trennung, Leiter L0-L6.
@@ -47,6 +53,7 @@ Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
 - `ADR/ADR-002-prismen-saeulen.md` — Prismen-Säulen (8 Nachbarn) statt HCP.
 - `ADR/ADR-003-sprache-und-bake.md` — TS-only L0-L1 / WASM ab L2; Surface Nets + Manifold-Gate.
 - `FVM_operator.md` — verifizierter 3D-FVM-Laplace + Stabilitäts-Assert.
+- `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze, Falsifikations-Lineage.
 - `ROADMAP.md` — Milestones M0-M4 / Issues #1-#17.
 - `OPEN_DECISIONS.md` — E1/E2/E3 + offene Challenge (WASM-Kern vorziehen?).
 - `CONCEPT_golhex-3d_v0.1.md` — Konzept-Basis (v0.2 arbeitet cwzl-Analyse ein).
