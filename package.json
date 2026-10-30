@@ -9,12 +9,10 @@
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "npm run clean && npm run build && node --test \"dist/tests/**/*.test.js\"",
-    "ci": "npm run check && npm test",
-    "evidence:mesh": "npm run build && node dist/src/mesh/evidence-cli.js --write",
-    "evidence:mesh:check": "npm run build && node dist/src/mesh/evidence-cli.js"
+    "ci": "npm run check && npm test"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.3.0",
     "typescript": "^7.0.2"
   }
 }
