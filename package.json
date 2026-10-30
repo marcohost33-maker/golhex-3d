@@ -11,7 +11,9 @@
     "test": "npm run clean && npm run build && node --test \"dist/tests/**/*.test.js\"",
     "ci": "npm run check && npm test",
     "evidence:mesh": "npm run build && node dist/src/mesh/evidence-cli.js --write",
-    "evidence:mesh:check": "npm run build && node dist/src/mesh/evidence-cli.js"
+    "evidence:mesh:check": "npm run build && node dist/src/mesh/evidence-cli.js",
+    "evidence:object": "npm run build && node dist/src/object/evidence-cli.js --write",
+    "evidence:object:check": "npm run build && node dist/src/object/evidence-cli.js"
   },
   "devDependencies": {
     "@types/node": "^26.3.0",

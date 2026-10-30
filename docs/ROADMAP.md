@@ -44,8 +44,17 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
 - **#6 L1 Feld -> Objekt.** Belegte Zellen -> `THREE.InstancedMesh`-Prismen; rval-Wert = Hoehe
   (Heightfield); nur Matrizen/Farben pro Tick updaten, kein Mesh-Rebuild. DoD: Determinismus-Test
   (Seed -> identischer Geometrie-Hash, **R3 im Backend**), Web Worker fuer den Tick-Loop.
+  - **Backend-Teil umgesetzt (2026-10-30, `docs/L1_FIELD_OBJECT.md`):** Hoehenfeld ->
+    ein geschlossenes, orientiertes Hexsaeulen-Netz (`src/object/hex-columns.ts`), unabhaengig
+    gegatet (Manifold, Volumen, Komponenten/Geschlecht gegen die Grundflaeche, Fuzz 120),
+    R1-Hash gepinnt, GLB per Float32-Preflight; Evidenz `evidence/object/number-field-12x12`
+    (Khronos-Validator 0/0/0/0). **Offen:** `InstancedMesh`-Viewer + Web Worker (Optik = Marco).
 - **#7 Number-Field (Collatz).** `v_2(3n+1)` exakt (disjunkte Klassen) -> Hoehe/Farbe.
   DoD: Tests gegen direkt berechnete Referenz.
+  - **Umgesetzt (2026-10-30):** `src/fields/number-field.ts`, BigInt-exakt (R3). Division,
+    `n & -n` und Restklassen-Zugehoerigkeit stimmen erschoepfend fuer n < 2^17 und auf
+    ~128-Bit-Zahlen ueberein; Klassendichte `2^-k` exakt ueber volle Perioden; totale
+    Stoppzeit gegen Definition + OEIS A006577.
 
 ## Milestone M2 — L2 Volumen + konservatives Feld
 

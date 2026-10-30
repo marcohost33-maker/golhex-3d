@@ -10,7 +10,7 @@ import type {IsoMesh} from './surface-nets.js';
 export type BakeFailure = 'NO_SURFACE'|'INVALID_MESH'|'FLOAT32_COLLISION'|'FLOAT32_DEGENERATE_TRIANGLE'|'FLOAT32_TOPOLOGY';
 export type BakeResult = {ok:true;glb:Uint8Array;gate:'PASS_FLOAT32_PREFLIGHT_ONLY'} |
  {ok:false;reason:BakeFailure;detail:string;triangle?:number;vertex?:number};
-export function checkedBake(mesh:Pick<IsoMesh,'positions'|'triangles'>):BakeResult {
+export function checkedBake(mesh:Pick<IsoMesh,'positions'|'triangles'>,generator?:string):BakeResult {
  const n=mesh.positions.length/3;
  if(!Number.isInteger(n)||n===0||mesh.triangles.length===0) return {ok:false,reason:'NO_SURFACE',detail:'empty surface'};
  if(mesh.triangles.length%3!==0)return {ok:false,reason:'INVALID_MESH',detail:'invalid triangle count'};
@@ -44,6 +44,6 @@ export function checkedBake(mesh:Pick<IsoMesh,'positions'|'triangles'>):BakeResu
  }
  const topology=inspectF32Topology(points,mesh.triangles);
  if(!topology.ok)return {ok:false,reason:'FLOAT32_TOPOLOGY',detail:topology.reason};
- try{return {ok:true,gate:'PASS_FLOAT32_PREFLIGHT_ONLY',glb:encodeGlb(mesh)};}
+ try{return {ok:true,gate:'PASS_FLOAT32_PREFLIGHT_ONLY',glb:generator===undefined?encodeGlb(mesh):encodeGlb(mesh,generator)};}
  catch(error){return {ok:false,reason:'INVALID_MESH',detail:String(error)};}
 }

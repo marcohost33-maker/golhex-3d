@@ -32,6 +32,13 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - `tests/fvm-isotropy.test.ts` (PR #20): Fourier-Isotropie-Gate des Bulk-Stencils ueber
   `applyLaplacian()` auf ebenen Wellen (512 Richtungen, zwei Aspektverhaeltnisse, D6-Rotation).
 
+- `src/fields/number-field.ts` (ROADMAP-#7): Zahlenfeld `v2(3n+1)` BigInt-exakt, Restklassen-Satz
+  als unabhaengiger Pfad, totale Stoppzeit (OEIS A006577) mit Schrittbudget.
+- `src/object/hex-columns.ts` (ROADMAP-#6 Backend, L1): Hoehenfeld -> ein geschlossenes,
+  orientiertes Hexsaeulen-Netz ohne T-Junctions; `evidence/object/number-field-12x12.{json,glb}`
+  mit Drift-Gate (`npm run evidence:object[:check]`). `checkedBake()` nimmt optional einen
+  GLB-`generator`-Namen.
+
 ### Changed
 
 - **Verhaltensbruch (Fail-closed, ADR-004):** `src/validation/rules.ts` prueft alle geschlossenen

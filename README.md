@@ -45,7 +45,8 @@ Hexprismen-Dual + Manifold-Gate + GLB-Export (`src/mesh/`, `docs/SURFACE_NETS.md
 
 ## Build / Test
 `npm ci --ignore-scripts && npm run ci` (Typecheck + alle Tests). Mesh-Evidenz neu erzeugen:
-`npm run evidence:mesh`, Drift pruefen: `npm run evidence:mesh:check`.
+`npm run evidence:mesh`, Drift pruefen: `npm run evidence:mesh:check`. L1-Objekt-Evidenz
+(Zahlenfeld -> Hexsaeulen -> GLB): `npm run evidence:object` / `npm run evidence:object:check`.
 
 ## Doku-Einstieg (`docs/`)
 - `CHARTER.md` — Zweck, Engine-Wiederverwendung, Renderer-Trennung, Leiter L0-L6.
@@ -55,6 +56,8 @@ Hexprismen-Dual + Manifold-Gate + GLB-Export (`src/mesh/`, `docs/SURFACE_NETS.md
 - `ADR/ADR-003-sprache-und-bake.md` — TS-only L0-L1 / WASM ab L2; Surface Nets + Manifold-Gate.
 - `FVM_operator.md` — verifizierter 3D-FVM-Laplace + Stabilitäts-Assert.
 - `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze, Falsifikations-Lineage.
+- `L1_FIELD_OBJECT.md` — Zahlenfeld `v2(3n+1)` (ROADMAP-#7) + Hoehenfeld -> geschlossenes Saeulen-Netz (ROADMAP-#6 Backend).
+- `HEXGOL_PLANAR_PARITY_V1.md` — Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2).
 - `ROADMAP.md` — Milestones M0-M4 / Issues #1-#17.
 - `OPEN_DECISIONS.md` — E1/E2/E3 + offene Challenge (WASM-Kern vorziehen?).
 - `CONCEPT_golhex-3d_v0.1.md` — Konzept-Basis (v0.2 arbeitet cwzl-Analyse ein).
