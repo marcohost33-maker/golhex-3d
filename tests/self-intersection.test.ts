@@ -112,3 +112,40 @@ test('invalid input fails closed', () => {
   const degenerate = findSelfIntersections(...mesh([[0, 0, 0], [1, 0, 0], [2, 0, 0]], [0, 1, 2]));
   assert.equal(degenerate.degenerateTriangles, 1);
 });
+
+test('broad phase: sort-and-sweep finds exactly the pairs an all-pairs scan finds', () => {
+  // Triangle soups with many overlaps and near-misses; the reference tests every
+  // pair as an isolated two-triangle mesh, so it has no broad phase at all.
+  let seed = 99;
+  const next = (): number => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  for (let trial = 0; trial < 30; trial += 1) {
+    const count = 5 + Math.floor(next() * 25);
+    const points: [number, number, number][] = [];
+    for (let i = 0; i < 3 * count; i += 1) {
+      // Half-integer grid: many boxes touch exactly at their x boundary.
+      points.push([(Math.floor(next() * 13) - 6) / 2, (Math.floor(next() * 13) - 6) / 2, Math.floor(next() * 3) - 1]);
+    }
+    const tris = Array.from({ length: 3 * count }, (_, i) => i);
+    const report = findSelfIntersections(...mesh(points, tris));
+    let reference = 0;
+    for (let a = 0; a < count; a += 1) {
+      for (let b = a + 1; b < count; b += 1) {
+        const pair = [...points.slice(3 * a, 3 * a + 3), ...points.slice(3 * b, 3 * b + 3)];
+        const isolated = findSelfIntersections(...mesh(pair, [0, 1, 2, 3, 4, 5]));
+        if (isolated.degenerateTriangles === 0) reference += isolated.intersectingPairs;
+      }
+    }
+    assert.equal(report.intersectingPairs, reference, `trial ${trial}`);
+  }
+});
+
+test('broad phase: boxes that only touch at the sweep boundary are still tested', () => {
+  // Triangle A spans x in [0, 1]; B starts exactly at x = 1 and touches A's vertex there.
+  // A third triangle sorts between them so the sweep must not stop early.
+  const points: [number, number, number][] = [
+    [0, 0, 0], [1, 0, 0], [0, 1, 0],
+    [1, 0, 0], [2, 0, 1], [2, 1, -1],
+    [0.5, 5, 5], [0.9, 6, 5], [0.5, 6, 6],
+  ];
+  assert.equal(findSelfIntersections(...mesh(points, [0, 1, 2, 3, 4, 5, 6, 7, 8])).intersectingPairs, 1);
+});
