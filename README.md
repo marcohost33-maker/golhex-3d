@@ -32,16 +32,21 @@ auditieren / verbessern). Siehe `00_landkarte/README.md`.
 - **Google Drive** `G:/Meine Ablage/Vero/` = kanonische Wissens-/Evidenz-Ablage (Rückverweis).
 
 ## Status
-**M1 in Arbeit** (M0 Fundament abgeschlossen). Deterministischer 3D-Hex-Kern (`src/hex/`,
-`src/core/`) mit Golden-Hash-Tests und CI liegt auf `main`; `step()` ist als **PLACEHOLDER**
-gekennzeichnet, bis das Paritäts-Gate gegen golhex-v29 besteht (ROADMAP M1, Ticket
-ROADMAP-#5 in `docs/ROADMAP.md` — eine ROADMAP-Nummer, **keine** GitHub-Issue-Nummer).
-Fundament-Docs (Charter, Non-Goals, ADR-001..003, verifizierter FVM-Operator, Roadmap,
-offene Entscheide) liegen in `docs/`. Fleet-Härtung läuft: CI aktiv; Dependabot + CI-Pinning
-in PR #6, FVM-Diffusionskernel (L2-Vorgriff) in PR #7. Repo-Audit: `docs/REVIEW_2026-07-11.md`.
-Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
-L3-Bake (ROADMAP-#11..#13) ist auf `main` gemergt (PR #26, `a83ed7f`): Surface Nets auf dem
-Hexprismen-Dual + Manifold-Gate + GLB-Export (`src/mesh/`, `docs/SURFACE_NETS.md`).
+Stand 2026-10-30 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
+
+- **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004, FVM-Operator, Roadmap).
+- **M1:** Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2, `docs/HEXGOL_PLANAR_PARITY_V1.md`);
+  Zahlenfeld `v2(3n+1)` (ROADMAP-#7) und Hoehenfeld -> geschlossenes Saeulen-Netz (ROADMAP-#6 Backend,
+  `docs/L1_FIELD_OBJECT.md`). `step()` bleibt **PLACEHOLDER**, bis das Paritaets-Gate von ROADMAP-#5
+  ueber die Profilmatrix (Issue #22) besteht — ROADMAP-#5 ist eine ROADMAP-Nummer, **keine**
+  GitHub-Issue-Nummer. Offen: Viewer (ROADMAP-#4/#6, Sicht-Gate = Marco).
+- **M2 (#8):** FVM mit exaktem CFL-/Maximumprinzip-Praedikat, exakten binary64-Masse-/Energie-Audits,
+  Isotropie- und Neumann-Rand-V&V (`docs/FVM_operator.md`, `docs/FVM_neumann_VV.md`).
+- **M3 (#11-#13):** Surface Nets auf dem Prismen-Dual, kombinatorisches Manifold-Gate, exaktes
+  geometrisches Selbstschnitt-Gate, GLB-Export mit Khronos-Validator im CI (`docs/SURFACE_NETS.md`).
+- **CI:** Job `test` (Typecheck, alle Tests, Exact-Orakel `--check`) und Job `oracle`
+  (numpy-Neumann-Orakel `--check`). Repo-Audit: `docs/REVIEW_2026-07-11.md`.
+  Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
 
 ## Build / Test
 `npm ci --ignore-scripts && npm run ci` (Typecheck + alle Tests). Mesh-Evidenz neu erzeugen:
