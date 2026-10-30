@@ -40,5 +40,6 @@ Challenge an Marco/Vero gestellt. Kein stiller Entscheid.
   Vektors. Offen im #8-DoD bleiben breite Dispersionskurven ueber groessere
   `kappa`-Bereiche sowie eine staerkere spektrale/Refinement-Analyse der
   Neumann-Raender (Issue #23). Grundinvarianten des no-flux-Operators (Nullmodus, Massenerhaltung,
-  Selbstadjungiertheit, negative Semidefinitheit) sind inzwischen executable Gates;
+  Selbstadjungiertheit, negative Semidefinitheit) sind inzwischen executable Gates (die
+  letzten beiden stichprobenartig an einem Vektorpaar);
   aus dem Bulk-Plane-Wave-Test wird weiterhin kein Rand-Isotropie-Claim abgeleitet.

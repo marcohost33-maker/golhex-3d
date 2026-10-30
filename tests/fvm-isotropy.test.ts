@@ -22,8 +22,11 @@ interface DirectionalStats {
   readonly maxOddResponse: number;
 }
 
-const SHAPE: GridShape = { width: 9, height: 9, depth: 9 };
-const CENTER = { q: 4, r: 4, z: 4 } as const;
+// The response is read at one cell whose 6+2 neighbours are all inside, so a
+// 3x3x3 block gives the same bits as a larger grid (checked against 9x9x9) at
+// about 1/27 of the cost.
+const SHAPE: GridShape = { width: 3, height: 3, depth: 3 };
+const CENTER = { q: 1, r: 1, z: 1 } as const;
 const CENTER_INDEX = indexOf(CENTER, SHAPE);
 
 function normalise(direction: Direction3): Direction3 {

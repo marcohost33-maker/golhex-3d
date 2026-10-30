@@ -29,6 +29,8 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   Feld (zwei vorher ueberlebende Mutanten der eigenen Probe zu #28).
 - `src/engines/hexgol-planar.ts` (ROADMAP-#5 Phase 1/2, PR #21): HexGol-Golden-Vector-v1-Paritaet
   (H:B2/S34, odd-r Edge, Single-Color), Producer-Pins gegen HexGol verifiziert.
+- `tests/fvm-isotropy.test.ts` (PR #20): Fourier-Isotropie-Gate des Bulk-Stencils ueber
+  `applyLaplacian()` auf ebenen Wellen (512 Richtungen, zwei Aspektverhaeltnisse, D6-Rotation).
 
 ### Changed
 
