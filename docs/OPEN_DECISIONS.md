@@ -50,7 +50,9 @@ Schritt als das heutige `maxStableTimeStep()` (0.333 statt 0.3).
   Bei `dt` genau an der scharfen Grenze klingt die K-Mode nicht ab (Verstaerkung -1), was fuer
   Visualisierung unschoen ist.
 - **Schaerfen:** Das ist eine Solver-Verhaltensaenderung mit eigenem PR. Golden-Werte und das
-  Assert muessten angepasst werden.
+  Assert muessten angepasst werden. **Und:** seit #27 ist `0.3` die exakte Positivitaets-Schranke
+  (`6 w_xy + 2 w_z <= 1`); zwischen 0.3 und 0.333 wird das Zentrumsgewicht negativ, der Schritt
+  verliert das diskrete Maximumprinzip. Schaerfen hiesse diese Garantie aufzugeben.
 
 ## Weitere offene Faden (aus cwzl S4, ehrlich)
 
@@ -62,7 +64,7 @@ Schritt als das heutige `maxStableTimeStep()` (0.333 statt 0.3).
   komplexe Cos/Sin-Antwort (gerader + ungerader Symbolanteil), zwei
   Prismen-Aspektverhaeltnisse und voller D6-Rotationstest eines generischen planaren
   Vektors. Offen im #8-DoD bleiben breite Dispersionskurven ueber groessere
-  `kappa`-Bereiche sowie eine staerkere spektrale/Refinement-Analyse der
-  Neumann-Raender (Issue #23). Grundinvarianten des no-flux-Operators (Nullmodus, Massenerhaltung,
+  `kappa`-Bereiche. Die spektrale/Refinement-Analyse der Neumann-Raender (Issue #23) liegt
+  vor (`docs/FVM_neumann_VV.md`: z-Rand O(h^2), lateraler Zickzack-Rand O(h)). Grundinvarianten des no-flux-Operators (Nullmodus, Massenerhaltung,
   Selbstadjungiertheit, negative Semidefinitheit) sind inzwischen executable Gates;
   aus dem Bulk-Plane-Wave-Test wird weiterhin kein Rand-Isotropie-Claim abgeleitet.

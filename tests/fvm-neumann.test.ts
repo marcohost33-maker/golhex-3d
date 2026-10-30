@@ -353,3 +353,29 @@ test('falsification: the lateral O(h) error is not a pure boundary-shift dilatio
   assert.ok(evidence.lateralRefinement.modeDependence.leadingCoefficientSpread > 0.5);
   assert.match(evidence.lateralRefinement.modeDependence.verdict, /^REFUTED/);
 });
+
+test('symmetricEigenvalues is scale-equivariant down to subnormal and up to huge entries', () => {
+  // Without scaling, off-diagonal squares underflow (|a| < ~1e-154) or overflow
+  // (|a| > ~1e154) and the iteration returned the unrotated diagonal: [0, 0] here.
+  for (const v of [1e-170, 1e-300, 1e170, 1e300]) {
+    const [low, high] = symmetricEigenvalues(Float64Array.from([0, v, v, 0]), 2);
+    // The rotation itself rounds (also for v = 1), so a few ulp, never a factor.
+    assert.ok(Math.abs((low ?? 0) + v) <= 4 * Number.EPSILON * v, `v=${v}: low ${low}`);
+    assert.ok(Math.abs((high ?? 0) - v) <= 4 * Number.EPSILON * v, `v=${v}: high ${high}`);
+  }
+  // Power-of-two scaling is exact: 2^-600 times a matrix gives 2^-600 times its eigenvalues.
+  const unit = symmetricEigenvalues(Float64Array.from([2, 1, 1, 3]), 2);
+  const tiny = symmetricEigenvalues(Float64Array.from([2, 1, 1, 3].map((x) => x * 2 ** -600)), 2);
+  assert.deepEqual([...tiny], [...unit].map((x) => x * 2 ** -600));
+  // Through production: lateral-only eigenvalues scale exactly as 1/a^2.
+  const shape = { width: 4, height: 3, depth: 1 };
+  const reference = symmetricEigenvalues(assembleOperatorMatrix(shape, { edgeLength: 1, height: 1 }), 12);
+  for (const edgeLength of [1e85, 1e-100]) {
+    const scaled = symmetricEigenvalues(assembleOperatorMatrix(shape, { edgeLength, height: 1 }), 12);
+    for (let i = 0; i < 12; i += 1) {
+      const expected = (reference[i] ?? 0) / edgeLength ** 2;
+      assert.ok(Math.abs((scaled[i] ?? 0) - expected) <= 1e-12 * Math.abs(reference[0] ?? 1) / edgeLength ** 2,
+        `edgeLength=${edgeLength} eigenvalue ${i}: ${scaled[i]} vs ${expected}`);
+    }
+  }
+});

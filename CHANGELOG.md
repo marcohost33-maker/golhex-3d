@@ -15,10 +15,6 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - Revision b: Falsifikation der Dilatations-Erklaerung, Kreis-Maskenrand (Orakel), Beweis
   `rho(-L) <= 9 c_xy + 4 c_z`, Stale-Evidence-Hash, `--check`-Modus, CI-Job `oracle`
   (setup-python per SHA gepinnt, numpy per Hash), Dependabot `pip`.
-
-### Fixed
-
-- Falsch zugeordnete Quelle (arXiv:2404.04157, hyperbolisch) aus `docs/FVM_neumann_VV.md` entfernt.
 - Scaffold aus `code-factory` Copier-Template (14-Element-Struktur).
 - `src/mesh/surface-nets.ts`: Surface Nets auf dem Hexprismen-Dual (ROADMAP-#11) mit Vertex je
   Zusammenhangskomponente, Asymptotic Decider und Bridge-Vertices (ROADMAP-#12), `meshHash`.
@@ -41,6 +37,9 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Fixed
 
+- `src/validation/fvm-spectral.ts`: Jacobi-Eigenwerte auf einer Zweierpotenz-skalierten Kopie;
+  vorher unterliefen/ueberliefen die Quadrate der Nebendiagonale bei `|a| < ~1e-154` bzw.
+  `> ~1e154` und die unrotierte Diagonale kam als Ergebnis zurueck (Normalbereich bit-identisch).
 - `src/core/fvm.ts` (Cross-Family ENG06 R28..R36, 007acc2): CFL-Pruefung ohne absolute
   Epsilon-Toleranz (bei `a=h=1e-9` wurde ~3333x die Schranke angenommen, Zentrum -3332);
   `maxStableTimeStep()` ueberlauf-/unterlauffest skaliert und an ein exaktes Praedikat der

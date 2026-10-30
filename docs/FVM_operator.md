@@ -145,7 +145,8 @@ stiller Instabilitaets-Lauf) — nicht als Kommentar in der Doku. Dies deckt das
 Siehe `FVM_neumann_VV.md` (Issue #23):
 - Matrix-Orakel: symmetrisch, genau ein Nullmodus, kein positiver Eigenwert.
 - Die Stabilitaetsschranke oben haelt beweisbar auf **jedem** no-flux-Teilgebiet, weil
-  `rho(-L) <= 9 c_xy + 4 c_z` gilt. Sie ist um 11 % konservativ (bei a = h = 1).
+  `rho(-L) <= 9 c_xy + 4 c_z` gilt. Sie ist fuer L2-Stabilitaet um 11 % konservativ (bei a = h = 1), fuer das seit #27 exakt
+  gepruefte lokale Maximumprinzip `6 w_xy + 2 w_z <= 1` aber scharf.
 - Das 3D-Spektrum separiert exakt in lateral + vertikal.
 - **z-Rand O(h^2), lateraler Zickzack-Rand O(h)**. Die O(h^2)-Aussagen dieses Dokuments gelten
   nur fuer Innenzellen.

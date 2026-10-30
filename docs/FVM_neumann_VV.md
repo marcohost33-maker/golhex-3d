@@ -43,7 +43,7 @@ Reproduktion:
   (Lame, McCartin 2002): `(m^2 + m n + n^2) * 16 pi^2 / (9 s^2)`.
   - Die (1,1)-Eigenfunktion ist geschlossen als Summe dreier ebener Wellen bekannt.
   - Sie wird **nicht geglaubt, sondern geprueft:** Die Normalableitung auf allen Spiegelkanten
-    ist <= 1.4e-10, das Helmholtz-Residuum <= 8.8e-8. Beides ist reines FD-Rauschen.
+    ist <= 1.4e-10, das Helmholtz-Residuum <= 8.9e-8. Beides ist reines FD-Rauschen.
 
 ## Ergebnisse
 
@@ -66,7 +66,7 @@ Innenzellen hergeleitet. Sie ist **auch fuer den randinklusiven Operator ausreic
 ### Stufe 2 — Separabilitaet (exakt)
 
 - Das Spektrum des vollen 3D-Operators ist **exakt** die Summe aus lateralem Spektrum und
-  vertikalem 1D-Neumann-Spektrum (Kronecker-Struktur). Abweichung <= 6e-15, fuer beide
+  vertikalem 1D-Neumann-Spektrum (Kronecker-Struktur). Abweichung <= 6.3e-15, fuer beide
   Seitenverhaeltnisse.
 - Vertikale Cosinus-Moden sind an **jeder** Zelle (Rand inklusive) exakte Eigenvektoren des
   Produktionsoperators.
@@ -136,7 +136,7 @@ Neumann-Spektren sind unter Gebietsstoerungen nur bei zusaetzlicher Regularitaet
 
 - **Aufbau:** Hexzellen mit Zentrum im Einheitskreis (D6-symmetrisch). Referenz ist
   `(j'_{1,1}/R)^2` mit `j'_{1,1} = 1.84118...` (doppelt).
-- Die Entartung des Paars bleibt bis auf <= 4.3e-12 erhalten. Das ist exakte D6-Darstellungstheorie
+- Die Entartung des Paars bleibt bis auf <= 4.4e-12 erhalten. Das ist exakte D6-Darstellungstheorie
   und dient zugleich als Selbsttest: Ein frueher Explorationslauf mit abgeschnittenem
   Gitterbereich hatte genau diese Entartung gebrochen und wurde so entdeckt.
 - **Gegen den nominellen Radius** ist die Konvergenz unregelmaessig: -6.8e-2, -1.7e-2, -5.8e-3,
@@ -167,8 +167,12 @@ Neumann-Spektren sind unter Gebietsstoerungen nur bei zusaetzlicher Regularitaet
 **Folgerungen:**
 - Die dokumentierte Schranke `dt <= 1/(D(6 c_xy + 2 c_z))` entspricht `rho <= 12 c_xy + 4 c_z`.
   Sie ist fuer jedes Teilgebiet **beweisbar stabil**.
-- Sie ist aber **konservativ**. Die scharfe Schranke `dt <= 2/(D(9 c_xy + 4 c_z))` erlaubt bei
-  a = h = 1 einen um 11.1 % groesseren Schritt.
+- Sie ist aber fuer **L2-Stabilitaet** konservativ: die scharfe Schranke `dt <= 2/(D(9 c_xy + 4 c_z))`
+  erlaubt bei a = h = 1 einen um 11.1 % groesseren Schritt.
+- **Nicht** konservativ ist sie fuer Positivitaet: seit ENG06 R28-R36 (#27) prueft der Solver
+  exakt das lokale Maximumprinzip `6 w_xy + 2 w_z <= 1`, und das ist an Innenzellen scharf.
+  Ein `dt` zwischen beiden Schranken (z.B. 0.32 bei a = h = 1) ist L2-stabil, aber das
+  Zentrumsgewicht wird negativ (-0.067); `diffusionStep()` lehnt es ab.
 - Die K-Punkt-Mode erreicht auf einem 24x24x12-Gitter >= 90 % der scharfen Schranke (CI-Gate).
 - Der Solver wird hier **nicht** geaendert. Siehe OPEN_DECISIONS.
 

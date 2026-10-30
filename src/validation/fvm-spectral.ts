@@ -52,14 +52,30 @@ export function symmetricEigenvalues(input: Float64Array, n: number, maxSweeps =
     }
   }
 
+  // Work on A * 2^-e with 2^e near max|a_ij|. Squares of unscaled entries
+  // underflow to 0 below ~1e-154 and overflow above ~1e154; the loop then saw
+  // off <= offTarget at once and returned the unrotated diagonal (e.g. [0,0] for
+  // [[0,1e-170],[1e-170,0]]). Power-of-two scaling is exact for normal values, so
+  // matrices whose entries are normal-range give the same bits as before.
+  const exponent = scale > 0 ? Math.floor(Math.log2(scale)) : 0;
   const a = input.slice();
-  const offTarget = (Number.EPSILON * Math.max(scale, Number.MIN_VALUE)) ** 2;
+  scaleByPowerOfTwo(a, -exponent);
+  let scaledMax = 0;
+  for (const value of a) scaledMax = Math.max(scaledMax, Math.abs(value));
+  const offTarget = (Number.EPSILON * Math.max(scaledMax, Number.MIN_VALUE)) ** 2;
   for (let sweep = 0; sweep < maxSweeps; sweep += 1) {
     let off = 0;
     for (let p = 0; p < n; p += 1) {
       for (let q = p + 1; q < n; q += 1) off += (a[p * n + q] ?? 0) ** 2;
     }
-    if (off <= offTarget) return sortedDiagonal(a, n);
+    if (off <= offTarget) {
+      const values = sortedDiagonal(a, n);
+      scaleByPowerOfTwo(values, exponent);
+      for (const value of values) {
+        if (!Number.isFinite(value)) throw new RangeError('eigenvalue is not representable as a finite double');
+      }
+      return values;
+    }
 
     for (let p = 0; p < n - 1; p += 1) {
       for (let q = p + 1; q < n; q += 1) {
@@ -88,6 +104,17 @@ export function symmetricEigenvalues(input: Float64Array, n: number, maxSweeps =
     }
   }
   throw new Error(`Jacobi eigenvalue iteration did not converge in ${maxSweeps} sweeps`);
+}
+
+/** x * 2^k in place, in factors 2^+-1000 so the factor itself never over/underflows. */
+function scaleByPowerOfTwo(values: Float64Array, k: number): void {
+  let remaining = k;
+  while (remaining !== 0) {
+    const chunk = Math.max(-1000, Math.min(1000, remaining));
+    const factor = 2 ** chunk;
+    for (let i = 0; i < values.length; i += 1) values[i] = (values[i] ?? 0) * factor;
+    remaining -= chunk;
+  }
 }
 
 function sortedDiagonal(a: Float64Array, n: number): Float64Array {
