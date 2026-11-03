@@ -13,7 +13,9 @@
     "evidence:mesh": "npm run build && node dist/src/mesh/evidence-cli.js --write",
     "evidence:mesh:check": "npm run build && node dist/src/mesh/evidence-cli.js",
     "evidence:object": "npm run build && node dist/src/object/evidence-cli.js --write",
-    "evidence:object:check": "npm run build && node dist/src/object/evidence-cli.js"
+    "evidence:object:check": "npm run build && node dist/src/object/evidence-cli.js",
+    "evidence:replay": "npm run build && node dist/src/replay/evidence-cli.js --write",
+    "evidence:replay:check": "npm run build && node dist/src/replay/evidence-cli.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

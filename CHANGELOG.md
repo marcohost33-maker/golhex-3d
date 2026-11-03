@@ -9,6 +9,12 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- `src/replay/` (ROADMAP-#10): Event-Sourcing + A/B-Replay fuer die FVM-Diffusion. Kanonischer
+  Event-Log `golhex-fvm-event-log-v1` (Floats als IEEE-754-Bitmuster, strikte Validierung), Hash je
+  Checkpoint (explizit Little-Endian), A/B mit erstem divergentem Checkpoint, Differenzfeld und Labels
+  `identical/damped/undetermined/sensitive/unstable/stochastic`. Kontraktions-Gate aus dem Satz
+  "doppelt stochastische Schrittmatrix unter CFL" plus Rundungszuschlag. Evidenz `evidence/replay/`,
+  Doku `docs/EVENT_REPLAY.md`, Tests `tests/replay.test.ts` (Mutationsprobe 9/9).
 - FVM no-flux-Rand V&V (Issue #23): unabhaengiges numpy-Orakel `research/fvm_neumann_oracle.py`,
   Evidenz `evidence/fvm-neumann-v1.json`, Spektral-Hilfen `src/validation/fvm-spectral.ts`,
   CI-Gate `tests/fvm-neumann.test.ts`, Befund `docs/FVM_neumann_VV.md` (lateraler Rand O(h)).
