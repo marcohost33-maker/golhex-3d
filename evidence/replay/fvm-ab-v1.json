@@ -15,7 +15,7 @@
     "initial": "zero",
     "dt": 0.3
   },
-  "logs": {
+  "artifacts": {
     "log-a.json": {
       "path": "evidence/replay/log-a.json",
       "sha256": "5213d969086550880efe9634d6ba35f1706fa4cbeef9cbb37a4bd184ba0ebea7"
@@ -27,6 +27,10 @@
     "log-c.json": {
       "path": "evidence/replay/log-c.json",
       "sha256": "1abd9e9c00bd7710377cdc2dea56cc748da57ef373a9da1d0cb7ad4e33838615"
+    },
+    "diff-a-vs-b.svg": {
+      "path": "evidence/replay/diff-a-vs-b.svg",
+      "sha256": "1148a27f7cc11e43088b8463fdb770574c7170045a76d26c50d9787aa9f49d13"
     }
   },
   "logA": {
@@ -74,7 +78,9 @@
   "ab": {
     "a-vs-a": {
       "label": "identical",
+      "decision": "none",
       "contractionHolds": true,
+      "maxBudgetRatio": null,
       "selfReplayReproducible": {
         "a": true,
         "b": true
@@ -96,7 +102,9 @@
     },
     "a-vs-b (first impulse +2^-30)": {
       "label": "damped",
+      "decision": "certified",
       "contractionHolds": true,
+      "maxBudgetRatio": 0.040221642166755896,
       "selfReplayReproducible": {
         "a": true,
         "b": true
@@ -118,7 +126,9 @@
     },
     "a-vs-c (last impulse +2^-20)": {
       "label": "undetermined",
+      "decision": "none",
       "contractionHolds": true,
+      "maxBudgetRatio": null,
       "selfReplayReproducible": {
         "a": true,
         "b": true

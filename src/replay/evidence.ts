@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
 import { maxStableTimeStep } from '../core/fvm.js';
 import { binary64Units } from '../audit/binary64-exact.js';
 import { compareExactMass } from '../audit/float64-mass-ledger.js';
-import { compareEventLogs, type AbReport } from './ab-replay.js';
+import { compareEventLogs, differenceField, type AbReport } from './ab-replay.js';
+import { differenceFieldSvg } from '../view/difference-svg.js';
 import {
   applyFvmCommand, encodeEventLog, eventLogHash, initialField, replayEventLog, type FvmEventLog, type FvmLogHeader,
 } from './event-log.js';
@@ -54,7 +55,9 @@ export function referenceLogs(): { readonly a: FvmEventLog; readonly b: FvmEvent
 function summary(report: AbReport): Record<string, unknown> {
   return {
     label: report.label,
+    decision: report.decision,
     contractionHolds: report.contractionHolds,
+    maxBudgetRatio: report.maxBudgetRatio,
     selfReplayReproducible: report.selfReplayReproducible,
     firstDivergentIndex: report.firstDivergentIndex,
     lastAgreeingIndex: report.lastAgreeingIndex,
@@ -68,8 +71,14 @@ function summary(report: AbReport): Record<string, unknown> {
 
 export function buildReplayEvidence(): { readonly json: Record<string, unknown>; readonly logs: Record<string, string> } {
   const { a, b, c } = referenceLogs();
-  const logs = { 'log-a.json': encodeEventLog(a), 'log-b.json': encodeEventLog(b), 'log-c.json': encodeEventLog(c) };
   const replayA = replayEventLog(a);
+  const replayB = replayEventLog(b);
+  const svg = differenceFieldSvg(differenceField(replayA.final, replayB.final), a.header.shape, {
+    title: 'Differenzfeld A - B nach dem letzten Event (Impuls +2^-30, FVM, 6x6x4)',
+  });
+  const logs = {
+    'log-a.json': encodeEventLog(a), 'log-b.json': encodeEventLog(b), 'log-c.json': encodeEventLog(c), 'diff-a-vs-b.svg': svg,
+  };
   // Exact stored-mass ledger after every event of A (units of 2^-1074).
   let field = initialField(a.header);
   const massLedger = a.events.map((event, k) => {
@@ -97,7 +106,7 @@ export function buildReplayEvidence(): { readonly json: Record<string, unknown>;
         initial: 'zero',
         dt: maxStableTimeStep(REFERENCE_HEADER.geometry, REFERENCE_HEADER.diffusivity),
       },
-      logs: Object.fromEntries(Object.entries(logs).map(([name, text]) => [name, {
+      artifacts: Object.fromEntries(Object.entries(logs).map(([name, text]) => [name, {
         path: `${REPLAY_EVIDENCE_DIR}/${name}`,
         sha256: createHash('sha256').update(text, 'utf8').digest('hex'),
       }])),

@@ -15,6 +15,19 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `identical/damped/undetermined/sensitive/unstable/stochastic`. Kontraktions-Gate aus dem Satz
   "doppelt stochastische Schrittmatrix unter CFL" plus Rundungszuschlag. Evidenz `evidence/replay/`,
   Doku `docs/EVENT_REPLAY.md`, Tests `tests/replay.test.ts` (Mutationsprobe 9/9).
+- Review-Runde 2 zu ROADMAP-#10:
+  - `src/replay/fvm-certificate.ts` ersetzt den heuristischen Rundungszuschlag durch ein exaktes
+    a-posteriori-Zertifikat. Gemessen wird die Abweichung `e = v - T_w u` je Teilschritt, dyadisch
+    exakt, gegen das hergeleitete Budget `32 u M_i + 16·2^-1074`. Damit faellt auch ein
+    daempfender Fehloperator auf, den die Wachstumspruefung nicht sieht.
+  - `explicitStencilWeights()` in `src/core/fvm.ts` ist ein reiner Audit-Export; Loeserpfade
+    unveraendert.
+  - Differenzfeld-Ansicht `src/view/difference-svg.ts` (RdBu, symmetrische Grenzen) mit Evidenz
+    `evidence/replay/diff-a-vs-b.svg`.
+  - Haertung: Grenzen fuer Zellen, Events und Textlaenge; Replay-Budget nach Messung auf 10^7
+    Zell-Schritte.
+  - A/B wiederverwendet den Hauptlauf als ersten Selbst-Replay.
+  - Mutationsprobe 17/17.
 - FVM no-flux-Rand V&V (Issue #23): unabhaengiges numpy-Orakel `research/fvm_neumann_oracle.py`,
   Evidenz `evidence/fvm-neumann-v1.json`, Spektral-Hilfen `src/validation/fvm-spectral.ts`,
   CI-Gate `tests/fvm-neumann.test.ts`, Befund `docs/FVM_neumann_VV.md` (lateraler Rand O(h)).

@@ -6,13 +6,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { applyLaplacian, diffusionStep, maxStableTimeStep } from '../src/core/fvm.js';
+import { applyLaplacian, diffusionStep, explicitStencilWeights, maxStableTimeStep } from '../src/core/fvm.js';
+import { binary64Units } from '../src/audit/binary64-exact.js';
 import { withinRelativeMassTolerance } from '../src/audit/float64-mass-ledger.js';
 import {
   compareEventLogs, compareReplays, differenceField, fieldDistance, fvmReplayDynamics, type ReplayDynamics,
 } from '../src/replay/ab-replay.js';
 import {
-  MAX_REPLAY_CELL_STEPS, decodeEventLog, encodeEventLog, eventLogHash, float64ToHex, fvmStateHash, hexToFloat64,
+  auditSubstep, certifyDiffuseCommand, dyadicAdd, dyadicCompare, dyadicOf, dyadicSub, dyadicToNumber, neighbourTable,
+} from '../src/replay/fvm-certificate.js';
+import { RDBU_7, differenceFieldSvg, divergingColour } from '../src/view/difference-svg.js';
+import {
+  MAX_EVENTS, MAX_LOG_TEXT_LENGTH, MAX_REPLAY_CELLS, MAX_REPLAY_CELL_STEPS, decodeEventLog, encodeEventLog, eventLogHash, float64ToHex, fvmStateHash, hexToFloat64,
   replayEventLog, validateEventLog, type FvmCommand, type FvmEventLog, type FvmLogHeader,
 } from '../src/replay/event-log.js';
 import { REPLAY_EVIDENCE_DIR, REPLAY_EVIDENCE_PATH, buildReplayEvidence, referenceLogs } from '../src/replay/evidence.js';
@@ -273,7 +278,17 @@ const ULP_GROWTH_B = ULP_GROWTH_A.replace('"amount":"404066de64280000"', '"amoun
 test('rounding regime: a ULP-level growth of the difference is damped, not sensitive', () => {
   const report = compareEventLogs(decodeEventLog(ULP_GROWTH_A), decodeEventLog(ULP_GROWTH_B));
   assert.equal(report.label, 'damped');
+  assert.equal(report.decision, 'certified');
   assert.equal(report.contractionHolds, true);
+  // The growing step is PROVEN to be rounding: its exact slack covers the growth.
+  for (let i = 1; i < report.checkpoints.length; i += 1) {
+    const c = report.checkpoints[i]!;
+    if (!c.certificate) continue;
+    assert.equal(c.certificate.reason, 'certified');
+    assert.ok(c.distance.linf <= report.checkpoints[i - 1]!.distance.linf + c.certificate.certifiedSlack * (1 + 1e-9));
+  }
+  // The heuristic fallback agrees on this fixture.
+  assert.equal(compareEventLogs(decodeEventLog(ULP_GROWTH_A), decodeEventLog(ULP_GROWTH_B), { decision: 'heuristic' }).label, 'damped');
   const grew = report.checkpoints.filter((c, i) => i > 0 && c.amplification !== null
     && c.distance.linf > report.checkpoints[i - 1]!.distance.linf);
   assert.ok(grew.length >= 1, 'fixture must contain a step where rounding grows the measured difference');
@@ -291,41 +306,66 @@ test('diffuse commands conserve stored mass to the documented R2 tolerance', () 
   }
 });
 
-/** The production FVM with its CFL guard removed: dt = 2x the bound (negative centre weight). */
-function unguardedMutant(h: FvmLogHeader): ReplayDynamics<Float64Array, FvmCommand> {
-  const production = fvmReplayDynamics(h);
-  return {
-    ...production,
-    id: 'mutant-unguarded-2xcfl',
-    apply: (state, command) => {
-      if (command.kind !== 'diffuse') return production.apply(state, command);
-      let u: Float64Array = state;
-      for (let s = 0; s < command.steps; s += 1) {
-        const lap = applyLaplacian(u, h.shape, h.geometry);
-        const next = new Float64Array(u.length);
-        for (let i = 0; i < u.length; i += 1) next[i] = u[i]! + 2 * command.dt * h.diffusivity * lap[i]!;
-        u = next;
-      }
-      return u;
-    },
+/** Explicit step u + k dt D L(u) WITHOUT the CFL guard or hull clamp (k = 2: negative centre weight). */
+function scaledStep(k: number) {
+  return (u: Float64Array, shape: FvmLogHeader['shape'], p: { edgeLength: number; height: number; diffusivity: number; dt: number }): Float64Array => {
+    const lap = applyLaplacian(u, shape, p);
+    const next = new Float64Array(u.length);
+    for (let i = 0; i < u.length; i += 1) next[i] = u[i]! + k * p.dt * p.diffusivity * lap[i]!;
+    return next;
   };
 }
 
-test('negative control: an unguarded 2xCFL step is labelled sensitive, then unstable', () => {
+test('negative control: an unguarded 2xCFL step fails the certificate (sensitive, then unstable)', () => {
   const events: FvmCommand[] = [{ kind: 'inject', cell: 27, amount: 1 }, { kind: 'diffuse', dt: DT, steps: 3 }];
   const eventsB: FvmCommand[] = [{ kind: 'inject', cell: 27, amount: 1.001 }, { kind: 'diffuse', dt: DT, steps: 3 }];
-  const short = compareReplays(unguardedMutant(header), events, eventsB, { growthLimit: 1e12 });
+  const mutant = fvmReplayDynamics(header, { step: scaledStep(2) });
+  const short = compareReplays(mutant, events, eventsB, { growthLimit: 1e12 });
   assert.equal(short.label, 'sensitive');
+  assert.equal(short.decision, 'certified');
   assert.equal(short.contractionHolds, false);
-  assert.ok(short.maxAmplification !== null && short.maxAmplification > 1);
-  // The production dynamics on the same pair are contractive.
-  assert.equal(compareReplays(fvmReplayDynamics(header), events, eventsB).label, 'damped');
+  assert.equal(short.checkpoints[2]!.certificate?.reason, 'fidelity');
+  assert.ok(short.maxBudgetRatio !== null && short.maxBudgetRatio > 1e10, 'deviation is far outside rounding');
+  // The production dynamics on the same pair are certified contractive.
+  const production = compareReplays(fvmReplayDynamics(header), events, eventsB);
+  assert.equal(production.label, 'damped');
+  assert.equal(production.decision, 'certified');
 
   const long = [{ kind: 'inject', cell: 27, amount: 1 }, ...Array.from({ length: 12 }, () => ({ kind: 'diffuse', dt: DT, steps: 4 }))] as FvmCommand[];
   const longB = [{ kind: 'inject', cell: 27, amount: 1.001 }, ...long.slice(1)];
-  const blowUp = compareReplays(unguardedMutant(header), long, longB, { growthLimit: 1e6 });
+  const blowUp = compareReplays(fvmReplayDynamics(header, { step: scaledStep(2) }), long, longB, { growthLimit: 1e6 });
   assert.equal(blowUp.label, 'unstable');
   assert.ok(blowUp.cumulativeAmplification > 1e6);
+});
+
+test('negative control: a DAMPING but wrong operator is caught by fidelity, not by growth', () => {
+  // k = 0.5: half the diffusion. Still contractive, the difference shrinks, but it
+  // is not T_w: a growth-only check (the former heuristic) cannot see this.
+  const events: FvmCommand[] = [{ kind: 'inject', cell: 27, amount: 1 }, { kind: 'diffuse', dt: DT, steps: 2 }];
+  const eventsB: FvmCommand[] = [{ kind: 'inject', cell: 27, amount: 1.001 }, { kind: 'diffuse', dt: DT, steps: 2 }];
+  const certified = compareReplays(fvmReplayDynamics(header, { step: scaledStep(0.5) }), events, eventsB);
+  assert.equal(certified.label, 'sensitive');
+  assert.equal(certified.checkpoints[2]!.certificate?.reason, 'fidelity');
+  assert.ok(certified.maxAmplification! < 1, 'the measured difference did shrink');
+  const heuristic = compareReplays(fvmReplayDynamics(header, { step: scaledStep(0.5), decision: 'heuristic' }), events, eventsB);
+  assert.equal(heuristic.label, 'damped', 'documented blind spot of the heuristic path');
+  assert.equal(heuristic.decision, 'heuristic');
+});
+
+test('certificate reasons: inadmissible dt and inconsistent recomputation', () => {
+  const field = new Float64Array(60).fill(1);
+  field[3] = 2;
+  const params = { ...header.geometry, diffusivity: 1 };
+  const inadmissible = certifyDiffuseCommand(field, field, field, field, header.shape, { ...params, dt: DT * 1.5 }, 1, diffusionStep);
+  assert.equal(inadmissible.reason, 'inadmissible');
+  assert.equal(inadmissible.holds, false);
+  const next = diffusionStep(field, header.shape, { ...params, dt: DT });
+  const tampered = next.slice();
+  tampered[7] = tampered[7]! + 2 ** -50;
+  assert.equal(certifyDiffuseCommand(field, field, next, tampered, header.shape, { ...params, dt: DT }, 1, diffusionStep).reason, 'inconsistent');
+  const ok = certifyDiffuseCommand(field, field, next, next, header.shape, { ...params, dt: DT }, 1, diffusionStep);
+  assert.equal(ok.reason, 'certified');
+  assert.equal(ok.certifiedSlack, 0);
 });
 
 test('negative control: hidden state makes a log irreproducible and is labelled stochastic', () => {
@@ -380,8 +420,154 @@ test('committed replay evidence and logs reproduce byte for byte', () => {
   for (const [name, text] of Object.entries(logs)) {
     const committed = readFileSync(`${REPLAY_EVIDENCE_DIR}/${name}`, 'utf8');
     assert.equal(committed, text, name);
-    assert.equal(encodeEventLog(decodeEventLog(committed)), committed, `${name} is canonical`);
+    if (name.endsWith('.json')) assert.equal(encodeEventLog(decodeEventLog(committed)), committed, `${name} is canonical`);
   }
-  const ab = (json.ab as Record<string, { label: string }>);
+  assert.ok(Object.keys(logs).includes('diff-a-vs-b.svg'));
+  const ab = (json.ab as Record<string, { label: string; decision: string }>);
   assert.deepEqual(Object.values(ab).map((r) => r.label), ['identical', 'damped', 'undetermined']);
+  assert.equal(ab['a-vs-b (first impulse +2^-30)']!.decision, 'certified');
+});
+
+/** Independent reference: e_i in global units of 2^-2148 (the first, slower implementation). */
+function referenceErrors(before: Float64Array, after: Float64Array, shape: FvmLogHeader['shape'], params: { edgeLength: number; height: number; diffusivity: number; dt: number }): bigint[] {
+  const w = explicitStencilWeights(params)!;
+  const wl = binary64Units(w.lateral);
+  const wz = binary64Units(w.vertical);
+  const table = neighbourTable(shape);
+  return Array.from(before, (_, i) => {
+    const ui = binary64Units(before[i]!);
+    let ref = ui << 1074n;
+    for (const j of table.lateral[i]!) ref += wl * (binary64Units(before[j]!) - ui);
+    for (const j of table.vertical[i]!) ref += wz * (binary64Units(before[j]!) - ui);
+    return (binary64Units(after[i]!) << 1074n) - ref;
+  });
+}
+
+test('certificate arithmetic: dyadic audit equals an independent global-unit implementation', () => {
+  const random = rng(77);
+  let compared = 0;
+  for (let trial = 0; trial < 40; trial += 1) {
+    const shape = { width: 2 + Math.floor(random() * 4), height: 2 + Math.floor(random() * 3), depth: 1 + Math.floor(random() * 3) };
+    const geometry = { edgeLength: 0.4 + random() * 2, height: 0.4 + random() * 2 };
+    const diffusivity = 0.1 + random() * 3;
+    const params = { ...geometry, diffusivity, dt: maxStableTimeStep(geometry, diffusivity) * (random() < 0.5 ? 1 : random()) };
+    const scale = 10 ** (Math.floor(random() * 40) - 20);
+    const before = Float64Array.from({ length: shape.width * shape.height * shape.depth }, () => (random() - 0.2) * scale);
+    // Mix production steps and arbitrary "after" fields so large errors are compared too.
+    const after = random() < 0.6 ? diffusionStep(before, shape, params) : Float64Array.from(before, (x) => x * (1 + (random() - 0.5) * 1e-3));
+    const expected = referenceErrors(before, after, shape, params);
+    const audit = auditSubstep(before, after, shape, params);
+    audit.errors.forEach((e, i) => {
+      const asUnits = e.m === 0n ? 0n : e.m << BigInt(e.e + 2148);
+      assert.equal(asUnits, expected[i], `trial ${trial} cell ${i}`);
+      compared += 1;
+    });
+  }
+  assert.ok(compared > 500);
+});
+
+test('dyadic helpers: exact decomposition, comparison and display rounding', () => {
+  for (const x of [1, -1, 0.1, 2 ** -1074, -(2 ** -1022), Number.MAX_VALUE, 3 * 2 ** -60, 1e300, -0]) {
+    const d = dyadicOf(x);
+    assert.equal(dyadicToNumber(d), Object.is(x, -0) ? 0 : x, String(x));
+  }
+  assert.throws(() => dyadicOf(Number.NaN), RangeError);
+  assert.equal(dyadicCompare(dyadicOf(0.1), dyadicOf(0.1 + 2 ** -56)), -1);
+  assert.equal(dyadicCompare(dyadicAdd(dyadicOf(2 ** -1074), dyadicOf(1)), dyadicOf(1)), 1, 'no absorption');
+  assert.equal(dyadicCompare(dyadicSub(dyadicOf(1), dyadicOf(1)), dyadicOf(0)), 0);
+});
+
+test('fidelity budget has teeth in both directions and the solver constant is benchmarked', () => {
+  const shape = header.shape;
+  const params = { ...header.geometry, diffusivity: 1, dt: DT };
+  const random = rng(5);
+  const before = Float64Array.from({ length: 60 }, () => random() * 10);
+  const after = diffusionStep(before, shape, params);
+  const audit = auditSubstep(before, after, shape, params);
+  assert.equal(audit.withinBudget, true);
+  assert.ok(audit.maxErrorInUnitsOfUM > 0, 'production rounding is nonzero here (budget 0 would reject it)');
+  const cellMax = (i: number): number => Math.max(Math.abs(before[i]!), ...neighbourTable(shape).lateral[i]!.concat(neighbourTable(shape).vertical[i]!).map((j) => Math.abs(before[j]!)));
+  const u = 2 ** -53;
+  for (const [factor, expected] of [[8, true], [64, false]] as const) {
+    const moved = after.slice();
+    moved[17] = moved[17]! + factor * u * cellMax(17);
+    assert.equal(auditSubstep(before, moved, shape, params).withinBudget, expected, `perturbation ${factor} u M`);
+  }
+});
+
+test('fidelity across magnitudes: production steps certify from subnormal to 1e300 fields', () => {
+  const random = rng(4242);
+  let worst = 0;
+  for (const scale of [2 ** -1074 * 1e3, 1e-300, 1e-150, 1e-8, 1, 1e8, 1e150, 1e300]) {
+    for (let trial = 0; trial < 6; trial += 1) {
+      const geometry = { edgeLength: 0.5 + random(), height: 0.5 + random() };
+      const params = { ...geometry, diffusivity: 0.3 + random(), dt: 0 };
+      const dt = maxStableTimeStep(geometry, params.diffusivity) * (trial % 2 === 0 ? 1 : random());
+      const before = Float64Array.from({ length: 60 }, () => random() * scale);
+      const after = diffusionStep(before, header.shape, { ...params, dt });
+      const audit = auditSubstep(before, after, header.shape, { ...params, dt });
+      assert.equal(audit.withinBudget, true, `scale ${scale} trial ${trial}`);
+      if (scale >= 1e-300) worst = Math.max(worst, audit.maxErrorInUnitsOfUM);
+    }
+  }
+  // Benchmark gate: the derived budget is 32 u M; the solver uses a small fraction.
+  assert.ok(worst <= 4, `measured rounding constant ${worst} u M`);
+});
+
+test('hardening: cell, event and text-size limits fail closed', () => {
+  assert.throws(() => validateEventLog({ header: { ...header, shape: { width: 1024, height: 1024, depth: 2 } }, events: [] }), /cells/);
+  assert.ok(MAX_REPLAY_CELLS >= 1 << 20);
+  const many = Array.from({ length: MAX_EVENTS + 1 }, () => ({ kind: 'inject', cell: 0, amount: 0 }) as FvmCommand);
+  assert.throws(() => validateEventLog({ header, events: many }), /events/);
+  assert.throws(() => decodeEventLog(' '.repeat(MAX_LOG_TEXT_LENGTH + 1)), /exceeds/);
+  assert.throws(() => decodeEventLog(42 as unknown as string), TypeError);
+});
+
+test('difference view: deterministic SVG, symmetric diverging scale, argmax outlined', () => {
+  const d = new Float64Array(60);
+  d[7] = 2;
+  d[30] = -1;
+  const svg = differenceFieldSvg(d, header.shape, { title: 'T <&>' });
+  assert.equal(svg, differenceFieldSvg(d, header.shape, { title: 'T <&>' }));
+  assert.equal((svg.match(/<polygon /g) ?? []).length, 60);
+  assert.ok(svg.includes('T &lt;&amp;&gt;'), 'title is escaped');
+  assert.ok(svg.includes(`fill="${RDBU_7[6]}" stroke="#000"`), 'the maximum is the red end and outlined');
+  assert.ok(svg.includes(`fill="${divergingColour(-0.5)}"`), 'the symmetric scale maps -1 to t = -0.5');
+  assert.equal(divergingColour(0), RDBU_7[3]);
+  assert.equal(divergingColour(-1), RDBU_7[0]);
+  const zero = differenceFieldSvg(new Float64Array(60), header.shape);
+  assert.equal((zero.match(new RegExp(`fill="${RDBU_7[3]}"`, 'g')) ?? []).length, 60 + 1, 'all cells neutral (+ legend midpoint)');
+  assert.throws(() => differenceFieldSvg(new Float64Array(5), header.shape), RangeError);
+  assert.throws(() => differenceFieldSvg(Float64Array.from({ length: 60 }, () => Number.NaN), header.shape), RangeError);
+  assert.throws(() => divergingColour(1.5), RangeError);
+});
+
+test('negative control: hidden dependence on the command object (not the state) is stochastic', () => {
+  // Deterministic per list (self-replay passes), but equal input + equal command
+  // values give unequal outputs between A and B: only the equal-input check sees it.
+  const eventsA = baseLog().events.map((e) => ({ ...e }));
+  const eventsB = baseLog().events.map((e) => ({ ...e }));
+  const marked = new WeakSet<object>(eventsB);
+  const production = fvmReplayDynamics(header, { decision: 'heuristic' });
+  const leaky: ReplayDynamics<Float64Array, FvmCommand> = {
+    ...production,
+    id: 'mutant-command-identity',
+    apply: (state, command) => {
+      const next = production.apply(state, command);
+      if (marked.has(command) && command.kind === 'diffuse') next[0] = next[0]! + 2 ** -40;
+      return next;
+    },
+  };
+  const report = compareReplays(leaky, eventsA, eventsB);
+  assert.deepEqual(report.selfReplayReproducible, { a: true, b: true });
+  assert.equal(report.label, 'stochastic');
+});
+
+test('heuristic fallback still detects real amplification (2xCFL mutant without certifier)', () => {
+  const events: FvmCommand[] = [{ kind: 'inject', cell: 27, amount: 1 }, { kind: 'diffuse', dt: DT, steps: 3 }];
+  const eventsB: FvmCommand[] = [{ kind: 'inject', cell: 27, amount: 1.001 }, { kind: 'diffuse', dt: DT, steps: 3 }];
+  const report = compareReplays(fvmReplayDynamics(header, { step: scaledStep(2), decision: 'heuristic' }), events, eventsB, { growthLimit: 1e12 });
+  assert.equal(report.decision, 'heuristic');
+  assert.equal(report.label, 'sensitive');
+  assert.ok(report.checkpoints.every((c) => c.certificate === null));
 });

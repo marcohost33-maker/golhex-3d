@@ -9,14 +9,25 @@
 // 0). The state hash covers the field bytes in explicit little-endian order,
 // independent of the host's endianness.
 import { createHash } from 'node:crypto';
-import { diffusionStep } from '../core/fvm.js';
+import { diffusionStep, type DiffusionParameters } from '../core/fvm.js';
 import { validateShape, type GridShape } from '../hex/grid.js';
 
 export const EVENT_LOG_SCHEMA = 'golhex-fvm-event-log-v1';
 export const FVM_STATE_HASH_SCHEMA = 'golhex-fvm-state-hash-v1';
 
-/** Upper bound on cells * diffusion substeps per replay (fail closed, not a hang). */
-export const MAX_REPLAY_CELL_STEPS = 50_000_000;
+/**
+ * Upper bound on cells * diffusion substeps per replay (fail closed, not a hang).
+ * Measured 2026-11-03 (Node 22, this container): ~1e6 cell-steps/s for a plain
+ * replay, so the bound is ~10 s per replay; an exactly certified A/B costs more
+ * (docs/EVENT_REPLAY.md, benchmark).
+ */
+export const MAX_REPLAY_CELL_STEPS = 10_000_000;
+/** Upper bound on grid cells (a field is allocated before any event runs). */
+export const MAX_REPLAY_CELLS = 1 << 20;
+/** Upper bound on events per log. */
+export const MAX_EVENTS = 100_000;
+/** Upper bound on the canonical text accepted by decodeEventLog (bytes of UTF-16 code units). */
+export const MAX_LOG_TEXT_LENGTH = 16 * 1024 * 1024;
 /** Upper bound on substeps of a single diffuse command. */
 export const MAX_DIFFUSE_STEPS = 1_000_000;
 
@@ -105,6 +116,7 @@ export function validateEventLog(log: FvmEventLog): FvmEventLog {
     width: rawShape.width as number, height: rawShape.height as number, depth: rawShape.depth as number,
   });
   validateShape(shape);
+  if (cellCount(shape) > MAX_REPLAY_CELLS) throw new RangeError(`grid exceeds ${MAX_REPLAY_CELLS} cells`);
   const rawGeometry = assertExactKeys('geometry', header.geometry, ['edgeLength', 'height']);
   const geometry = Object.freeze({
     edgeLength: assertPositive('geometry.edgeLength', rawGeometry.edgeLength),
@@ -124,6 +136,7 @@ export function validateEventLog(log: FvmEventLog): FvmEventLog {
   }
 
   if (!Array.isArray(root.events)) throw new TypeError('events must be an array');
+  if (root.events.length > MAX_EVENTS) throw new RangeError(`log exceeds ${MAX_EVENTS} events`);
   const cells = cellCount(shape);
   const assertCell = (name: string, value: unknown): number => {
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value >= cells) {
@@ -213,6 +226,8 @@ function decodeCommand(raw: unknown, index: number): FvmCommand {
  * byte-identical to the canonical re-encoding (no silent normalisation).
  */
 export function decodeEventLog(text: string): FvmEventLog {
+  if (typeof text !== 'string') throw new TypeError('event log text must be a string');
+  if (text.length > MAX_LOG_TEXT_LENGTH) throw new RangeError(`event log text exceeds ${MAX_LOG_TEXT_LENGTH} characters`);
   const root = assertExactKeys('log', JSON.parse(text), ['schema', 'header', 'events']);
   if (root.schema !== EVENT_LOG_SCHEMA) throw new TypeError(`unsupported event-log schema ${JSON.stringify(root.schema)}`);
   const header = assertExactKeys('header', root.header, ['shape', 'geometry', 'diffusivity', 'initial']);
@@ -263,8 +278,18 @@ export function initialField(header: FvmLogHeader): Float64Array {
   return field;
 }
 
-/** Applies one command to a copy of `field`; never mutates the input. */
-export function applyFvmCommand(field: Float64Array, header: FvmLogHeader, command: FvmCommand): Float64Array {
+export type FvmSubstep = (field: Float64Array, shape: GridShape, parameters: DiffusionParameters) => Float64Array;
+
+/**
+ * Applies one command to a copy of `field`; never mutates the input. `step` is
+ * the explicit substep (production: diffusionStep); tests inject mutants here.
+ */
+export function applyFvmCommand(
+  field: Float64Array,
+  header: FvmLogHeader,
+  command: FvmCommand,
+  step: FvmSubstep = diffusionStep,
+): Float64Array {
   switch (command.kind) {
     case 'inject': {
       const next = field.slice();
@@ -281,7 +306,7 @@ export function applyFvmCommand(field: Float64Array, header: FvmLogHeader, comma
     case 'diffuse': {
       const parameters = { ...header.geometry, diffusivity: header.diffusivity, dt: command.dt };
       let next = field;
-      for (let step = 0; step < command.steps; step += 1) next = diffusionStep(next, header.shape, parameters);
+      for (let k = 0; k < command.steps; k += 1) next = step(next, header.shape, parameters);
       return next === field ? field.slice() : next;
     }
   }

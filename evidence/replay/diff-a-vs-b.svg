@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 871.46 239.00" width="871.46" height="239.00" role="img" aria-labelledby="t">
+<title id="t">Differenzfeld A - B nach dem letzten Event (Impuls +2^-30, FVM, 6x6x4)</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="8" y="18" font-family="sans-serif" font-size="13" fill="#222">Differenzfeld A - B nach dem letzten Event (Impuls +2^-30, FVM, 6x6x4)</text>
+<g transform="translate(18.00 64.00)">
+<text x="-14.00" y="-20.00" font-family="sans-serif" font-size="11" fill="#444">z = 0</text>
+<polygon points="12.12,-7.00 12.12,7.00 0.00,14.00 -12.12,7.00 -12.12,-7.00 0.00,-14.00" fill="#5496c5" stroke="#bbb" stroke-width="0.5"><title>cell 0 (q=0, r=0, z=0): -6.562e-12</title></polygon>
+<polygon points="36.37,-7.00 36.37,7.00 24.25,14.00 12.12,7.00 12.12,-7.00 24.25,-14.00" fill="#3d81ba" stroke="#bbb" stroke-width="0.5"><title>cell 1 (q=1, r=0, z=0): -7.491e-12</title></polygon>
+<polygon points="60.62,-7.00 60.62,7.00 48.50,14.00 36.37,7.00 36.37,-7.00 48.50,-14.00" fill="#276caf" stroke="#bbb" stroke-width="0.5"><title>cell 2 (q=2, r=0, z=0): -8.385e-12</title></polygon>
+<polygon points="84.87,-7.00 84.87,7.00 72.75,14.00 60.62,7.00 60.62,-7.00 72.75,-14.00" fill="#2166ac" stroke="#000" stroke-width="2"><title>cell 3 (q=3, r=0, z=0): -8.643e-12</title></polygon>
+<polygon points="109.12,-7.00 109.12,7.00 96.99,14.00 84.87,7.00 84.87,-7.00 96.99,-14.00" fill="#2e72b2" stroke="#bbb" stroke-width="0.5"><title>cell 4 (q=4, r=0, z=0): -8.116e-12</title></polygon>
+<polygon points="133.37,-7.00 133.37,7.00 121.24,14.00 109.12,7.00 109.12,-7.00 121.24,-14.00" fill="#4184bc" stroke="#bbb" stroke-width="0.5"><title>cell 5 (q=5, r=0, z=0): -7.340e-12</title></polygon>
+<polygon points="24.25,14.00 24.25,28.00 12.12,35.00 0.00,28.00 0.00,14.00 12.12,7.00" fill="#3d81ba" stroke="#bbb" stroke-width="0.5"><title>cell 6 (q=0, r=1, z=0): -7.491e-12</title></polygon>
+<polygon points="48.50,14.00 48.50,28.00 36.37,35.00 24.25,28.00 24.25,14.00 36.37,7.00" fill="#2b70b1" stroke="#bbb" stroke-width="0.5"><title>cell 7 (q=1, r=1, z=0): -8.221e-12</title></polygon>
+<polygon points="72.75,14.00 72.75,28.00 60.62,35.00 48.50,28.00 48.50,14.00 60.62,7.00" fill="#2267ad" stroke="#bbb" stroke-width="0.5"><title>cell 8 (q=2, r=1, z=0): -8.602e-12</title></polygon>
+<polygon points="96.99,14.00 96.99,28.00 84.87,35.00 72.75,28.00 72.75,14.00 84.87,7.00" fill="#2a6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 9 (q=3, r=1, z=0): -8.273e-12</title></polygon>
+<polygon points="121.24,14.00 121.24,28.00 109.12,35.00 96.99,28.00 96.99,14.00 109.12,7.00" fill="#4084bc" stroke="#bbb" stroke-width="0.5"><title>cell 10 (q=4, r=1, z=0): -7.366e-12</title></polygon>
+<polygon points="145.49,14.00 145.49,28.00 133.37,35.00 121.24,28.00 121.24,14.00 133.37,7.00" fill="#579ac7" stroke="#bbb" stroke-width="0.5"><title>cell 11 (q=5, r=1, z=0): -6.414e-12</title></polygon>
+<polygon points="36.37,35.00 36.37,49.00 24.25,56.00 12.12,49.00 12.12,35.00 24.25,28.00" fill="#276caf" stroke="#bbb" stroke-width="0.5"><title>cell 12 (q=0, r=2, z=0): -8.385e-12</title></polygon>
+<polygon points="60.62,35.00 60.62,49.00 48.50,56.00 36.37,49.00 36.37,35.00 48.50,28.00" fill="#2267ad" stroke="#bbb" stroke-width="0.5"><title>cell 13 (q=1, r=2, z=0): -8.602e-12</title></polygon>
+<polygon points="84.87,35.00 84.87,49.00 72.75,56.00 60.62,49.00 60.62,35.00 72.75,28.00" fill="#296eb0" stroke="#bbb" stroke-width="0.5"><title>cell 14 (q=2, r=2, z=0): -8.317e-12</title></polygon>
+<polygon points="109.12,35.00 109.12,49.00 96.99,56.00 84.87,49.00 84.87,35.00 96.99,28.00" fill="#3f83bb" stroke="#bbb" stroke-width="0.5"><title>cell 15 (q=3, r=2, z=0): -7.409e-12</title></polygon>
+<polygon points="133.37,35.00 133.37,49.00 121.24,56.00 109.12,49.00 109.12,35.00 121.24,28.00" fill="#5da0ca" stroke="#bbb" stroke-width="0.5"><title>cell 16 (q=4, r=2, z=0): -6.156e-12</title></polygon>
+<polygon points="157.62,35.00 157.62,49.00 145.49,56.00 133.37,49.00 133.37,35.00 145.49,28.00" fill="#83b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 17 (q=5, r=2, z=0): -5.008e-12</title></polygon>
+<polygon points="48.50,56.00 48.50,70.00 36.37,77.00 24.25,70.00 24.25,56.00 36.37,49.00" fill="#2166ac" stroke="#bbb" stroke-width="0.5"><title>cell 18 (q=0, r=3, z=0): -8.643e-12</title></polygon>
+<polygon points="72.75,56.00 72.75,70.00 60.62,77.00 48.50,70.00 48.50,56.00 60.62,49.00" fill="#2a6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 19 (q=1, r=3, z=0): -8.273e-12</title></polygon>
+<polygon points="96.99,56.00 96.99,70.00 84.87,77.00 72.75,70.00 72.75,56.00 84.87,49.00" fill="#3f83bb" stroke="#bbb" stroke-width="0.5"><title>cell 20 (q=2, r=3, z=0): -7.409e-12</title></polygon>
+<polygon points="121.24,56.00 121.24,70.00 109.12,77.00 96.99,70.00 96.99,56.00 109.12,49.00" fill="#5fa1cb" stroke="#bbb" stroke-width="0.5"><title>cell 21 (q=3, r=3, z=0): -6.097e-12</title></polygon>
+<polygon points="145.49,56.00 145.49,70.00 133.37,77.00 121.24,70.00 121.24,56.00 133.37,49.00" fill="#8fc0db" stroke="#bbb" stroke-width="0.5"><title>cell 22 (q=4, r=3, z=0): -4.672e-12</title></polygon>
+<polygon points="169.74,56.00 169.74,70.00 157.62,77.00 145.49,70.00 145.49,56.00 157.62,49.00" fill="#bad8e9" stroke="#bbb" stroke-width="0.5"><title>cell 23 (q=5, r=3, z=0): -3.509e-12</title></polygon>
+<polygon points="60.62,77.00 60.62,91.00 48.50,98.00 36.37,91.00 36.37,77.00 48.50,70.00" fill="#2e72b2" stroke="#bbb" stroke-width="0.5"><title>cell 24 (q=0, r=4, z=0): -8.116e-12</title></polygon>
+<polygon points="84.87,77.00 84.87,91.00 72.75,98.00 60.62,91.00 60.62,77.00 72.75,70.00" fill="#4084bc" stroke="#bbb" stroke-width="0.5"><title>cell 25 (q=1, r=4, z=0): -7.366e-12</title></polygon>
+<polygon points="109.12,77.00 109.12,91.00 96.99,98.00 84.87,91.00 84.87,77.00 96.99,70.00" fill="#5da0ca" stroke="#bbb" stroke-width="0.5"><title>cell 26 (q=2, r=4, z=0): -6.156e-12</title></polygon>
+<polygon points="133.37,77.00 133.37,91.00 121.24,98.00 109.12,91.00 109.12,77.00 121.24,70.00" fill="#8fc0db" stroke="#bbb" stroke-width="0.5"><title>cell 27 (q=3, r=4, z=0): -4.672e-12</title></polygon>
+<polygon points="157.62,77.00 157.62,91.00 145.49,98.00 133.37,91.00 133.37,77.00 145.49,70.00" fill="#c2ddeb" stroke="#bbb" stroke-width="0.5"><title>cell 28 (q=4, r=4, z=0): -3.283e-12</title></polygon>
+<polygon points="181.87,77.00 181.87,91.00 169.74,98.00 157.62,91.00 157.62,77.00 169.74,70.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 29 (q=5, r=4, z=0): -2.280e-12</title></polygon>
+<polygon points="72.75,98.00 72.75,112.00 60.62,119.00 48.50,112.00 48.50,98.00 60.62,91.00" fill="#4184bc" stroke="#bbb" stroke-width="0.5"><title>cell 30 (q=0, r=5, z=0): -7.340e-12</title></polygon>
+<polygon points="96.99,98.00 96.99,112.00 84.87,119.00 72.75,112.00 72.75,98.00 84.87,91.00" fill="#579ac7" stroke="#bbb" stroke-width="0.5"><title>cell 31 (q=1, r=5, z=0): -6.414e-12</title></polygon>
+<polygon points="121.24,98.00 121.24,112.00 109.12,119.00 96.99,112.00 96.99,98.00 109.12,91.00" fill="#83b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 32 (q=2, r=5, z=0): -5.008e-12</title></polygon>
+<polygon points="145.49,98.00 145.49,112.00 133.37,119.00 121.24,112.00 121.24,98.00 133.37,91.00" fill="#bad8e9" stroke="#bbb" stroke-width="0.5"><title>cell 33 (q=3, r=5, z=0): -3.509e-12</title></polygon>
+<polygon points="169.74,98.00 169.74,112.00 157.62,119.00 145.49,112.00 145.49,98.00 157.62,91.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 34 (q=4, r=5, z=0): -2.280e-12</title></polygon>
+<polygon points="193.99,98.00 193.99,112.00 181.87,119.00 169.74,112.00 169.74,98.00 181.87,91.00" fill="#e3eef3" stroke="#bbb" stroke-width="0.5"><title>cell 35 (q=5, r=5, z=0): -1.518e-12</title></polygon>
+</g>
+<g transform="translate(235.87 64.00)">
+<text x="-14.00" y="-20.00" font-family="sans-serif" font-size="11" fill="#444">z = 1</text>
+<polygon points="12.12,-7.00 12.12,7.00 0.00,14.00 -12.12,7.00 -12.12,-7.00 0.00,-14.00" fill="#5497c5" stroke="#bbb" stroke-width="0.5"><title>cell 36 (q=0, r=0, z=1): -6.553e-12</title></polygon>
+<polygon points="36.37,-7.00 36.37,7.00 24.25,14.00 12.12,7.00 12.12,-7.00 24.25,-14.00" fill="#3d81ba" stroke="#bbb" stroke-width="0.5"><title>cell 37 (q=1, r=0, z=1): -7.482e-12</title></polygon>
+<polygon points="60.62,-7.00 60.62,7.00 48.50,14.00 36.37,7.00 36.37,-7.00 48.50,-14.00" fill="#286caf" stroke="#bbb" stroke-width="0.5"><title>cell 38 (q=2, r=0, z=1): -8.375e-12</title></polygon>
+<polygon points="84.87,-7.00 84.87,7.00 72.75,14.00 60.62,7.00 60.62,-7.00 72.75,-14.00" fill="#2166ac" stroke="#bbb" stroke-width="0.5"><title>cell 39 (q=3, r=0, z=1): -8.633e-12</title></polygon>
+<polygon points="109.12,-7.00 109.12,7.00 96.99,14.00 84.87,7.00 84.87,-7.00 96.99,-14.00" fill="#2e72b3" stroke="#bbb" stroke-width="0.5"><title>cell 40 (q=4, r=0, z=1): -8.106e-12</title></polygon>
+<polygon points="133.37,-7.00 133.37,7.00 121.24,14.00 109.12,7.00 109.12,-7.00 121.24,-14.00" fill="#4185bc" stroke="#bbb" stroke-width="0.5"><title>cell 41 (q=5, r=0, z=1): -7.331e-12</title></polygon>
+<polygon points="24.25,14.00 24.25,28.00 12.12,35.00 0.00,28.00 0.00,14.00 12.12,7.00" fill="#3d81ba" stroke="#bbb" stroke-width="0.5"><title>cell 42 (q=0, r=1, z=1): -7.482e-12</title></polygon>
+<polygon points="48.50,14.00 48.50,28.00 36.37,35.00 24.25,28.00 24.25,14.00 36.37,7.00" fill="#2c70b1" stroke="#bbb" stroke-width="0.5"><title>cell 43 (q=1, r=1, z=1): -8.211e-12</title></polygon>
+<polygon points="72.75,14.00 72.75,28.00 60.62,35.00 48.50,28.00 48.50,14.00 60.62,7.00" fill="#2267ad" stroke="#bbb" stroke-width="0.5"><title>cell 44 (q=2, r=1, z=1): -8.592e-12</title></polygon>
+<polygon points="96.99,14.00 96.99,28.00 84.87,35.00 72.75,28.00 72.75,14.00 84.87,7.00" fill="#2a6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 45 (q=3, r=1, z=1): -8.263e-12</title></polygon>
+<polygon points="121.24,14.00 121.24,28.00 109.12,35.00 96.99,28.00 96.99,14.00 109.12,7.00" fill="#4084bc" stroke="#bbb" stroke-width="0.5"><title>cell 46 (q=4, r=1, z=1): -7.357e-12</title></polygon>
+<polygon points="145.49,14.00 145.49,28.00 133.37,35.00 121.24,28.00 121.24,14.00 133.37,7.00" fill="#579ac7" stroke="#bbb" stroke-width="0.5"><title>cell 47 (q=5, r=1, z=1): -6.406e-12</title></polygon>
+<polygon points="36.37,35.00 36.37,49.00 24.25,56.00 12.12,49.00 12.12,35.00 24.25,28.00" fill="#286caf" stroke="#bbb" stroke-width="0.5"><title>cell 48 (q=0, r=2, z=1): -8.375e-12</title></polygon>
+<polygon points="60.62,35.00 60.62,49.00 48.50,56.00 36.37,49.00 36.37,35.00 48.50,28.00" fill="#2267ad" stroke="#bbb" stroke-width="0.5"><title>cell 49 (q=1, r=2, z=1): -8.592e-12</title></polygon>
+<polygon points="84.87,35.00 84.87,49.00 72.75,56.00 60.62,49.00 60.62,35.00 72.75,28.00" fill="#296eb0" stroke="#bbb" stroke-width="0.5"><title>cell 50 (q=2, r=2, z=1): -8.307e-12</title></polygon>
+<polygon points="109.12,35.00 109.12,49.00 96.99,56.00 84.87,49.00 84.87,35.00 96.99,28.00" fill="#3f83bb" stroke="#bbb" stroke-width="0.5"><title>cell 51 (q=3, r=2, z=1): -7.400e-12</title></polygon>
+<polygon points="133.37,35.00 133.37,49.00 121.24,56.00 109.12,49.00 109.12,35.00 121.24,28.00" fill="#5ea0ca" stroke="#bbb" stroke-width="0.5"><title>cell 52 (q=4, r=2, z=1): -6.148e-12</title></polygon>
+<polygon points="157.62,35.00 157.62,49.00 145.49,56.00 133.37,49.00 133.37,35.00 145.49,28.00" fill="#83b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 53 (q=5, r=2, z=1): -5.001e-12</title></polygon>
+<polygon points="48.50,56.00 48.50,70.00 36.37,77.00 24.25,70.00 24.25,56.00 36.37,49.00" fill="#2166ac" stroke="#bbb" stroke-width="0.5"><title>cell 54 (q=0, r=3, z=1): -8.633e-12</title></polygon>
+<polygon points="72.75,56.00 72.75,70.00 60.62,77.00 48.50,70.00 48.50,56.00 60.62,49.00" fill="#2a6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 55 (q=1, r=3, z=1): -8.263e-12</title></polygon>
+<polygon points="96.99,56.00 96.99,70.00 84.87,77.00 72.75,70.00 72.75,56.00 84.87,49.00" fill="#3f83bb" stroke="#bbb" stroke-width="0.5"><title>cell 56 (q=2, r=3, z=1): -7.400e-12</title></polygon>
+<polygon points="121.24,56.00 121.24,70.00 109.12,77.00 96.99,70.00 96.99,56.00 109.12,49.00" fill="#5fa1cb" stroke="#bbb" stroke-width="0.5"><title>cell 57 (q=3, r=3, z=1): -6.089e-12</title></polygon>
+<polygon points="145.49,56.00 145.49,70.00 133.37,77.00 121.24,70.00 121.24,56.00 133.37,49.00" fill="#8fc0dc" stroke="#bbb" stroke-width="0.5"><title>cell 58 (q=4, r=3, z=1): -4.666e-12</title></polygon>
+<polygon points="169.74,56.00 169.74,70.00 157.62,77.00 145.49,70.00 145.49,56.00 157.62,49.00" fill="#bad8e9" stroke="#bbb" stroke-width="0.5"><title>cell 59 (q=5, r=3, z=1): -3.504e-12</title></polygon>
+<polygon points="60.62,77.00 60.62,91.00 48.50,98.00 36.37,91.00 36.37,77.00 48.50,70.00" fill="#2e72b3" stroke="#bbb" stroke-width="0.5"><title>cell 60 (q=0, r=4, z=1): -8.106e-12</title></polygon>
+<polygon points="84.87,77.00 84.87,91.00 72.75,98.00 60.62,91.00 60.62,77.00 72.75,70.00" fill="#4084bc" stroke="#bbb" stroke-width="0.5"><title>cell 61 (q=1, r=4, z=1): -7.357e-12</title></polygon>
+<polygon points="109.12,77.00 109.12,91.00 96.99,98.00 84.87,91.00 84.87,77.00 96.99,70.00" fill="#5ea0ca" stroke="#bbb" stroke-width="0.5"><title>cell 62 (q=2, r=4, z=1): -6.148e-12</title></polygon>
+<polygon points="133.37,77.00 133.37,91.00 121.24,98.00 109.12,91.00 109.12,77.00 121.24,70.00" fill="#8fc0dc" stroke="#bbb" stroke-width="0.5"><title>cell 63 (q=3, r=4, z=1): -4.666e-12</title></polygon>
+<polygon points="157.62,77.00 157.62,91.00 145.49,98.00 133.37,91.00 133.37,77.00 145.49,70.00" fill="#c2ddeb" stroke="#bbb" stroke-width="0.5"><title>cell 64 (q=4, r=4, z=1): -3.279e-12</title></polygon>
+<polygon points="181.87,77.00 181.87,91.00 169.74,98.00 157.62,91.00 157.62,77.00 169.74,70.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 65 (q=5, r=4, z=1): -2.276e-12</title></polygon>
+<polygon points="72.75,98.00 72.75,112.00 60.62,119.00 48.50,112.00 48.50,98.00 60.62,91.00" fill="#4185bc" stroke="#bbb" stroke-width="0.5"><title>cell 66 (q=0, r=5, z=1): -7.331e-12</title></polygon>
+<polygon points="96.99,98.00 96.99,112.00 84.87,119.00 72.75,112.00 72.75,98.00 84.87,91.00" fill="#579ac7" stroke="#bbb" stroke-width="0.5"><title>cell 67 (q=1, r=5, z=1): -6.406e-12</title></polygon>
+<polygon points="121.24,98.00 121.24,112.00 109.12,119.00 96.99,112.00 96.99,98.00 109.12,91.00" fill="#83b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 68 (q=2, r=5, z=1): -5.001e-12</title></polygon>
+<polygon points="145.49,98.00 145.49,112.00 133.37,119.00 121.24,112.00 121.24,98.00 133.37,91.00" fill="#bad8e9" stroke="#bbb" stroke-width="0.5"><title>cell 69 (q=3, r=5, z=1): -3.504e-12</title></polygon>
+<polygon points="169.74,98.00 169.74,112.00 157.62,119.00 145.49,112.00 145.49,98.00 157.62,91.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 70 (q=4, r=5, z=1): -2.276e-12</title></polygon>
+<polygon points="193.99,98.00 193.99,112.00 181.87,119.00 169.74,112.00 169.74,98.00 181.87,91.00" fill="#e3eef3" stroke="#bbb" stroke-width="0.5"><title>cell 71 (q=5, r=5, z=1): -1.516e-12</title></polygon>
+</g>
+<g transform="translate(453.73 64.00)">
+<text x="-14.00" y="-20.00" font-family="sans-serif" font-size="11" fill="#444">z = 2</text>
+<polygon points="12.12,-7.00 12.12,7.00 0.00,14.00 -12.12,7.00 -12.12,-7.00 0.00,-14.00" fill="#5497c6" stroke="#bbb" stroke-width="0.5"><title>cell 72 (q=0, r=0, z=2): -6.540e-12</title></polygon>
+<polygon points="36.37,-7.00 36.37,7.00 24.25,14.00 12.12,7.00 12.12,-7.00 24.25,-14.00" fill="#3e81ba" stroke="#bbb" stroke-width="0.5"><title>cell 73 (q=1, r=0, z=2): -7.468e-12</title></polygon>
+<polygon points="60.62,-7.00 60.62,7.00 48.50,14.00 36.37,7.00 36.37,-7.00 48.50,-14.00" fill="#286daf" stroke="#bbb" stroke-width="0.5"><title>cell 74 (q=2, r=0, z=2): -8.360e-12</title></polygon>
+<polygon points="84.87,-7.00 84.87,7.00 72.75,14.00 60.62,7.00 60.62,-7.00 72.75,-14.00" fill="#2267ac" stroke="#bbb" stroke-width="0.5"><title>cell 75 (q=3, r=0, z=2): -8.619e-12</title></polygon>
+<polygon points="109.12,-7.00 109.12,7.00 96.99,14.00 84.87,7.00 84.87,-7.00 96.99,-14.00" fill="#2e73b3" stroke="#bbb" stroke-width="0.5"><title>cell 76 (q=4, r=0, z=2): -8.093e-12</title></polygon>
+<polygon points="133.37,-7.00 133.37,7.00 121.24,14.00 109.12,7.00 109.12,-7.00 121.24,-14.00" fill="#4185bc" stroke="#bbb" stroke-width="0.5"><title>cell 77 (q=5, r=0, z=2): -7.318e-12</title></polygon>
+<polygon points="24.25,14.00 24.25,28.00 12.12,35.00 0.00,28.00 0.00,14.00 12.12,7.00" fill="#3e81ba" stroke="#bbb" stroke-width="0.5"><title>cell 78 (q=0, r=1, z=2): -7.468e-12</title></polygon>
+<polygon points="48.50,14.00 48.50,28.00 36.37,35.00 24.25,28.00 24.25,14.00 36.37,7.00" fill="#2c70b1" stroke="#bbb" stroke-width="0.5"><title>cell 79 (q=1, r=1, z=2): -8.197e-12</title></polygon>
+<polygon points="72.75,14.00 72.75,28.00 60.62,35.00 48.50,28.00 48.50,14.00 60.62,7.00" fill="#2368ad" stroke="#bbb" stroke-width="0.5"><title>cell 80 (q=2, r=1, z=2): -8.577e-12</title></polygon>
+<polygon points="96.99,14.00 96.99,28.00 84.87,35.00 72.75,28.00 72.75,14.00 84.87,7.00" fill="#2b6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 81 (q=3, r=1, z=2): -8.249e-12</title></polygon>
+<polygon points="121.24,14.00 121.24,28.00 109.12,35.00 96.99,28.00 96.99,14.00 109.12,7.00" fill="#4184bc" stroke="#bbb" stroke-width="0.5"><title>cell 82 (q=4, r=1, z=2): -7.345e-12</title></polygon>
+<polygon points="145.49,14.00 145.49,28.00 133.37,35.00 121.24,28.00 121.24,14.00 133.37,7.00" fill="#589ac7" stroke="#bbb" stroke-width="0.5"><title>cell 83 (q=5, r=1, z=2): -6.395e-12</title></polygon>
+<polygon points="36.37,35.00 36.37,49.00 24.25,56.00 12.12,49.00 12.12,35.00 24.25,28.00" fill="#286daf" stroke="#bbb" stroke-width="0.5"><title>cell 84 (q=0, r=2, z=2): -8.360e-12</title></polygon>
+<polygon points="60.62,35.00 60.62,49.00 48.50,56.00 36.37,49.00 36.37,35.00 48.50,28.00" fill="#2368ad" stroke="#bbb" stroke-width="0.5"><title>cell 85 (q=1, r=2, z=2): -8.577e-12</title></polygon>
+<polygon points="84.87,35.00 84.87,49.00 72.75,56.00 60.62,49.00 60.62,35.00 72.75,28.00" fill="#2a6eb0" stroke="#bbb" stroke-width="0.5"><title>cell 86 (q=2, r=2, z=2): -8.293e-12</title></polygon>
+<polygon points="109.12,35.00 109.12,49.00 96.99,56.00 84.87,49.00 84.87,35.00 96.99,28.00" fill="#4083bb" stroke="#bbb" stroke-width="0.5"><title>cell 87 (q=3, r=2, z=2): -7.388e-12</title></polygon>
+<polygon points="133.37,35.00 133.37,49.00 121.24,56.00 109.12,49.00 109.12,35.00 121.24,28.00" fill="#5ea0ca" stroke="#bbb" stroke-width="0.5"><title>cell 88 (q=4, r=2, z=2): -6.137e-12</title></polygon>
+<polygon points="157.62,35.00 157.62,49.00 145.49,56.00 133.37,49.00 133.37,35.00 145.49,28.00" fill="#83b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 89 (q=5, r=2, z=2): -4.992e-12</title></polygon>
+<polygon points="48.50,56.00 48.50,70.00 36.37,77.00 24.25,70.00 24.25,56.00 36.37,49.00" fill="#2267ac" stroke="#bbb" stroke-width="0.5"><title>cell 90 (q=0, r=3, z=2): -8.619e-12</title></polygon>
+<polygon points="72.75,56.00 72.75,70.00 60.62,77.00 48.50,70.00 48.50,56.00 60.62,49.00" fill="#2b6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 91 (q=1, r=3, z=2): -8.249e-12</title></polygon>
+<polygon points="96.99,56.00 96.99,70.00 84.87,77.00 72.75,70.00 72.75,56.00 84.87,49.00" fill="#4083bb" stroke="#bbb" stroke-width="0.5"><title>cell 92 (q=2, r=3, z=2): -7.388e-12</title></polygon>
+<polygon points="121.24,56.00 121.24,70.00 109.12,77.00 96.99,70.00 96.99,56.00 109.12,49.00" fill="#5fa2cb" stroke="#bbb" stroke-width="0.5"><title>cell 93 (q=3, r=3, z=2): -6.078e-12</title></polygon>
+<polygon points="145.49,56.00 145.49,70.00 133.37,77.00 121.24,70.00 121.24,56.00 133.37,49.00" fill="#90c0dc" stroke="#bbb" stroke-width="0.5"><title>cell 94 (q=4, r=3, z=2): -4.657e-12</title></polygon>
+<polygon points="169.74,56.00 169.74,70.00 157.62,77.00 145.49,70.00 145.49,56.00 157.62,49.00" fill="#bad8e9" stroke="#bbb" stroke-width="0.5"><title>cell 95 (q=5, r=3, z=2): -3.497e-12</title></polygon>
+<polygon points="60.62,77.00 60.62,91.00 48.50,98.00 36.37,91.00 36.37,77.00 48.50,70.00" fill="#2e73b3" stroke="#bbb" stroke-width="0.5"><title>cell 96 (q=0, r=4, z=2): -8.093e-12</title></polygon>
+<polygon points="84.87,77.00 84.87,91.00 72.75,98.00 60.62,91.00 60.62,77.00 72.75,70.00" fill="#4184bc" stroke="#bbb" stroke-width="0.5"><title>cell 97 (q=1, r=4, z=2): -7.345e-12</title></polygon>
+<polygon points="109.12,77.00 109.12,91.00 96.99,98.00 84.87,91.00 84.87,77.00 96.99,70.00" fill="#5ea0ca" stroke="#bbb" stroke-width="0.5"><title>cell 98 (q=2, r=4, z=2): -6.137e-12</title></polygon>
+<polygon points="133.37,77.00 133.37,91.00 121.24,98.00 109.12,91.00 109.12,77.00 121.24,70.00" fill="#90c0dc" stroke="#bbb" stroke-width="0.5"><title>cell 99 (q=3, r=4, z=2): -4.657e-12</title></polygon>
+<polygon points="157.62,77.00 157.62,91.00 145.49,98.00 133.37,91.00 133.37,77.00 145.49,70.00" fill="#c3ddec" stroke="#bbb" stroke-width="0.5"><title>cell 100 (q=4, r=4, z=2): -3.272e-12</title></polygon>
+<polygon points="181.87,77.00 181.87,91.00 169.74,98.00 157.62,91.00 157.62,77.00 169.74,70.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 101 (q=5, r=4, z=2): -2.271e-12</title></polygon>
+<polygon points="72.75,98.00 72.75,112.00 60.62,119.00 48.50,112.00 48.50,98.00 60.62,91.00" fill="#4185bc" stroke="#bbb" stroke-width="0.5"><title>cell 102 (q=0, r=5, z=2): -7.318e-12</title></polygon>
+<polygon points="96.99,98.00 96.99,112.00 84.87,119.00 72.75,112.00 72.75,98.00 84.87,91.00" fill="#589ac7" stroke="#bbb" stroke-width="0.5"><title>cell 103 (q=1, r=5, z=2): -6.395e-12</title></polygon>
+<polygon points="121.24,98.00 121.24,112.00 109.12,119.00 96.99,112.00 96.99,98.00 109.12,91.00" fill="#83b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 104 (q=2, r=5, z=2): -4.992e-12</title></polygon>
+<polygon points="145.49,98.00 145.49,112.00 133.37,119.00 121.24,112.00 121.24,98.00 133.37,91.00" fill="#bad8e9" stroke="#bbb" stroke-width="0.5"><title>cell 105 (q=3, r=5, z=2): -3.497e-12</title></polygon>
+<polygon points="169.74,98.00 169.74,112.00 157.62,119.00 145.49,112.00 145.49,98.00 157.62,91.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 106 (q=4, r=5, z=2): -2.271e-12</title></polygon>
+<polygon points="193.99,98.00 193.99,112.00 181.87,119.00 169.74,112.00 169.74,98.00 181.87,91.00" fill="#e3eef3" stroke="#bbb" stroke-width="0.5"><title>cell 107 (q=5, r=5, z=2): -1.512e-12</title></polygon>
+</g>
+<g transform="translate(671.60 64.00)">
+<text x="-14.00" y="-20.00" font-family="sans-serif" font-size="11" fill="#444">z = 3</text>
+<polygon points="12.12,-7.00 12.12,7.00 0.00,14.00 -12.12,7.00 -12.12,-7.00 0.00,-14.00" fill="#5497c6" stroke="#bbb" stroke-width="0.5"><title>cell 108 (q=0, r=0, z=3): -6.531e-12</title></polygon>
+<polygon points="36.37,-7.00 36.37,7.00 24.25,14.00 12.12,7.00 12.12,-7.00 24.25,-14.00" fill="#3e82ba" stroke="#bbb" stroke-width="0.5"><title>cell 109 (q=1, r=0, z=3): -7.458e-12</title></polygon>
+<polygon points="60.62,-7.00 60.62,7.00 48.50,14.00 36.37,7.00 36.37,-7.00 48.50,-14.00" fill="#286db0" stroke="#bbb" stroke-width="0.5"><title>cell 110 (q=2, r=0, z=3): -8.350e-12</title></polygon>
+<polygon points="84.87,-7.00 84.87,7.00 72.75,14.00 60.62,7.00 60.62,-7.00 72.75,-14.00" fill="#2267ac" stroke="#bbb" stroke-width="0.5"><title>cell 111 (q=3, r=0, z=3): -8.608e-12</title></polygon>
+<polygon points="109.12,-7.00 109.12,7.00 96.99,14.00 84.87,7.00 84.87,-7.00 96.99,-14.00" fill="#2f73b3" stroke="#bbb" stroke-width="0.5"><title>cell 112 (q=4, r=0, z=3): -8.083e-12</title></polygon>
+<polygon points="133.37,-7.00 133.37,7.00 121.24,14.00 109.12,7.00 109.12,-7.00 121.24,-14.00" fill="#4185bc" stroke="#bbb" stroke-width="0.5"><title>cell 113 (q=5, r=0, z=3): -7.309e-12</title></polygon>
+<polygon points="24.25,14.00 24.25,28.00 12.12,35.00 0.00,28.00 0.00,14.00 12.12,7.00" fill="#3e82ba" stroke="#bbb" stroke-width="0.5"><title>cell 114 (q=0, r=1, z=3): -7.458e-12</title></polygon>
+<polygon points="48.50,14.00 48.50,28.00 36.37,35.00 24.25,28.00 24.25,14.00 36.37,7.00" fill="#2c71b2" stroke="#bbb" stroke-width="0.5"><title>cell 115 (q=1, r=1, z=3): -8.186e-12</title></polygon>
+<polygon points="72.75,14.00 72.75,28.00 60.62,35.00 48.50,28.00 48.50,14.00 60.62,7.00" fill="#2368ad" stroke="#bbb" stroke-width="0.5"><title>cell 116 (q=2, r=1, z=3): -8.567e-12</title></polygon>
+<polygon points="96.99,14.00 96.99,28.00 84.87,35.00 72.75,28.00 72.75,14.00 84.87,7.00" fill="#2b6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 117 (q=3, r=1, z=3): -8.239e-12</title></polygon>
+<polygon points="121.24,14.00 121.24,28.00 109.12,35.00 96.99,28.00 96.99,14.00 109.12,7.00" fill="#4184bc" stroke="#bbb" stroke-width="0.5"><title>cell 118 (q=4, r=1, z=3): -7.336e-12</title></polygon>
+<polygon points="145.49,14.00 145.49,28.00 133.37,35.00 121.24,28.00 121.24,14.00 133.37,7.00" fill="#589ac7" stroke="#bbb" stroke-width="0.5"><title>cell 119 (q=5, r=1, z=3): -6.387e-12</title></polygon>
+<polygon points="36.37,35.00 36.37,49.00 24.25,56.00 12.12,49.00 12.12,35.00 24.25,28.00" fill="#286db0" stroke="#bbb" stroke-width="0.5"><title>cell 120 (q=0, r=2, z=3): -8.350e-12</title></polygon>
+<polygon points="60.62,35.00 60.62,49.00 48.50,56.00 36.37,49.00 36.37,35.00 48.50,28.00" fill="#2368ad" stroke="#bbb" stroke-width="0.5"><title>cell 121 (q=1, r=2, z=3): -8.567e-12</title></polygon>
+<polygon points="84.87,35.00 84.87,49.00 72.75,56.00 60.62,49.00 60.62,35.00 72.75,28.00" fill="#2a6eb0" stroke="#bbb" stroke-width="0.5"><title>cell 122 (q=2, r=2, z=3): -8.284e-12</title></polygon>
+<polygon points="109.12,35.00 109.12,49.00 96.99,56.00 84.87,49.00 84.87,35.00 96.99,28.00" fill="#4083bb" stroke="#bbb" stroke-width="0.5"><title>cell 123 (q=3, r=2, z=3): -7.379e-12</title></polygon>
+<polygon points="133.37,35.00 133.37,49.00 121.24,56.00 109.12,49.00 109.12,35.00 121.24,28.00" fill="#5ea0cb" stroke="#bbb" stroke-width="0.5"><title>cell 124 (q=4, r=2, z=3): -6.129e-12</title></polygon>
+<polygon points="157.62,35.00 157.62,49.00 145.49,56.00 133.37,49.00 133.37,35.00 145.49,28.00" fill="#84b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 125 (q=5, r=2, z=3): -4.986e-12</title></polygon>
+<polygon points="48.50,56.00 48.50,70.00 36.37,77.00 24.25,70.00 24.25,56.00 36.37,49.00" fill="#2267ac" stroke="#bbb" stroke-width="0.5"><title>cell 126 (q=0, r=3, z=3): -8.608e-12</title></polygon>
+<polygon points="72.75,56.00 72.75,70.00 60.62,77.00 48.50,70.00 48.50,56.00 60.62,49.00" fill="#2b6fb1" stroke="#bbb" stroke-width="0.5"><title>cell 127 (q=1, r=3, z=3): -8.239e-12</title></polygon>
+<polygon points="96.99,56.00 96.99,70.00 84.87,77.00 72.75,70.00 72.75,56.00 84.87,49.00" fill="#4083bb" stroke="#bbb" stroke-width="0.5"><title>cell 128 (q=2, r=3, z=3): -7.379e-12</title></polygon>
+<polygon points="121.24,56.00 121.24,70.00 109.12,77.00 96.99,70.00 96.99,56.00 109.12,49.00" fill="#60a2cb" stroke="#bbb" stroke-width="0.5"><title>cell 129 (q=3, r=3, z=3): -6.071e-12</title></polygon>
+<polygon points="145.49,56.00 145.49,70.00 133.37,77.00 121.24,70.00 121.24,56.00 133.37,49.00" fill="#90c0dc" stroke="#bbb" stroke-width="0.5"><title>cell 130 (q=4, r=3, z=3): -4.651e-12</title></polygon>
+<polygon points="169.74,56.00 169.74,70.00 157.62,77.00 145.49,70.00 145.49,56.00 157.62,49.00" fill="#bbd8e9" stroke="#bbb" stroke-width="0.5"><title>cell 131 (q=5, r=3, z=3): -3.492e-12</title></polygon>
+<polygon points="60.62,77.00 60.62,91.00 48.50,98.00 36.37,91.00 36.37,77.00 48.50,70.00" fill="#2f73b3" stroke="#bbb" stroke-width="0.5"><title>cell 132 (q=0, r=4, z=3): -8.083e-12</title></polygon>
+<polygon points="84.87,77.00 84.87,91.00 72.75,98.00 60.62,91.00 60.62,77.00 72.75,70.00" fill="#4184bc" stroke="#bbb" stroke-width="0.5"><title>cell 133 (q=1, r=4, z=3): -7.336e-12</title></polygon>
+<polygon points="109.12,77.00 109.12,91.00 96.99,98.00 84.87,91.00 84.87,77.00 96.99,70.00" fill="#5ea0cb" stroke="#bbb" stroke-width="0.5"><title>cell 134 (q=2, r=4, z=3): -6.129e-12</title></polygon>
+<polygon points="133.37,77.00 133.37,91.00 121.24,98.00 109.12,91.00 109.12,77.00 121.24,70.00" fill="#90c0dc" stroke="#bbb" stroke-width="0.5"><title>cell 135 (q=3, r=4, z=3): -4.651e-12</title></polygon>
+<polygon points="157.62,77.00 157.62,91.00 145.49,98.00 133.37,91.00 133.37,77.00 145.49,70.00" fill="#c3ddec" stroke="#bbb" stroke-width="0.5"><title>cell 136 (q=4, r=4, z=3): -3.267e-12</title></polygon>
+<polygon points="181.87,77.00 181.87,91.00 169.74,98.00 157.62,91.00 157.62,77.00 169.74,70.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 137 (q=5, r=4, z=3): -2.267e-12</title></polygon>
+<polygon points="72.75,98.00 72.75,112.00 60.62,119.00 48.50,112.00 48.50,98.00 60.62,91.00" fill="#4185bc" stroke="#bbb" stroke-width="0.5"><title>cell 138 (q=0, r=5, z=3): -7.309e-12</title></polygon>
+<polygon points="96.99,98.00 96.99,112.00 84.87,119.00 72.75,112.00 72.75,98.00 84.87,91.00" fill="#589ac7" stroke="#bbb" stroke-width="0.5"><title>cell 139 (q=1, r=5, z=3): -6.387e-12</title></polygon>
+<polygon points="121.24,98.00 121.24,112.00 109.12,119.00 96.99,112.00 96.99,98.00 109.12,91.00" fill="#84b9d8" stroke="#bbb" stroke-width="0.5"><title>cell 140 (q=2, r=5, z=3): -4.986e-12</title></polygon>
+<polygon points="145.49,98.00 145.49,112.00 133.37,119.00 121.24,112.00 121.24,98.00 133.37,91.00" fill="#bbd8e9" stroke="#bbb" stroke-width="0.5"><title>cell 141 (q=3, r=5, z=3): -3.492e-12</title></polygon>
+<polygon points="169.74,98.00 169.74,112.00 157.62,119.00 145.49,112.00 145.49,98.00 157.62,91.00" fill="#d9e9f1" stroke="#bbb" stroke-width="0.5"><title>cell 142 (q=4, r=5, z=3): -2.267e-12</title></polygon>
+<polygon points="193.99,98.00 193.99,112.00 181.87,119.00 169.74,112.00 169.74,98.00 181.87,91.00" fill="#e3eef3" stroke="#bbb" stroke-width="0.5"><title>cell 143 (q=5, r=5, z=3): -1.509e-12</title></polygon>
+</g>
+<rect x="8.00" y="187.00" width="11.93" height="12" fill="#2166ac"/>
+<rect x="19.43" y="187.00" width="11.93" height="12" fill="#367ab7"/>
+<rect x="30.86" y="187.00" width="11.93" height="12" fill="#4b8ec1"/>
+<rect x="42.29" y="187.00" width="11.93" height="12" fill="#60a2cc"/>
+<rect x="53.71" y="187.00" width="11.93" height="12" fill="#7cb5d6"/>
+<rect x="65.14" y="187.00" width="11.93" height="12" fill="#9cc7e0"/>
+<rect x="76.57" y="187.00" width="11.93" height="12" fill="#bcd9e9"/>
+<rect x="88.00" y="187.00" width="11.93" height="12" fill="#d5e7f1"/>
+<rect x="99.43" y="187.00" width="11.93" height="12" fill="#e0ecf3"/>
+<rect x="110.86" y="187.00" width="11.93" height="12" fill="#ecf2f5"/>
+<rect x="122.29" y="187.00" width="11.93" height="12" fill="#f7f7f7"/>
+<rect x="133.71" y="187.00" width="11.93" height="12" fill="#f9efe9"/>
+<rect x="145.14" y="187.00" width="11.93" height="12" fill="#fbe6da"/>
+<rect x="156.57" y="187.00" width="11.93" height="12" fill="#fcdecc"/>
+<rect x="168.00" y="187.00" width="11.93" height="12" fill="#facbb3"/>
+<rect x="179.43" y="187.00" width="11.93" height="12" fill="#f6b395"/>
+<rect x="190.86" y="187.00" width="11.93" height="12" fill="#f29a76"/>
+<rect x="202.29" y="187.00" width="11.93" height="12" fill="#e97f5d"/>
+<rect x="213.71" y="187.00" width="11.93" height="12" fill="#d75c4c"/>
+<rect x="225.14" y="187.00" width="11.93" height="12" fill="#c43a3c"/>
+<rect x="236.57" y="187.00" width="11.93" height="12" fill="#b2182b"/>
+<text x="8" y="213.00" font-family="sans-serif" font-size="11" fill="#222">-8.64e-12</text>
+<text x="128.00" y="213.00" font-family="sans-serif" font-size="11" fill="#222" text-anchor="middle">0</text>
+<text x="248.00" y="213.00" font-family="sans-serif" font-size="11" fill="#222" text-anchor="end">+8.64e-12</text>
+<text x="8" y="229.00" font-family="sans-serif" font-size="11" fill="#444">max |a-b| = 8.64e-12 at cell 3 (black outline)</text>
+</svg>
