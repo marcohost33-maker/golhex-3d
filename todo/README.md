@@ -19,7 +19,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-03 | ~~ROADMAP-#10 Event-Sourcing + A/B-Replay (Backend, FVM)~~ erledigt (`docs/EVENT_REPLAY.md`) | P1 | erledigt |
 | 2026-11-03 | ROADMAP-#10 Differenzfeld-Ansicht: SVG `evidence/replay/diff-a-vs-b.svg` sichten (Screenshot-Gate) | P2 | Marco (Optik) |
 | 2026-11-03 | ~~Rundungszuschlag A/B per exakter Arithmetik ersetzen~~ erledigt (exaktes Zertifikat, `src/replay/fvm-certificate.ts`) | P3 | erledigt |
-| 2026-11-03 | Budget-Herleitung `32 u M_i` maschinell pruefen (z.B. FloVer/Coq), optional | P3 | offen |
+| 2026-11-03 | Budget-Herleitung `32 u M_i + (16 + 8 s)·2^-1074` maschinell pruefen (z.B. FloVer/Coq); Codex fand einen uebersehenen Pfad | P2 | offen |
 | 2026-11-03 | Differenzfeld-SVG mit CVD-Simulation pruefen (Optik = Marco) | P3 | Marco |
 
 <Erledigtes nach `archiv/` verschieben oder abhaken.>

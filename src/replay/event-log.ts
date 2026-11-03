@@ -16,12 +16,16 @@ export const EVENT_LOG_SCHEMA = 'golhex-fvm-event-log-v1';
 export const FVM_STATE_HASH_SCHEMA = 'golhex-fvm-state-hash-v1';
 
 /**
- * Upper bound on cells * diffusion substeps per replay (fail closed, not a hang).
- * Measured 2026-11-03 (Node 22, this container): ~1e6 cell-steps/s for a plain
- * replay, so the bound is ~10 s per replay; an exactly certified A/B costs more
- * (docs/EVENT_REPLAY.md, benchmark).
+ * Upper bound on the total work of one replay, in cell visits (fail closed, not
+ * a hang): every checkpoint (the initial one and one per event) copies and
+ * hashes the whole field (`cells` visits each), and every diffusion substep
+ * visits every cell once more. Forcing events are therefore NOT free (Codex
+ * review on PR #36: 1e5 `set` events on 2^20 cells were ~1e11 visits).
+ * Measured 2026-11-03 (Node 22, this container): ~1e6 diffusion cell-steps/s,
+ * so the bound is ~10 s per replay; an exactly certified A/B runs 4 replays
+ * plus the certificate (docs/EVENT_REPLAY.md, benchmark).
  */
-export const MAX_REPLAY_CELL_STEPS = 10_000_000;
+export const MAX_REPLAY_WORK = 10_000_000;
 /** Upper bound on grid cells (a field is allocated before any event runs). */
 export const MAX_REPLAY_CELLS = 1 << 20;
 /** Upper bound on events per log. */
@@ -144,7 +148,11 @@ export function validateEventLog(log: FvmEventLog): FvmEventLog {
     }
     return value;
   };
-  let cellSteps = 0;
+  // Initial checkpoint plus one checkpoint per event; diffusion substeps add below.
+  let work = cells * (root.events.length + 1);
+  if (work > MAX_REPLAY_WORK) {
+    throw new RangeError(`replay budget exceeded: ${root.events.length} events on ${cells} cells exceed ${MAX_REPLAY_WORK} cell visits`);
+  }
   const events = root.events.map((raw: unknown, index: number): FvmCommand => {
     const name = `events[${index}]`;
     const kind = (raw as { kind?: unknown } | null)?.kind;
@@ -162,9 +170,9 @@ export function validateEventLog(log: FvmEventLog): FvmEventLog {
       if (typeof steps !== 'number' || !Number.isSafeInteger(steps) || steps < 1 || steps > MAX_DIFFUSE_STEPS) {
         throw new RangeError(`${name}.steps must be an integer in [1, ${MAX_DIFFUSE_STEPS}]`);
       }
-      cellSteps += steps * cells;
-      if (cellSteps > MAX_REPLAY_CELL_STEPS) {
-        throw new RangeError(`replay budget exceeded: more than ${MAX_REPLAY_CELL_STEPS} cell-steps`);
+      work += steps * cells;
+      if (work > MAX_REPLAY_WORK) {
+        throw new RangeError(`replay budget exceeded: more than ${MAX_REPLAY_WORK} cell visits`);
       }
       return Object.freeze({ kind, dt: assertNonNegative(`${name}.dt`, e.dt), steps });
     }

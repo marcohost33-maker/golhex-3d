@@ -13,13 +13,20 @@
 //   v_A - v_B = T_w (u_A - u_B) + (e_A - e_B)
 //   =>  ||v_A - v_B||_inf <= ||u_A - u_B||_inf + ||e_A - e_B||_inf.
 // The step is certified when every |e_i| stays inside the rounding budget
-//   B_i = 32 u M_i + 16 * 2^-1074,  u = 2^-53,  M_i = max |u_j| over the closed neighbourhood,
+//   B_i = 32 u M_i + (16 + 8 s) * 2^-1074,  u = 2^-53,  s = fl(dt D),
+//   M_i = max |u_j| over the closed neighbourhood,
 // i.e. the implementation is T_w up to rounding. The budget follows from the
 // unconditional inner-product bound |fl(x.y) - x.y| <= n u |x|.|y|
 // (Jeannerod & Rump 2013) applied to each of the three code paths of
 // diffusionStep(); the worst path needs about 23 u M_i (docs/EVENT_REPLAY.md).
-// The absolute term covers underflow in the subnormal range. A step outside the
-// budget is NOT a rounding effect: it is a different operator.
+// The absolute term covers underflow: subnormal sums and differences are exact
+// (gradual underflow), so only the <= 8 products c (u_j - u_i) of the
+// difference form can lose up to 2^-1075 each, and that intermediate error is
+// then MULTIPLIED by s = dt D (8 s 2^-1074 covers 8 * 2^-1075 * s twice over);
+// the unscaled 16 * 2^-1074 covers the convex and per-link paths. (The scaled
+// term was missing in the first certificate version: Codex review on PR #36,
+// geometry 1e150 with s ~ 3e299 falsely failed the production solver.)
+// A step outside the budget is NOT a rounding effect: it is a different operator.
 //
 // Arithmetic. Values are dyadic numbers m * 2^e (BigInt m). Each cell is
 // evaluated on its own base exponent (the smallest exponent of the values it
@@ -30,8 +37,10 @@ import { coordOf, indexOf, neighbors, type GridShape } from '../hex/grid.js';
 
 /** log2 of the relative budget factor 32 u = 2^-48. */
 export const FIDELITY_RELATIVE_LOG2 = -48;
-/** The budget's absolute term, in units of 2^-1074. */
+/** The budget's unscaled absolute term, in units of 2^-1074. */
 export const FIDELITY_ABSOLUTE_UNITS = 16n;
+/** Factor of the scaled absolute term 8 s 2^-1074 (s = fl(dt D)), see header. */
+export const FIDELITY_SCALED_ABSOLUTE_UNITS = 8n;
 
 export type SubstepFunction = (field: Float64Array, shape: GridShape, parameters: DiffusionParameters) => Float64Array;
 
@@ -148,19 +157,28 @@ export interface SubstepAudit {
 interface Weights {
   readonly lateral: Dyadic;
   readonly vertical: Dyadic;
+  /** Absolute budget term (16 + 8 s) * 2^-1074, exact. */
+  readonly absolute: Dyadic;
 }
 
 function admittedWeights(parameters: DiffusionParameters): Weights | null {
   const w = explicitStencilWeights(parameters);
-  return w === null ? null : { lateral: dyadicOf(w.lateral), vertical: dyadicOf(w.vertical) };
+  if (w === null) return null;
+  // s = fl(dt D) exactly as diffusionStep() forms it; non-finite s means the
+  // per-link fallback path, which has no scaled intermediate.
+  const scale = parameters.dt * parameters.diffusivity;
+  const scaled = Number.isFinite(scale) && scale > 0 ? dyadicOf(scale) : ZERO;
+  const absolute = dyadicAdd(
+    { m: FIDELITY_ABSOLUTE_UNITS, e: -1074 },
+    scaled.m === 0n ? ZERO : { m: FIDELITY_SCALED_ABSOLUTE_UNITS * scaled.m, e: scaled.e - 1074 },
+  );
+  return { lateral: dyadicOf(w.lateral), vertical: dyadicOf(w.vertical), absolute };
 }
 
-/** excess <= 16 * 2^-1074 for `excess` on the unit 2^unit (exact, shifts only). */
-function withinAbsoluteSlack(excess: bigint, unit: number): boolean {
+/** excess <= absolute budget, for `excess` on the unit 2^unit (exact). */
+function withinAbsoluteSlack(excess: bigint, unit: number, absolute: Dyadic): boolean {
   if (excess <= 0n) return true;
-  return unit >= -1074
-    ? excess << BigInt(unit + 1074) <= FIDELITY_ABSOLUTE_UNITS
-    : excess <= FIDELITY_ABSOLUTE_UNITS << BigInt(-1074 - unit);
+  return dyadicCompare({ m: excess, e: unit }, absolute) <= 0;
 }
 
 function auditDyadic(u: readonly Dyadic[], v: readonly Dyadic[], weights: Weights, table: NeighbourTable): SubstepAudit {
@@ -176,6 +194,7 @@ function auditDyadic(u: readonly Dyadic[], v: readonly Dyadic[], weights: Weight
   const mz = wz.m << BigInt(wz.e - weightExponent);
   const lift = BigInt(-weightExponent);
   const relShift = FIDELITY_RELATIVE_LOG2 - weightExponent;
+  const absoluteBudget = dyadicToNumber(weights.absolute);
   for (let i = 0; i < u.length; i += 1) {
     const ui = u[i]!;
     const vi = v[i]!;
@@ -224,9 +243,9 @@ function auditDyadic(u: readonly Dyadic[], v: readonly Dyadic[], weights: Weight
     // Relative part 2^-48 * M on the same unit, rounded DOWN when the shift is
     // negative (conservative: a smaller budget can only reject more).
     const relative = relShift >= 0 ? m << BigInt(relShift) : m >> BigInt(-relShift);
-    if (!(ae <= relative) && !withinAbsoluteSlack(ae - relative, unit)) withinBudget = false;
+    if (!(ae <= relative) && !withinAbsoluteSlack(ae - relative, unit, weights.absolute)) withinBudget = false;
     const error = dyadicToNumber({ m: ae, e: unit });
-    const budget = dyadicToNumber({ m: relative, e: unit }) + 16 * Number.MIN_VALUE;
+    const budget = dyadicToNumber({ m: relative, e: unit }) + absoluteBudget;
     maxBudgetRatio = Math.max(maxBudgetRatio, error / budget);
     if (m !== 0n) maxUM = Math.max(maxUM, error / dyadicToNumber({ m, e: base - 53 }));
   }

@@ -28,6 +28,11 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
     Zell-Schritte.
   - A/B wiederverwendet den Hauptlauf als ersten Selbst-Replay.
   - Mutationsprobe 17/17.
+- Review-Runde 3 (Codex auf PR #36):
+  - Das Fidelity-Budget deckt skalierten Zwischen-Unterlauf (`+ 8 s · 2^-1074`, `s = dt·D`).
+  - Das Replay-Budget zaehlt die Gesamtarbeit inklusive Checkpoint-Kopie und Hash je Event
+    (`MAX_REPLAY_WORK`).
+  - Regressionstests fuer beide Befunde; Mutationsprobe 19/19.
 - FVM no-flux-Rand V&V (Issue #23): unabhaengiges numpy-Orakel `research/fvm_neumann_oracle.py`,
   Evidenz `evidence/fvm-neumann-v1.json`, Spektral-Hilfen `src/validation/fvm-spectral.ts`,
   CI-Gate `tests/fvm-neumann.test.ts`, Befund `docs/FVM_neumann_VV.md` (lateraler Rand O(h)).

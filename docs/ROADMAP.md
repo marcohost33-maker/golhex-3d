@@ -75,8 +75,8 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Checkpoint, Labels `identical/damped/undetermined/sensitive/unstable/stochastic` und
     Differenzfeld-Ansicht (SVG, RdBu symmetrisch). Kontraktion wird **exakt zertifiziert**: Die
     Abweichung jedes Teilschritts vom doppelt stochastischen Referenzoperator `T_w` wird dyadisch
-    exakt berechnet und gegen ein hergeleitetes Rundungsbudget `32 u M_i` geprueft (gemessen:
-    max 1,41 u M_i). Mutationsprobe 17/17; Evidenz `evidence/replay/`.
+    exakt berechnet und gegen ein hergeleitetes Rundungsbudget `32 u M_i + (16 + 8 s)·2^-1074`
+    geprueft (gemessen: max 1,41 u M_i). Codex-Review: zwei P2-Befunde behoben. Mutationsprobe 19/19; Evidenz `evidence/replay/`.
     **Offen:** Optik der Ansicht (Marco), CA-Anschluss erst nach ROADMAP-#5, maschinell
     gepruefte Budget-Herleitung (optional).
 

@@ -31,7 +31,9 @@ steht.
   - Zellindex ausserhalb, nicht-ganzzahlige `steps`, nicht-endliche Zahlen;
   - mehr als 2^20 Zellen (ein Feld wird angelegt, bevor ein Event laeuft), mehr als 10^5 Events
     und Logtext ueber 16 Mi Zeichen;
-  - mehr als 10^7 Zell-Schritte (gemessen ~1·10^6 Zell-Schritte/s, also ~10 s je Replay);
+  - mehr als 10^7 Zellbesuche **Gesamtarbeit** je Replay: Jeder Checkpoint (initial und je Event)
+    kopiert und hasht das ganze Feld, jeder Diffusions-Teilschritt besucht jede Zelle (gemessen
+    ~1·10^6 Zell-Schritte/s, also ~10 s je Replay);
   - `dt` ueber der CFL-Schranke und ueberlaufende Injektionen.
 - **Hashes:** `eventLogHash` ist SHA-256 der kanonischen Form; damit gilt "identische Event-Liste
   -> identischer Hash". `fvmStateHash` ist SHA-256 ueber Header und Feldbytes in **explizitem
@@ -67,7 +69,8 @@ dyadische Zahl. Fuer zwei Laeufe gilt dann exakt
 
 Ein Schritt ist **zertifiziert**, wenn jede Zelle im Rundungsbudget liegt:
 
-    |e_i| <= B_i = 32 u M_i + 16 · 2^-1074,   u = 2^-53,   M_i = max |u_j| ueber die geschlossene Nachbarschaft.
+    |e_i| <= B_i = 32 u M_i + (16 + 8 s) · 2^-1074,   u = 2^-53,   s = fl(dt·D),
+    M_i = max |u_j| ueber die geschlossene Nachbarschaft.
 
 Dann ist der berechnete Schritt nachweislich `T_w` bis auf Rundung. Das Wachstum ist durch den
 exakten Schlupf `sum ||e_A - e_B||` belegt erklaert, nicht bloss toleriert. Liegt ein Schritt
@@ -88,8 +91,14 @@ Die drei Codepfade von `diffusionStep()`:
   Clamp projiziert auf ein Intervall, das den exakten Wert enthaelt; er ist nicht expansiv.
 - **Per-Link-Fallback** (`dt·D` unter- oder uebergelaufen): Die Teilsummen sind Praefixe einer
   Konvexkombination, also `<= M_i`. Das ergibt `<= n u M_i + 2u · 2 M_i = 12 u M_i`.
-- **Subnormal:** Unterlauf ist absolut `<= 2^-1075` je Operation, bei hoechstens 27
-  Operationen. Das deckt der Absolutterm `16 · 2^-1074`.
+- **Unterlauf:** Summen und Differenzen mit subnormalem Ergebnis sind exakt (gradueller
+  Unterlauf). Absolut verlieren koennen nur Produkte, je `<= 2^-1075`.
+  - Konvexform und Per-Link-Pfad: unskaliert, gedeckt durch `16 · 2^-1074`.
+  - **Differenzform:** Die `<= 8` Produkte `c (u_j - u_i)` werden danach mit `s = dt·D`
+    multipliziert. Dieser Fehler waechst also mit `s` und ist durch `8 s · 2^-1074` gedeckt
+    (doppelte Reserve). Gefunden hat das das Codex-Review auf PR #36: Bei Geometrie 1e150 ist
+    `s ≈ 3·10^299`, und die erste Fassung meldete den Produktionsloeser faelschlich als
+    `sensitive`.
 
 Das Budget `32 u M_i` deckt den schlechtesten Pfad (≈23 u M_i, Differenzform) mit Reserve. Die Herleitung ist
 von Hand gefuehrt, nicht maschinell bewiesen. Sie ist aber exakt gegatet: Ein Budget von `1 u M`
@@ -203,7 +212,7 @@ Impuls 0.5, 20 Schritte, Impuls 0.25. B stoert den ersten Impuls um 2^-30, C nur
    10^7 Zell-Schritte gesenkt (v1: 5·10^7 ≈ 50 s je Replay).
 4. **Differenzfeld-Ansicht** ergaenzt (DoD ROADMAP-#10). Beim Rendern fiel ein Layoutfehler auf
    und wurde behoben.
-5. **Mutationsprobe 17/17 gefangen**, in drei Gruppen:
+5. **Mutationsprobe 17/17 gefangen** (nach Runde 3: 19/19), in drei Gruppen:
    - Budget und Zertifikat (11): zu eng, zu weit, Fidelity ignoriert, keine Konsistenzpruefung,
      vertikaler Term fehlt, Basis ignoriert `v_i`, Absolutterm immer wahr bzw. fehlend, nie
      zertifizieren, kein Selbst-Replay, keine Gleich-Eingang-Pruefung;
@@ -214,6 +223,19 @@ Impuls 0.5, 20 Schritte, Impuls 0.25. B stoert den ersten Impuls um 2^-30, C nur
    Zwei Mutanten ueberlebten zunaechst und erhielten eigene Tests: die
    Gleich-Eingang-Pruefung (Mutant mit Abhaengigkeit von der Command-Identitaet) und der
    heuristische Pfad.
+
+**Runde 3 (Codex-Review auf PR #36, beide Befunde reproduziert und behoben)**
+
+1. **P2 Budget:** Skalierter Zwischen-Unterlauf fehlte in der Herleitung (siehe oben). Neu ist der
+   Term `8 s · 2^-1074`. Regressionstest mit dem Codex-Beispiel, dazu ein Fuzz ueber Geometrien
+   1e100 bis 1e150. Die Zaehne bleiben: Der 2xCFL-Mutant faellt auch in diesem Regime.
+2. **P2 Arbeitsbudget:** Forcing-Events waren nicht budgetiert. 10^5 `set` auf 2^20 Zellen sind
+   etwa 10^11 Zellbesuche. Das Budget zaehlt jetzt Checkpoint-Kopie und Hash je Event.
+3. Beide Regressionstests schlagen am alten Verhalten fehl (Gegenprobe), Mutationsprobe 19/19.
+
+**NR (Lehre):** Eine von Hand gefuehrte Fehlerschranke uebersieht leicht einen Pfad, in dem ein
+absoluter Fehler nachtraeglich skaliert wird. Genau dafuer ist der unabhaengige Review da.
+Fuer eine maschinell gepruefte Herleitung (todo P3) steigt damit die Prioritaet.
 
 ## Claim-Grenzen
 

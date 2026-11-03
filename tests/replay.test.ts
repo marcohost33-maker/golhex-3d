@@ -17,7 +17,7 @@ import {
 } from '../src/replay/fvm-certificate.js';
 import { RDBU_7, differenceFieldSvg, divergingColour } from '../src/view/difference-svg.js';
 import {
-  MAX_EVENTS, MAX_LOG_TEXT_LENGTH, MAX_REPLAY_CELLS, MAX_REPLAY_CELL_STEPS, decodeEventLog, encodeEventLog, eventLogHash, float64ToHex, fvmStateHash, hexToFloat64,
+  MAX_EVENTS, MAX_LOG_TEXT_LENGTH, MAX_REPLAY_CELLS, MAX_REPLAY_WORK, decodeEventLog, encodeEventLog, eventLogHash, float64ToHex, fvmStateHash, hexToFloat64,
   replayEventLog, validateEventLog, type FvmCommand, type FvmEventLog, type FvmLogHeader,
 } from '../src/replay/event-log.js';
 import { REPLAY_EVIDENCE_DIR, REPLAY_EVIDENCE_PATH, buildReplayEvidence, referenceLogs } from '../src/replay/evidence.js';
@@ -105,7 +105,7 @@ test('validation fails closed on unknown kinds, extra keys, bad cells, steps and
   assert.throws(() => validateEventLog({ header: { ...header, diffusivity: -1 }, events: [] }), RangeError);
   assert.throws(() => validateEventLog({ header: { ...header, initial: { kind: 'random' } as never }, events: [] }), TypeError);
   assert.throws(() => validateEventLog({ header: { ...header, extra: 1 } as never, events: [] }), TypeError);
-  const steps = Math.floor(MAX_REPLAY_CELL_STEPS / cells / 2) + 1;
+  const steps = Math.floor(MAX_REPLAY_WORK / cells / 2) + 1;
   assert.throws(() => validateEventLog({
     header, events: [{ kind: 'diffuse', dt: DT, steps }, { kind: 'diffuse', dt: DT, steps }],
   }), RangeError, 'replay budget');
@@ -570,4 +570,45 @@ test('heuristic fallback still detects real amplification (2xCFL mutant without 
   assert.equal(report.decision, 'heuristic');
   assert.equal(report.label, 'sensitive');
   assert.ok(report.checkpoints.every((c) => c.certificate === null));
+});
+
+test('budget counts forcing work: checkpoints copy and hash the whole field (Codex review, PR #36)', () => {
+  const big: FvmLogHeader = { ...header, shape: { width: 1024, height: 1024, depth: 1 } };
+  const sets = (n: number): FvmCommand[] => Array.from({ length: n }, () => ({ kind: 'set', cell: 0, value: 1 }) as FvmCommand);
+  // 2^20 cells: (n + 1) checkpoints must fit 1e7 visits -> n <= 8.
+  assert.doesNotThrow(() => validateEventLog({ header: big, events: sets(8) }));
+  assert.throws(() => validateEventLog({ header: big, events: sets(9) }), /budget/);
+  assert.throws(() => validateEventLog({ header: big, events: sets(100_000) }), /budget/);
+  // Forcing and diffusion share one budget.
+  const small = header.shape.width * header.shape.height * header.shape.depth;
+  const fill = Math.floor(MAX_REPLAY_WORK / small) - 2; // checkpoints for 1 diffuse event + initial = 2 * small
+  assert.doesNotThrow(() => validateEventLog({ header, events: [{ kind: 'diffuse', dt: DT, steps: fill }] }));
+  assert.throws(() => validateEventLog({ header, events: [{ kind: 'diffuse', dt: DT, steps: fill + 1 }] }), /budget/);
+});
+
+test('certificate: scaled intermediate underflow is rounding, not a different operator (Codex review, PR #36)', () => {
+  // Geometry 1e150 -> coefficients ~1e-301, s = dt D ~ 3e299: the Laplacian
+  // intermediate underflows and its absolute error is multiplied by s.
+  const geometry = { edgeLength: 1e150, height: 1e150 };
+  const dt = maxStableTimeStep(geometry, 1);
+  const h: FvmLogHeader = { shape: { width: 2, height: 1, depth: 1 }, geometry, diffusivity: 1, initial: { kind: 'zero' } };
+  const a: FvmEventLog = { header: h, events: [{ kind: 'inject', cell: 1, amount: 1e-20 }, { kind: 'diffuse', dt, steps: 1 }] };
+  const b: FvmEventLog = { header: h, events: [{ kind: 'inject', cell: 1, amount: 1.001e-20 }, { kind: 'diffuse', dt, steps: 1 }] };
+  const report = compareEventLogs(a, b);
+  assert.equal(report.decision, 'certified');
+  assert.equal(report.contractionHolds, true);
+  assert.notEqual(report.label, 'sensitive');
+  // Fuzz the regime: huge geometry, tiny and ordinary fields, production steps certify.
+  const random = rng(31337);
+  for (let trial = 0; trial < 30; trial += 1) {
+    const g = { edgeLength: 10 ** (100 + random() * 50), height: 10 ** (100 + random() * 50) };
+    const params = { ...g, diffusivity: 0.5 + random(), dt: 0 };
+    params.dt = maxStableTimeStep(g, params.diffusivity) * (trial % 2 === 0 ? 1 : random());
+    const before = Float64Array.from({ length: 60 }, () => random() * 10 ** (-30 + Math.floor(random() * 40)));
+    const after = diffusionStep(before, header.shape, params);
+    assert.equal(auditSubstep(before, after, header.shape, params).withinBudget, true, `trial ${trial}`);
+  }
+  // Teeth stay: the 2xCFL mutant in this regime still fails.
+  const mutant = compareReplays(fvmReplayDynamics(h, { step: scaledStep(2) }), a.events, b.events);
+  assert.equal(mutant.contractionHolds, false);
 });
