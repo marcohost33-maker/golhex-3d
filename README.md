@@ -32,7 +32,7 @@ auditieren / verbessern). Siehe `00_landkarte/README.md`.
 - **Google Drive** `G:/Meine Ablage/Vero/` = kanonische Wissens-/Evidenz-Ablage (Rückverweis).
 
 ## Status
-Stand 2026-10-30 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
+Stand 2026-11-03 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 
 - **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004, FVM-Operator, Roadmap).
 - **M1:** Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2, `docs/HEXGOL_PLANAR_PARITY_V1.md`);
@@ -42,6 +42,8 @@ Stand 2026-10-30 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
   GitHub-Issue-Nummer. Offen: Viewer (ROADMAP-#4/#6, Sicht-Gate = Marco).
 - **M2 (#8):** FVM mit exaktem CFL-/Maximumprinzip-Praedikat, exakten binary64-Masse-/Energie-Audits,
   Isotropie- und Neumann-Rand-V&V (`docs/FVM_operator.md`, `docs/FVM_neumann_VV.md`).
+- **M2 (#10):** Event-Sourcing + A/B-Replay der FVM: kanonischer Event-Log, Hash je Checkpoint,
+  erster divergenter Checkpoint, Differenzfeld-Ansicht (SVG), Labels; exaktes Kontraktions-Zertifikat (`docs/EVENT_REPLAY.md`).
 - **M3 (#11-#13):** Surface Nets auf dem Prismen-Dual, kombinatorisches Manifold-Gate, exaktes
   geometrisches Selbstschnitt-Gate, GLB-Export mit Khronos-Validator im CI (`docs/SURFACE_NETS.md`).
 - **CI:** Job `test` (Typecheck, alle Tests, Exact-Orakel `--check`) und Job `oracle`
@@ -51,7 +53,8 @@ Stand 2026-10-30 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 ## Build / Test
 `npm ci --ignore-scripts && npm run ci` (Typecheck + alle Tests). Mesh-Evidenz neu erzeugen:
 `npm run evidence:mesh`, Drift pruefen: `npm run evidence:mesh:check`. L1-Objekt-Evidenz
-(Zahlenfeld -> Hexsaeulen -> GLB): `npm run evidence:object` / `npm run evidence:object:check`.
+(Zahlenfeld -> Hexsaeulen -> GLB): `npm run evidence:object` / `npm run evidence:object:check`. A/B-Replay-Evidenz: `npm run evidence:replay` /
+`npm run evidence:replay:check`.
 
 ## Doku-Einstieg (`docs/`)
 - `CHARTER.md` — Zweck, Engine-Wiederverwendung, Renderer-Trennung, Leiter L0-L6.
@@ -63,6 +66,7 @@ Stand 2026-10-30 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 - `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze, Falsifikations-Lineage.
 - `L1_FIELD_OBJECT.md` — Zahlenfeld `v2(3n+1)` (ROADMAP-#7) + Hoehenfeld -> geschlossenes Saeulen-Netz (ROADMAP-#6 Backend).
 - `HEXGOL_PLANAR_PARITY_V1.md` — Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2).
+- `EVENT_REPLAY.md` — Event-Log, A/B-Replay, Labels, exaktes Kontraktions-Zertifikat der FVM, Differenzfeld-SVG (ROADMAP-#10).
 - `ROADMAP.md` — Milestones M0-M4 / Issues #1-#17.
 - `OPEN_DECISIONS.md` — E1/E2/E3 + offene Challenge (WASM-Kern vorziehen?).
 - `CONCEPT_golhex-3d_v0.1.md` — Konzept-Basis (v0.2 arbeitet cwzl-Analyse ein).

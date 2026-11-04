@@ -84,7 +84,7 @@ function linkWeight(dt: number, diffusivity: number, coefficient: number): numbe
   throw new RangeError('explicit diffusion weight is not representable (stability bound exceeded)');
 }
 
-interface StencilWeights {
+export interface StencilWeights {
   readonly lateral: number;
   readonly vertical: number;
 }
@@ -109,6 +109,19 @@ function admissibleWeights(dt: number, diffusivity: number, coefficients: FvmCoe
   return 6n * binary64Units(lateral) + 2n * binary64Units(vertical) <= UNITY_UNITS
     ? { lateral, vertical }
     : null;
+}
+
+/**
+ * The stored per-link weights w = dt*D*c that diffusionStep() admits for these
+ * parameters (same evaluation order and exact CFL predicate), or null when the
+ * step would be rejected. Audit-only export (src/replay/fvm-certificate.ts):
+ * it defines the contractive reference operator T_w that a computed step is
+ * certified against; it does not change any solver path.
+ */
+export function explicitStencilWeights(parameters: DiffusionParameters): StencilWeights | null {
+  assertNonNegativeFinite('diffusivity', parameters.diffusivity);
+  assertNonNegativeFinite('dt', parameters.dt);
+  return admissibleWeights(parameters.dt, parameters.diffusivity, fvmCoefficients(parameters));
 }
 
 function nextDown(value: number): number {

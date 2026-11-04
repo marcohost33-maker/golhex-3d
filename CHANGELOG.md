@@ -9,6 +9,30 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- `src/replay/` (ROADMAP-#10): Event-Sourcing + A/B-Replay fuer die FVM-Diffusion. Kanonischer
+  Event-Log `golhex-fvm-event-log-v1` (Floats als IEEE-754-Bitmuster, strikte Validierung), Hash je
+  Checkpoint (explizit Little-Endian), A/B mit erstem divergentem Checkpoint, Differenzfeld und Labels
+  `identical/damped/undetermined/sensitive/unstable/stochastic`. Kontraktions-Gate aus dem Satz
+  "doppelt stochastische Schrittmatrix unter CFL" plus Rundungszuschlag. Evidenz `evidence/replay/`,
+  Doku `docs/EVENT_REPLAY.md`, Tests `tests/replay.test.ts` (Mutationsprobe 9/9).
+- Review-Runde 2 zu ROADMAP-#10:
+  - `src/replay/fvm-certificate.ts` ersetzt den heuristischen Rundungszuschlag durch ein exaktes
+    a-posteriori-Zertifikat. Gemessen wird die Abweichung `e = v - T_w u` je Teilschritt, dyadisch
+    exakt, gegen das hergeleitete Budget `32 u M_i + 16·2^-1074`. Damit faellt auch ein
+    daempfender Fehloperator auf, den die Wachstumspruefung nicht sieht.
+  - `explicitStencilWeights()` in `src/core/fvm.ts` ist ein reiner Audit-Export; Loeserpfade
+    unveraendert.
+  - Differenzfeld-Ansicht `src/view/difference-svg.ts` (RdBu, symmetrische Grenzen) mit Evidenz
+    `evidence/replay/diff-a-vs-b.svg`.
+  - Haertung: Grenzen fuer Zellen, Events und Textlaenge; Replay-Budget nach Messung auf 10^7
+    Zell-Schritte.
+  - A/B wiederverwendet den Hauptlauf als ersten Selbst-Replay.
+  - Mutationsprobe 17/17.
+- Review-Runde 3 (Codex auf PR #36):
+  - Das Fidelity-Budget deckt skalierten Zwischen-Unterlauf (`+ 8 s · 2^-1074`, `s = dt·D`).
+  - Das Replay-Budget zaehlt die Gesamtarbeit inklusive Checkpoint-Kopie und Hash je Event
+    (`MAX_REPLAY_WORK`).
+  - Regressionstests fuer beide Befunde; Mutationsprobe 19/19.
 - FVM no-flux-Rand V&V (Issue #23): unabhaengiges numpy-Orakel `research/fvm_neumann_oracle.py`,
   Evidenz `evidence/fvm-neumann-v1.json`, Spektral-Hilfen `src/validation/fvm-spectral.ts`,
   CI-Gate `tests/fvm-neumann.test.ts`, Befund `docs/FVM_neumann_VV.md` (lateraler Rand O(h)).

@@ -1,0 +1,153 @@
+{
+  "schema": "golhex-fvm-ab-replay-evidence-v1",
+  "backend": "TypeScript on Node/V8, binary64 (R3 within this backend only; ADR-001)",
+  "header": {
+    "shape": {
+      "width": 6,
+      "height": 6,
+      "depth": 4
+    },
+    "geometry": {
+      "edgeLength": 1,
+      "height": 1
+    },
+    "diffusivity": 1,
+    "initial": "zero",
+    "dt": 0.3
+  },
+  "artifacts": {
+    "log-a.json": {
+      "path": "evidence/replay/log-a.json",
+      "sha256": "5213d969086550880efe9634d6ba35f1706fa4cbeef9cbb37a4bd184ba0ebea7"
+    },
+    "log-b.json": {
+      "path": "evidence/replay/log-b.json",
+      "sha256": "c97518122f4c0c04a5721d63dba82b72d0a70d5199b4f9da76e98c7671a9367e"
+    },
+    "log-c.json": {
+      "path": "evidence/replay/log-c.json",
+      "sha256": "1abd9e9c00bd7710377cdc2dea56cc748da57ef373a9da1d0cb7ad4e33838615"
+    },
+    "diff-a-vs-b.svg": {
+      "path": "evidence/replay/diff-a-vs-b.svg",
+      "sha256": "1148a27f7cc11e43088b8463fdb770574c7170045a76d26c50d9787aa9f49d13"
+    }
+  },
+  "logA": {
+    "logHash": "5213d969086550880efe9634d6ba35f1706fa4cbeef9cbb37a4bd184ba0ebea7",
+    "checkpointHashes": [
+      "2dbc30225862521fafe47c5824461870c8ff600a38b5a95a5907ef5fac4e96f6",
+      "a54962292cff9fb5269b83e30989e50d47ff1c519014c69e4a54fa9bf58a93e1",
+      "b367f91f3d1d41c0e872d55a2f3e32f2b5abfd4737241a433169f1846c23e428",
+      "398cc30e9696b285ac8e9aa5b3ce205626e27562290df1c760be221de822bd77",
+      "515d903b3289dc0abf374db6f6a111eba0791ea01dd0953a51071241626e80ea",
+      "dc5b832e476c6d19a3515cfa342443235d67d010daef3e79d1aa576068961283"
+    ],
+    "massLedger": [
+      {
+        "event": 0,
+        "kind": "inject",
+        "forcingStoredExactly": true
+      },
+      {
+        "event": 1,
+        "kind": "diffuse",
+        "exactlyConserved": false,
+        "relativeDrift": 9.646011203331972e-18,
+        "relativeDriftStatus": "finite"
+      },
+      {
+        "event": 2,
+        "kind": "inject",
+        "forcingStoredExactly": false
+      },
+      {
+        "event": 3,
+        "kind": "diffuse",
+        "exactlyConserved": false,
+        "relativeDrift": 1.8047448662831625e-18,
+        "relativeDriftStatus": "finite"
+      },
+      {
+        "event": 4,
+        "kind": "inject",
+        "forcingStoredExactly": false
+      }
+    ]
+  },
+  "ab": {
+    "a-vs-a": {
+      "label": "identical",
+      "decision": "none",
+      "contractionHolds": true,
+      "maxBudgetRatio": null,
+      "selfReplayReproducible": {
+        "a": true,
+        "b": true
+      },
+      "firstDivergentIndex": null,
+      "lastAgreeingIndex": 5,
+      "maxAmplification": null,
+      "amplifiedSteps": 0,
+      "finalLinf": 0,
+      "finalArgmax": -1,
+      "linfByCheckpoint": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "a-vs-b (first impulse +2^-30)": {
+      "label": "damped",
+      "decision": "certified",
+      "contractionHolds": true,
+      "maxBudgetRatio": 0.040221642166755896,
+      "selfReplayReproducible": {
+        "a": true,
+        "b": true
+      },
+      "firstDivergentIndex": 1,
+      "lastAgreeingIndex": 0,
+      "maxAmplification": 0.47251846428720456,
+      "amplifiedSteps": 0,
+      "finalLinf": 8.643356863569096e-12,
+      "finalArgmax": 3,
+      "linfByCheckpoint": [
+        0,
+        9.313225746154785e-10,
+        1.8292103942663118e-11,
+        1.8292103942663118e-11,
+        8.643356863569096e-12,
+        8.643356863569096e-12
+      ]
+    },
+    "a-vs-c (last impulse +2^-20)": {
+      "label": "undetermined",
+      "decision": "none",
+      "contractionHolds": true,
+      "maxBudgetRatio": null,
+      "selfReplayReproducible": {
+        "a": true,
+        "b": true
+      },
+      "firstDivergentIndex": 5,
+      "lastAgreeingIndex": 4,
+      "maxAmplification": null,
+      "amplifiedSteps": 0,
+      "finalLinf": 9.5367431640625e-7,
+      "finalArgmax": 30,
+      "linfByCheckpoint": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        9.5367431640625e-7
+      ]
+    }
+  },
+  "claimBoundary": "Event-sourcing and A/B evidence for the explicit no-flux FVM diffusion only. The labels measure finite-time L-infinity amplification of a perturbation; no chaos claim. The CA step() is PLACEHOLDER and not covered."
+}

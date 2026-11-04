@@ -70,6 +70,15 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
   identische Event-Liste -> identischer Hash; Ergebnis-Labels sensitive/unstable/stochastic
   (nicht "Chaos"-Behauptung).
+  - **Umgesetzt (2026-11-03, `docs/EVENT_REPLAY.md`) fuer die FVM-Diffusion:** kanonischer
+    Event-Log (Floats als Bitmuster, `-0`-treu), Hash je Checkpoint, A/B mit erstem divergentem
+    Checkpoint, Labels `identical/damped/undetermined/sensitive/unstable/stochastic` und
+    Differenzfeld-Ansicht (SVG, RdBu symmetrisch). Kontraktion wird **exakt zertifiziert**: Die
+    Abweichung jedes Teilschritts vom doppelt stochastischen Referenzoperator `T_w` wird dyadisch
+    exakt berechnet und gegen ein hergeleitetes Rundungsbudget `32 u M_i + (16 + 8 s)·2^-1074`
+    geprueft (gemessen: max 1,41 u M_i). Codex-Review: zwei P2-Befunde behoben. Mutationsprobe 19/19; Evidenz `evidence/replay/`.
+    **Offen:** Optik der Ansicht (Marco), CA-Anschluss erst nach ROADMAP-#5, maschinell
+    gepruefte Budget-Herleitung (optional).
 
 ## Milestone M3 — L3 Iso-Flaeche + Bake
 
