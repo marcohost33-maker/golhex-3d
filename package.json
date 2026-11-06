@@ -18,7 +18,7 @@
     "evidence:replay:check": "npm run build && node dist/src/replay/evidence-cli.js"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.6",
     "gltf-validator": "2.0.0-dev.3.10",
     "typescript": "^7.0.2"
   }
