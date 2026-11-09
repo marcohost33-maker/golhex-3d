@@ -160,3 +160,11 @@ test('committed instance evidence is reproduced bit for bit', () => {
   const checkpoints = committed.checkpoints as { mass: { relativeDrift: number } }[];
   for (const c of checkpoints) assert.ok(c.mass.relativeDrift <= 1e-15, JSON.stringify(c.mass));
 });
+
+test('P1: a layout whose prism extent overflows float32 is refused (no silent Infinity in matrices)', () => {
+  assert.throws(() => createInstanceLayout({ width: 4, height: 4, depth: 1 }, 1e38), /float32/);
+  // Largest edge length that still fits for a 4x4 grid is accepted and yields finite matrices.
+  const layout = createInstanceLayout({ width: 4, height: 4, depth: 1 }, 1e37);
+  const m = writeInstanceMatrices(new Float64Array(16).fill(1), layout, new Float32Array(16 * MATRIX_STRIDE));
+  assert.ok(m.every(Number.isFinite));
+});

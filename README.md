@@ -55,7 +55,8 @@ Stand 2026-11-09 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 `npm run evidence:mesh`, Drift pruefen: `npm run evidence:mesh:check`. L1-Objekt-Evidenz
 (Zahlenfeld -> Hexsaeulen -> GLB): `npm run evidence:object` / `npm run evidence:object:check`. A/B-Replay-Evidenz: `npm run evidence:replay` /
 `npm run evidence:replay:check`. Instanz-/Tick-Evidenz (Viewer-Datenvertrag): `npm run evidence:instances` /
-`npm run evidence:instances:check`.
+`npm run evidence:instances:check`. Browser-Worker-Gate (lokal, braucht Chromium + Playwright):
+`npm run verify:browser-worker`.
 
 ## Doku-Einstieg (`docs/`)
 - `CHARTER.md` — Zweck, Engine-Wiederverwendung, Renderer-Trennung, Leiter L0-L6.

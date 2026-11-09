@@ -129,18 +129,48 @@ verwirft die alte Engine. `advance` ist alles-oder-nichts.
   uebertragen.
 - R1-Anker: Frame-Hash von Tick 0 gepinnt, Positivkontrolle (ein Farbbit -> anderer Hash).
 - Evidenz-Drift: `npm run evidence:instances:check`, Testsuite prueft dieselbe JSON.
-- Masse (exaktes binary64-Ledger, ENG06 R38-R40): relative Drift `<= 1.3e-16` nach 1000 Ticks;
-  nicht exakt null, weil die Konvex-Rundungswache wenige ULP verschieben darf (FVM_operator).
+- Masse (exaktes binary64-Ledger, ENG06 R38-R40): relative Drift `<= 1.3e-16` nach 1000 Ticks.
+  Nicht exakt null, weil der explizite Schritt jede Zelle einzeln rundet: die gespeicherte Summe
+  aendert sich in 998 von 1000 Schritten (eigene Probe P4). *Korrektur 2026-11-09:* die erste
+  Fassung schrieb die Drift der Konvex-Rundungswache zu; das war falsch, die Wache greift selten.
 - **Mutationsprobe 16/16** (eigene Probe): zeilenweise Matrix, fehlende Y-oben-Rotation, Hoehe 0 nicht
   kollabiert, Vorzeichen der Zellmitte, gedrehte Wandwicklung, ungeklemmte Palette, float32-Ueberlauf
   akzeptiert, Aliasing der Anfangshoehen, Frame teilt das Engine-Feld (Transfer wuerde es abtrennen),
   `recycle` ignoriert, veraltete Engine nach gescheitertem `init`, fehlende `steps`-/Arbeits-Schranke,
   fehlende CFL-Vorpruefung, fehlende Protokollpruefung.
 
+### Haertung nach Selbst-Review (2026-11-09)
+
+Hypothesen gegen die eigene erste Fassung, jede per Probe bestaetigt oder verworfen:
+
+| Probe | Befund | Fix | Gate |
+|---|---|---|---|
+| P1 | Zellmitten bei grosser Kantenlaenge -> float32-Ueberlauf, **still `Infinity`** in den Matrizen | Layout prueft die Ausdehnung `|c| + a` gegen float32 | `tests/instances.test.ts` P1 |
+| P2 | `recycle` mit zwei Views **eines** Puffers -> doppelter Transferable beim naechsten Frame; der Tick war schon gezaehlt, der Client sah Fehler und dann Tick 2 (**Tick verloren**) | `recycle` verlangt je Array einen ganzen, eigenen, nicht geteilten `ArrayBuffer`; `advance` committet erst **nach** erfolgreicher Zustellung (`deliver`), `init` setzt die Engine erst nach zugestelltem Tick-0-Frame | P2-Tests mit echtem `MessageChannel`, Zustell-Fehler-Test |
+| P3 | Erst pruefen, dann kopieren: bei `SharedArrayBuffer` oder einer Unterklasse mit ueberschriebenem `slice`/Iterator weichen gepruefte und gespeicherte Werte ab (TOCTOU) | erst `new Float64Array(given)` (interne Slots), dann die Kopie pruefen | P3-Test (Unterklasse + geteilter Speicher) |
+| P4 | Doku-Aussage zur Massedrift falsch (s. o.) | korrigiert | - |
+| - | Antworten nicht zuordenbar, wenn ein Client Anfragen pipelined (`recycle` antwortet nur bei Fehler) | optionale `id` (sichere Ganzzahl >= 0), in jeder Antwort inkl. Fehler gespiegelt | id-Test |
+
+**Gegen den echten Konsumenten geprueft (statt gegen die eigene Doku-Lesart):**
+- `tests/three-contract.test.ts` mit **three@0.186.1** (gepinnte devDependency, nur Mathe-/Core-Klassen,
+  kein Renderer): jede Matrix ist elementweise `Matrix4.compose(Mitte, Identitaet, (a, h, a))`,
+  `setMatrixAt`/`getMatrixAt` sind bitgleich, `itemSize` 16/3, `DynamicDrawUsage` greift,
+  `computeBoundingSphere()` umschliesst jede sichtbare Instanzecke, kollabierte Instanzen haben
+  Determinante 0 und liegen in ihrer Zellmitte.
+- **Echter Browser-Worker:** `tools/browser-worker-check.mjs` (`npm run verify:browser-worker`) liefert
+  `dist/` per HTTP aus, startet `tick-worker.js` als Modul-Web-Worker in Headless-Chromium und hasht
+  die zurueckgeschickten Frames in Node. **Chromium 153: alle 5 Checkpoints bitgleich** zur
+  Node-Evidenz, `init`-Puffer transferiert; Evidenz `evidence/object/browser-worker-chromium.json`.
+  Negativkontrolle: eine manipulierte Referenz macht das Gate rot. Nicht im CI (braucht Chromium und
+  Playwright), deshalb als Evidenz mit `--check`-Modus.
+- Mutationsprobe Haertung **8/8**. Zwei weitere Mutanten (`byteOffset`- und Gleicher-Puffer-Pruefung)
+  ueberlebten und erwiesen sich als **aequivalent**: wer den ganzen Puffer besitzt, hat Offset 0, und
+  `16n != 3n`. Die redundanten Pruefungen wurden entfernt. Erste Probe weiter 16/16.
+
 **Befund (NR, eigener Lauf):** `lo + 1 * (hi - lo)` ist in binary64 nicht immer `hi`
 (`0.0185 -> 0.018500000000000003`); das obere Palettenende wird deshalb exakt zurueckgegeben.
 
 **Claim-Grenzen.** Datenvertrag und Tick-Loop, **kein** Renderer und kein Sicht-Gate (Marco).
-Bitgleichheit ist innerhalb **einer** JS-Engine belegt (Node/V8, Haupt- vs. Worker-Thread);
+Bitgleichheit ist fuer V8 belegt (Node Haupt- vs. Worker-Thread, Chromium-Web-Worker);
 Cross-Browser-R3 bleibt an ROADMAP-#14 (WASM) gebunden, auch wenn die verwendeten Operationen
 (`+ - * /`, `sqrt`, `Math.fround`) in ECMA-262 korrekt gerundet spezifiziert sind.

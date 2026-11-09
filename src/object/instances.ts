@@ -93,6 +93,12 @@ export function createInstanceLayout(shape: GridShape, edgeLength: number): Inst
   for (let r = 0; r < shape.height; r += 1) {
     for (let q = 0; q < shape.width; q += 1) {
       const [x, y] = axialToCartesian(q, r, edgeLength);
+      // Centres go into a Float32Array: an overflow there would silently become
+      // +-Infinity in the instance matrix (found by probe P1, 2026-11-09).
+      // The corners reach one circumradius beyond the centre, so the extent is checked.
+      if (!Number.isFinite(Math.fround(Math.abs(x) + edgeLength)) || !Number.isFinite(Math.fround(Math.abs(y) + edgeLength))) {
+        throw new RangeError('cell centres are not representable as float32 (edgeLength too large for this grid)');
+      }
       const i = r * shape.width + q;
       centres[i * 2] = x;
       centres[i * 2 + 1] = -y + 0;

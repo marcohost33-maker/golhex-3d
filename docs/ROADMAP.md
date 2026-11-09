@@ -53,7 +53,9 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     ein festes `InstancedMesh` (eine Prismen-Geometrie), je Tick nur Matrizen/Farben, kein Rebuild;
     Worker-Protokoll `golhex-tick-protocol-v1` mit Transferables, `recycle` und fail-closed Validierung;
     Worker-Thread bitgleich zum Hauptthread, Instanzen gegen das unabhaengige Saeulen-Netz gegatet,
-    Evidenz `evidence/object/instances-number-field-12x12.json`, Mutationsprobe 16/16. Dynamik = FVM
+    Evidenz `evidence/object/instances-number-field-12x12.json`, Mutationsprobe 16/16; Haertung nach
+    Selbst-Review (float32-Ausdehnung, atomare Zustellung, Recycle-Besitz, TOCTOU, Anfrage-IDs; 8/8),
+    gegen echtes three@0.186.1 und einen echten Chromium-Web-Worker bitgleich gegatet. Dynamik = FVM
     (ROADMAP-#8), nicht CA/rval. **Offen:** nur der Three.js-Renderer und sein Screenshot-Gate (Optik = Marco).
 - **#7 Number-Field (Collatz).** `v_2(3n+1)` exakt (disjunkte Klassen) -> Hoehe/Farbe.
   DoD: Tests gegen direkt berechnete Referenz.

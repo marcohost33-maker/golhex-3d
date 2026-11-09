@@ -4,7 +4,7 @@
 // malformed message without touching its state.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Worker } from 'node:worker_threads';
+import { MessageChannel, Worker } from 'node:worker_threads';
 import { fvmStateHash } from '../src/replay/event-log.js';
 import { instanceFrameHash, referenceTickInit } from '../src/object/instance-evidence.js';
 import {
@@ -174,4 +174,102 @@ test('work per advance is bounded by cell-steps, not only by steps', () => {
   });
   assert.throws(() => engine.advance(100), /cell-steps/);
   assert.equal(engine.tick, 0);
+});
+
+// ---- Hardening round 2026-11-09 (self-review of PR #38) -------------------
+
+test('P2: recycle refuses views that would break the next transfer, and a refused recycle changes nothing', () => {
+  const engine = new TickEngine(smallInit());
+  const cells = 6;
+  const one = new ArrayBuffer(cells * 19 * 4);
+  const cases: [string, Float32Array, Float32Array, RegExp][] = [
+    ['two views of one buffer', new Float32Array(one, 0, cells * 16), new Float32Array(one, cells * 16 * 4, cells * 3), /matrices|colors/],
+    ['matrices view with offset', new Float32Array(new ArrayBuffer(cells * 17 * 4), 4, cells * 16), new Float32Array(cells * 3), /matrices/],
+    ['colors inside a larger buffer', new Float32Array(cells * 16), new Float32Array(new ArrayBuffer(cells * 4 * 4), 0, cells * 3), /colors/],
+    ['shared memory', new Float32Array(new SharedArrayBuffer(cells * 16 * 4)), new Float32Array(cells * 3), /matrices/],
+  ];
+  for (const [label, matrices, colors, pattern] of cases) {
+    assert.throws(() => engine.recycle(matrices, colors), pattern, label);
+  }
+  const same = new Float32Array(cells * 16);
+  assert.throws(() => engine.recycle(same, same as unknown as Float32Array), /colors|share/);
+  assertSameFrame(engine.advance(1), new TickEngine(smallInit()).advance(1), 'after refused recycles');
+});
+
+test('P2 regression with real transfer semantics: no tick is lost behind a failed transfer', () => {
+  const { port1, port2 } = new MessageChannel();
+  const replies: TickReply[] = [];
+  const handle = createTickHandler((reply, transfer) => { port1.postMessage(reply, transfer); replies.push(reply); });
+  handle({ type: 'init', protocol: TICK_PROTOCOL, init: smallInit() });
+  const one = new ArrayBuffer(6 * 19 * 4);
+  handle({ type: 'recycle', protocol: TICK_PROTOCOL, id: 7, matrices: new Float32Array(one, 0, 96), colors: new Float32Array(one, 384, 18) });
+  assert.equal(replies.at(-1)!.type, 'error');
+  assert.equal(replies.at(-1)!.id, 7, 'the recycle error carries its request id');
+  handle({ type: 'advance', protocol: TICK_PROTOCOL, steps: 1 });
+  assert.equal(asFrame(replies.at(-1)!).tick, 1, 'the next frame is tick 1, not tick 2');
+  port1.close(); port2.close();
+});
+
+test('advance commits only after delivery: a throwing post leaves the engine at the old tick', () => {
+  let failNext = false;
+  const replies: TickReply[] = [];
+  const handle = createTickHandler((reply) => {
+    if (reply.type === 'frame' && failNext) { failNext = false; throw new Error('DataCloneError (simulated)'); }
+    replies.push(reply);
+  });
+  handle({ type: 'init', protocol: TICK_PROTOCOL, init: smallInit() });
+  failNext = true;
+  handle({ type: 'advance', protocol: TICK_PROTOCOL, id: 1, steps: 3 });
+  assert.equal(replies.at(-1)!.type, 'error');
+  assert.equal(replies.at(-1)!.id, 1);
+  handle({ type: 'advance', protocol: TICK_PROTOCOL, id: 2, steps: 1 });
+  const frame = asFrame(replies.at(-1)!);
+  assert.equal(frame.tick, 1);
+  assertSameFrame(frame, new TickEngine(smallInit()).advance(1), 'retry after failed delivery');
+  // A failed tick-0 delivery leaves no engine behind.
+  failNext = true;
+  handle({ type: 'init', protocol: TICK_PROTOCOL, init: smallInit() });
+  handle({ type: 'advance', protocol: TICK_PROTOCOL, steps: 1 });
+  assert.match((replies.at(-1) as { message: string }).message, /before a successful init/);
+});
+
+test('P3: heights are copied through internal slots before validation (no TOCTOU via subclass or shared memory)', () => {
+  // A subclass whose iterator and slice report valid data while the stored data is invalid.
+  class Disguised extends Float64Array {
+    override slice(): Float64Array<ArrayBuffer> { return new Float64Array(new ArrayBuffer(this.length * 8)).fill(1); }
+    override *[Symbol.iterator](): ArrayIterator<number> { for (let i = 0; i < this.length; i += 1) yield 1; }
+  }
+  const disguised = new Disguised(6);
+  disguised.set([1, 0, 4, 2, Number.NaN, 3]); // TypedArray.prototype.set writes the real slots
+  assert.throws(() => new TickEngine(smallInit({ heights: disguised })), /finite/);
+
+  // Shared memory is accepted, but only as a snapshot: later writes do not reach the engine.
+  const shared = new Float64Array(new SharedArrayBuffer(6 * 8));
+  shared.set([1, 0, 4, 2, 0.5, 3]);
+  const engine = new TickEngine(smallInit({ heights: shared }));
+  const before = engine.frame();
+  shared.fill(Number.NaN);
+  assertSameFrame(engine.frame(), before, 'shared heights rewritten after init');
+  assertSameFrame(engine.advance(1), new TickEngine(smallInit()).advance(1), 'shared vs plain');
+});
+
+test('request ids are echoed on frames and errors; malformed ids are refused', () => {
+  const replies: TickReply[] = [];
+  const handle = createTickHandler((reply) => replies.push(reply));
+  handle({ type: 'init', protocol: TICK_PROTOCOL, id: 0, init: smallInit() });
+  assert.equal(replies.at(-1)!.id, 0);
+  handle({ type: 'advance', protocol: TICK_PROTOCOL, id: 41, steps: 2 });
+  assert.equal(replies.at(-1)!.id, 41);
+  handle({ type: 'advance', protocol: TICK_PROTOCOL, id: 42, steps: 0 });
+  assert.equal(replies.at(-1)!.type, 'error');
+  assert.equal(replies.at(-1)!.id, 42);
+  handle({ type: 'advance', protocol: TICK_PROTOCOL, steps: 1 });
+  assert.equal('id' in replies.at(-1)!, false, 'no id requested, none echoed');
+  for (const id of [-1, 1.5, '3', Number.NaN, 2 ** 53]) {
+    handle({ type: 'advance', protocol: TICK_PROTOCOL, id, steps: 1 });
+    const reply = replies.at(-1)!;
+    assert.equal(reply.type, 'error', String(id));
+    assert.match((reply as { message: string }).message, /id must be/);
+  }
+  assert.equal(asFrame(replies.find((r) => r.id === 41)!).tick, 2);
 });

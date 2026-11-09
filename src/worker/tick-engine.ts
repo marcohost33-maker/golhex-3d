@@ -48,14 +48,21 @@ export interface TickFrame {
   readonly colors: Float32Array;
 }
 
+/**
+ * Optional correlation id (safe integer >= 0). Every reply to a request that
+ * carried an id echoes it, errors included, so a client that pipelines
+ * requests can tell which one failed. 'recycle' replies only on error.
+ */
+interface Correlated { readonly id?: number }
+
 export type TickRequest =
-  | { readonly type: 'init'; readonly protocol: typeof TICK_PROTOCOL; readonly init: TickInit }
-  | { readonly type: 'advance'; readonly protocol: typeof TICK_PROTOCOL; readonly steps: number }
-  | { readonly type: 'recycle'; readonly protocol: typeof TICK_PROTOCOL; readonly matrices: Float32Array; readonly colors: Float32Array };
+  | ({ readonly type: 'init'; readonly protocol: typeof TICK_PROTOCOL; readonly init: TickInit } & Correlated)
+  | ({ readonly type: 'advance'; readonly protocol: typeof TICK_PROTOCOL; readonly steps: number } & Correlated)
+  | ({ readonly type: 'recycle'; readonly protocol: typeof TICK_PROTOCOL; readonly matrices: Float32Array; readonly colors: Float32Array } & Correlated);
 
 export type TickReply =
-  | ({ readonly type: 'frame'; readonly protocol: typeof TICK_PROTOCOL } & TickFrame)
-  | { readonly type: 'error'; readonly protocol: typeof TICK_PROTOCOL; readonly message: string };
+  | ({ readonly type: 'frame'; readonly protocol: typeof TICK_PROTOCOL } & TickFrame & Correlated)
+  | ({ readonly type: 'error'; readonly protocol: typeof TICK_PROTOCOL; readonly message: string } & Correlated);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -76,10 +83,15 @@ function validateInit(init: unknown): TickInit {
   const layerHeight = finiteNumber('layerHeight', init['layerHeight']);
   const diffusivity = finiteNumber('diffusivity', init['diffusivity']);
   const dt = finiteNumber('dt', init['dt']);
-  const heights = init['heights'];
-  if (!(heights instanceof Float64Array) || heights.length !== width * height) {
-    throw new RangeError('heights must be a Float64Array of length width*height');
-  }
+  const given = init['heights'];
+  if (!(given instanceof Float64Array)) throw new TypeError('heights must be a Float64Array');
+  // Copy FIRST, then validate the copy: a SharedArrayBuffer-backed array could
+  // be rewritten by another thread between a check and a later copy (TOCTOU).
+  // `new Float64Array(typedArray)` reads the internal slots, so neither an
+  // overridden slice/iterator/length of a subclass nor a shared buffer can make
+  // the validated values differ from the stored ones.
+  const heights = new Float64Array(given);
+  if (heights.length !== width * height) throw new RangeError('heights must be a Float64Array of length width*height');
   for (const value of heights) {
     if (!Number.isFinite(value) || value < 0) throw new RangeError('heights must be finite and >= 0');
   }
@@ -113,7 +125,7 @@ export class TickEngine {
     });
     this.layout = createInstanceLayout(this.shape, valid.edgeLength);
     this.colorDomain = valid.colorDomain;
-    this.field = valid.heights.slice(); // own copy: the caller's buffer may be transferred or reused
+    this.field = valid.heights; // already a private, validated copy (validateInit)
     // Fail closed at init if the initial field cannot be rendered (float32 overflow).
     this.frame();
   }
@@ -126,8 +138,13 @@ export class TickEngine {
     return this.shape.width * this.shape.height;
   }
 
-  /** Advances the field by `steps` explicit diffusion steps (all-or-nothing). */
-  advance(steps: number): TickFrame {
+  /**
+   * Advances the field by `steps` explicit diffusion steps, all-or-nothing:
+   * the new state is committed only after `deliver` returned. If delivery
+   * throws (e.g. postMessage refuses the transfer), the engine stays at the
+   * old tick, so a client never misses a tick it was not told about.
+   */
+  advance(steps: number, deliver: (frame: TickFrame) => void = () => undefined): TickFrame {
     if (!Number.isSafeInteger(steps) || steps < 1 || steps > MAX_STEPS_PER_ADVANCE) {
       throw new RangeError(`steps must be an integer in [1, ${MAX_STEPS_PER_ADVANCE}]`);
     }
@@ -136,10 +153,11 @@ export class TickEngine {
     }
     let next = this.field;
     for (let s = 0; s < steps; s += 1) next = diffusionStep(next, this.shape, this.parameters);
-    const frame = this.frameOf(next); // may throw (float32 overflow): state stays at the old tick
+    const frame = { ...this.frameOf(next), tick: this.tickCount + steps }; // may throw: nothing committed
+    deliver(frame); // may throw: nothing committed
     this.field = next;
     this.tickCount += steps;
-    return { ...frame, tick: this.tickCount };
+    return frame;
   }
 
   /** The current state as a frame, without advancing. */
@@ -147,13 +165,25 @@ export class TickEngine {
     return { ...this.frameOf(this.field), tick: this.tickCount };
   }
 
-  /** Accepts spent frame buffers for reuse; wrong sizes are refused. */
+  /**
+   * Accepts spent frame buffers for reuse. Each must own its whole, unshared
+   * ArrayBuffer and the two must differ: the next frame transfers both
+   * buffers, and a view into a larger buffer, two views of one buffer
+   * (duplicate transferable, probe P2) or a SharedArrayBuffer (not
+   * transferable) would make that transfer fail.
+   */
   recycle(matrices: Float32Array, colors: Float32Array): void {
-    if (!(matrices instanceof Float32Array) || matrices.length !== this.cells * MATRIX_STRIDE) {
-      throw new RangeError('recycled matrices have the wrong type or length');
+    // Owning the WHOLE buffer (byteLength = length * 4) already implies
+    // byteOffset 0, and since 16n != 3n the two arrays cannot own the same
+    // buffer; mutation probe 2026-11-09 showed both extra checks equivalent.
+    const owned = (view: Float32Array, length: number): boolean =>
+      view instanceof Float32Array && view.length === length
+      && view.buffer instanceof ArrayBuffer && view.buffer.byteLength === length * 4;
+    if (!owned(matrices, this.cells * MATRIX_STRIDE)) {
+      throw new RangeError('recycled matrices must be a Float32Array of the frame length owning its whole ArrayBuffer');
     }
-    if (!(colors instanceof Float32Array) || colors.length !== this.cells * COLOR_STRIDE) {
-      throw new RangeError('recycled colors have the wrong type or length');
+    if (!owned(colors, this.cells * COLOR_STRIDE)) {
+      throw new RangeError('recycled colors must be a Float32Array of the frame length owning its whole ArrayBuffer');
     }
     this.spareMatrices = matrices;
     this.spareColors = colors;
@@ -173,11 +203,18 @@ export class TickEngine {
 /** Posts a reply; `transfer` lists the ArrayBuffers handed over (zero copy). */
 export type PostReply = (reply: TickReply, transfer: ArrayBuffer[]) => void;
 
-function frameReply(frame: TickFrame, post: PostReply): void {
+function frameReply(frame: TickFrame, post: PostReply, id: number | undefined): void {
   post(
-    { type: 'frame', protocol: TICK_PROTOCOL, ...frame },
+    { type: 'frame', protocol: TICK_PROTOCOL, ...(id === undefined ? {} : { id }), ...frame },
     [frame.field.buffer as ArrayBuffer, frame.matrices.buffer as ArrayBuffer, frame.colors.buffer as ArrayBuffer],
   );
+}
+
+function requestId(data: Record<string, unknown>): number | undefined {
+  const id = data['id'];
+  if (id === undefined) return undefined;
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 0) throw new RangeError('id must be a safe integer >= 0');
+  return id;
 }
 
 /**
@@ -189,18 +226,23 @@ function frameReply(frame: TickFrame, post: PostReply): void {
 export function createTickHandler(post: PostReply): (data: unknown) => void {
   let engine: TickEngine | null = null;
   return (data: unknown): void => {
+    let id: number | undefined;
     try {
       if (!isRecord(data) || data['protocol'] !== TICK_PROTOCOL) throw new TypeError(`expected protocol ${TICK_PROTOCOL}`);
+      id = requestId(data);
       switch (data['type']) {
-        case 'init':
+        case 'init': {
           engine = null;
-          engine = new TickEngine(data['init'] as TickInit);
-          frameReply(engine.frame(), post);
+          const created = new TickEngine(data['init'] as TickInit);
+          frameReply(created.frame(), post, id);
+          engine = created; // only an engine whose tick-0 frame was delivered becomes current
           return;
-        case 'advance':
+        }
+        case 'advance': {
           if (engine === null) throw new Error('advance before a successful init');
-          frameReply(engine.advance(data['steps'] as number), post);
+          engine.advance(data['steps'] as number, (frame) => frameReply(frame, post, id));
           return;
+        }
         case 'recycle':
           if (engine === null) throw new Error('recycle before a successful init');
           engine.recycle(data['matrices'] as Float32Array, data['colors'] as Float32Array);
@@ -209,7 +251,8 @@ export function createTickHandler(post: PostReply): (data: unknown) => void {
           throw new TypeError(`unknown message type ${String(data['type'])}`);
       }
     } catch (error) {
-      post({ type: 'error', protocol: TICK_PROTOCOL, message: error instanceof Error ? error.message : String(error) }, []);
+      const message = error instanceof Error ? error.message : String(error);
+      post({ type: 'error', protocol: TICK_PROTOCOL, ...(id === undefined ? {} : { id }), message }, []);
     }
   };
 }

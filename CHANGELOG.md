@@ -20,6 +20,12 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
     `tests/tick-worker.test.ts` (Worker-Thread bitgleich zum Hauptthread ueber 1000 Ticks);
     Evidenz `evidence/object/instances-number-field-12x12.json` (`npm run evidence:instances[:check]`);
     Mutationsprobe 16/16.
+  - Haertung nach Selbst-Review: float32-Ausdehnung des Layouts (vorher still `Infinity`), `advance`
+    committet erst nach Zustellung (vorher verlorener Tick bei gescheitertem Transfer), `recycle`
+    nur mit ganzem, eigenem, ungeteiltem Puffer, Kopie-vor-Pruefung der Anfangshoehen (TOCTOU),
+    Anfrage-`id` in jeder Antwort. Kontrakttest gegen three@0.186.1 (devDependency, gepinnt),
+    Browser-Gate `tools/browser-worker-check.mjs` (Chromium 153 bitgleich, Evidenz
+    `evidence/object/browser-worker-chromium.json`). Doku-Korrektur zur Ursache der Massedrift.
 
 - `src/replay/` (ROADMAP-#10): Event-Sourcing + A/B-Replay fuer die FVM-Diffusion. Kanonischer
   Event-Log `golhex-fvm-event-log-v1` (Floats als IEEE-754-Bitmuster, strikte Validierung), Hash je
