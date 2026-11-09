@@ -1,0 +1,41 @@
+{
+  "schema": "golhex-browser-worker-gate-v1",
+  "protocol": "golhex-tick-protocol-v1",
+  "browser": "chromium 153.0.8010.12",
+  "entry": "dist/src/worker/tick-worker.js (module Web Worker, served over HTTP)",
+  "initHeightsTransferred": true,
+  "checkpoints": [
+    {
+      "tick": 0,
+      "stateHash": "929ea32cb0907a54e64ad38ce28567e3e73451082b6d31c34ab970069c5fdeb6",
+      "frameHash": "ed39eeaf0c01f146b67e6660d0b668d6c74408b93d029f227bf81752457d24a4",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 1,
+      "stateHash": "b12bf62f96ee17a0a186188b057e10659e7afb0de7b17dc7bdffb3a59792ec74",
+      "frameHash": "d7a2df8de568a18d48b1dc987eab35d524412852bf89c062bc97aca8fd236a74",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 10,
+      "stateHash": "be79e3ea7f7de5c52478fcb83e8f8b0466d251756a3423564fab7b6eee437c1d",
+      "frameHash": "c3ca6d3036d8bd333047785fbbf3af42964f97fad8b486356423c540c4097220",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 100,
+      "stateHash": "213ac63731b249e7ae6a73147b08975c9b517ce9d19f126ef8debb71620a0d80",
+      "frameHash": "7559e12c3f832adefd28abb30380c3151a25ac9a80ed12afc4fd7abfd5823254",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 1000,
+      "stateHash": "29875af6009d94876dcd2399337c80641f32511db35069457faa95409f621e1d",
+      "frameHash": "4798297298b189976e44a85bdc0279aa6208ba7d10dabdfd53e23cffe49bb9e1",
+      "matchesNodeEvidence": true
+    }
+  ],
+  "allMatchNodeEvidence": true,
+  "claimBoundary": "One Chromium build vs Node, both V8: proves the browser entry works and matches bit for bit here. Not a cross-engine (Firefox/Safari) R3 claim (ROADMAP-#14)."
+}

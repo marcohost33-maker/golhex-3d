@@ -1,0 +1,97 @@
+{
+  "schema": "golhex-l1-instance-ticks-v1",
+  "protocol": "golhex-tick-protocol-v1",
+  "layout": "golhex-hex-instances-v1",
+  "input": {
+    "field": "v2(3n+1), n = 1 + 2 I (as evidence/object/number-field-12x12)",
+    "shape": {
+      "width": 12,
+      "height": 12,
+      "depth": 1
+    },
+    "edgeLength": 1,
+    "layerHeight": 1,
+    "diffusivity": 1,
+    "dt": 0.25,
+    "colorDomain": {
+      "min": 0,
+      "max": 8
+    },
+    "dynamics": "explicit FVM diffusion (src/core/fvm.ts), one planar layer, no-flux boundary; NOT golhex CA/rval"
+  },
+  "template": {
+    "vertices": 12,
+    "triangles": 20,
+    "closedManifold": true,
+    "consistentlyOriented": true,
+    "signedVolume": 2.598076211353317,
+    "expectedVolume": 2.598076211353316
+  },
+  "tick0CrossCheck": {
+    "columnMeshVolume": 745.6478726584016,
+    "instanceVolume": 745.6478726584036
+  },
+  "checkpoints": [
+    {
+      "tick": 0,
+      "stateHash": "929ea32cb0907a54e64ad38ce28567e3e73451082b6d31c34ab970069c5fdeb6",
+      "frameHash": "ed39eeaf0c01f146b67e6660d0b668d6c74408b93d029f227bf81752457d24a4",
+      "min": 1,
+      "max": 8,
+      "mass": {
+        "exactlyConserved": true,
+        "relativeDrift": 0,
+        "relativeDriftStatus": "exact_zero"
+      }
+    },
+    {
+      "tick": 1,
+      "stateHash": "b12bf62f96ee17a0a186188b057e10659e7afb0de7b17dc7bdffb3a59792ec74",
+      "frameHash": "d7a2df8de568a18d48b1dc987eab35d524412852bf89c062bc97aca8fd236a74",
+      "min": 1.1111111111111112,
+      "max": 5.888888888888889,
+      "mass": {
+        "exactlyConserved": false,
+        "relativeDrift": 1.1605118724304772e-17,
+        "relativeDriftStatus": "finite"
+      }
+    },
+    {
+      "tick": 10,
+      "stateHash": "be79e3ea7f7de5c52478fcb83e8f8b0466d251756a3423564fab7b6eee437c1d",
+      "frameHash": "c3ca6d3036d8bd333047785fbbf3af42964f97fad8b486356423c540c4097220",
+      "min": 1.630368172270026,
+      "max": 2.4186318233077024,
+      "mass": {
+        "exactlyConserved": false,
+        "relativeDrift": 2.2436562866989227e-17,
+        "relativeDriftStatus": "finite"
+      }
+    },
+    {
+      "tick": 100,
+      "stateHash": "213ac63731b249e7ae6a73147b08975c9b517ce9d19f126ef8debb71620a0d80",
+      "frameHash": "7559e12c3f832adefd28abb30380c3151a25ac9a80ed12afc4fd7abfd5823254",
+      "min": 1.9575478204168228,
+      "max": 2.0223941173879125,
+      "mass": {
+        "exactlyConserved": false,
+        "relativeDrift": 3.326800700967368e-17,
+        "relativeDriftStatus": "finite"
+      }
+    },
+    {
+      "tick": 1000,
+      "stateHash": "29875af6009d94876dcd2399337c80641f32511db35069457faa95409f621e1d",
+      "frameHash": "4798297298b189976e44a85bdc0279aa6208ba7d10dabdfd53e23cffe49bb9e1",
+      "min": 1.9927407218790836,
+      "max": 1.993363263704044,
+      "mass": {
+        "exactlyConserved": false,
+        "relativeDrift": 1.2224058389601027e-16,
+        "relativeDriftStatus": "finite"
+      }
+    }
+  ],
+  "claimBoundary": "Viewer data contract + worker tick loop only. Optics/screenshot gate = Marco; no golhex parity (ROADMAP-#5), no cross-browser R3 claim (ROADMAP-#14)."
+}

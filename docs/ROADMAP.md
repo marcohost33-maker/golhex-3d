@@ -1,6 +1,6 @@
 # ROADMAP — golhex-3d (`ENG-06`)
 
-Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-10-30 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
+Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-11-09 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
 Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
 
 > **Nummerierungs-Hinweis:** `#1-#17` sind ROADMAP-Ticket-Nummern, KEINE GitHub-Issue-Nummern.
@@ -48,7 +48,15 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     ein geschlossenes, orientiertes Hexsaeulen-Netz (`src/object/hex-columns.ts`), unabhaengig
     gegatet (Manifold, Volumen, Komponenten/Geschlecht gegen die Grundflaeche, Fuzz 120),
     R1-Hash gepinnt, GLB per Float32-Preflight; Evidenz `evidence/object/number-field-12x12`
-    (Khronos-Validator 0/0/0/0). **Offen:** `InstancedMesh`-Viewer + Web Worker (Optik = Marco).
+    (Khronos-Validator 0/0/0/0).
+  - **Viewer-Datenvertrag + Web-Worker-Tick-Loop umgesetzt (2026-11-09, `docs/L1_FIELD_OBJECT.md`):**
+    ein festes `InstancedMesh` (eine Prismen-Geometrie), je Tick nur Matrizen/Farben, kein Rebuild;
+    Worker-Protokoll `golhex-tick-protocol-v1` mit Transferables, `recycle` und fail-closed Validierung;
+    Worker-Thread bitgleich zum Hauptthread, Instanzen gegen das unabhaengige Saeulen-Netz gegatet,
+    Evidenz `evidence/object/instances-number-field-12x12.json`, Mutationsprobe 16/16; Haertung nach
+    Selbst-Review (float32-Ausdehnung, atomare Zustellung, Recycle-Besitz, TOCTOU, Anfrage-IDs; 8/8),
+    gegen echtes three@0.186.1 und einen echten Chromium-Web-Worker bitgleich gegatet. Dynamik = FVM
+    (ROADMAP-#8), nicht CA/rval. **Offen:** nur der Three.js-Renderer und sein Screenshot-Gate (Optik = Marco).
 - **#7 Number-Field (Collatz).** `v_2(3n+1)` exakt (disjunkte Klassen) -> Hoehe/Farbe.
   DoD: Tests gegen direkt berechnete Referenz.
   - **Umgesetzt (2026-10-30):** `src/fields/number-field.ts`, BigInt-exakt (R3). Division,
