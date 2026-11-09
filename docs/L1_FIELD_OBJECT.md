@@ -81,5 +81,66 @@ Der **Khronos glTF-Validator 2.0.0-dev.3.10** meldet 0 Fehler, 0 Warnungen, 0 In
 - Geometrische Selbstdurchdringung wird seit 2026-10-30 exakt geprueft (`src/mesh/self-intersection.ts`):
   Evidenz 0 Paare und 0 koinzidente Vertices, 40 Fuzz-Felder 0; `checkedBake` prueft zusaetzlich die
   exportierten float32-Koordinaten. Ein verschobener Eck-Vertex wird erkannt (Mutationskontrolle).
-- Offen fuer ROADMAP-#6: Three.js-`InstancedMesh`-Viewer mit Matrix-Update je Tick und Web
-  Worker. Optik = Marco (Screenshot-Gate, ROADMAP-#4).
+- Offen fuer ROADMAP-#6: nur noch der Renderer selbst (Three.js-Szene, Kamera, Licht) und sein
+  Screenshot-Gate. Optik = Marco (ROADMAP-#4). Datenvertrag und Worker-Tick-Loop: siehe unten.
+
+## Viewer-Datenvertrag + Worker-Tick-Loop (ROADMAP-#6, 2026-11-09)
+
+Status: **VERIFIZIERT (eigener Lauf 2026-11-09)** · renderer-frei · browser-tauglich (keine `node:*`-Importe)
+
+| Teil | Datei |
+|---|---|
+| Instanz-Vertrag (Template, Matrizen, Farben) | `src/object/instances.ts` |
+| Tick-Engine + Nachrichtenprotokoll `golhex-tick-protocol-v1` | `src/worker/tick-engine.ts` |
+| Browser-Worker-Einstieg | `src/worker/tick-worker.ts` |
+| Evidenz (Frame-/State-Hashes, exaktes Masse-Ledger) | `src/object/instance-evidence.ts`, `evidence/object/instances-number-field-12x12.json` |
+| Gates | `tests/instances.test.ts`, `tests/tick-worker.test.ts` (Worker via `tests/support/node-tick-worker.ts`) |
+
+**Vertrag.** Ein einziges `THREE.InstancedMesh` mit fester Instanzzahl `W*H` und **einer** Geometrie
+(`prismTemplate()`: Hexprisma, Umkreisradius 1, Hoehe 0..1, 12 Vertices, 20 Dreiecke). Je Tick
+aendern sich nur `matrices` (16 float32 je Instanz, spaltenweise wie `Matrix4.elements`, ->
+`instanceMatrix.array`) und `colors` (3 float32, linear-sRGB, -> `instanceColor.array`), danach
+`needsUpdate = true`; empfohlen `instanceMatrix.setUsage(DynamicDrawUsage)` und nach Hoehenaenderung
+`computeBoundingSphere()` (Frustum-Culling). Kein Mesh-Rebuild. Instanz `i` = Zelle `I = r*W + q`
+(ADR-002), unabhaengig von den Daten. Matrix `[a 0 0 0 | 0 h 0 0 | 0 0 a 0 | cx 0 cz 1]`: Skalierung
+`(a, h, a)`, dann Verschiebung in die Zellmitte, Rahmen +Y oben wie `encodeGlb`
+(`(x, y, z)_sim -> (x, z, -y)`). Hoehe 0 -> linearer Teil komplett 0 (kein Rasterisieren, kein
+Z-Fighting eines flachen Deckels). Farben: Viridis-Stuetzstellen als Literal in linear-sRGB, feste
+Domaene (kein Flackern je Tick), geklemmt; nur `+ - * /` (R3).
+
+**Worker.** Der Worker besitzt den Zustand; der Hauptthread bekommt Frames `{tick, field,
+matrices, colors}` als **Transferables** (Zero-Copy, die Puffer wechseln den Besitzer). Verbrauchte
+Puffer koennen per `recycle` zurueck, dann schreibt der naechste Frame hinein (keine Allokation im
+Dauerbetrieb). Dynamik ist die **verifizierte FVM-Diffusion** (ROADMAP-#8) auf einer Lage, nicht
+die golhex-CA/rval-Engine: `step()` bleibt PLACEHOLDER (ROADMAP-#5, Issue #22).
+Fail-closed: jede Nachricht wird validiert (Protokoll, Typen, endliche Werte, Laengen, CFL-Praedikat
+schon bei `init`, `steps` in `[1, 10'000]`, hoechstens `10^7` Zell-Schritte je `advance`,
+float32-Ueberlauf); Fehler -> `error`-Antwort, Zustand unveraendert; ein gescheitertes `init`
+verwirft die alte Engine. `advance` ist alles-oder-nichts.
+
+**Gates (unabhaengig vom Builder):**
+- Template: geschlossen, orientiert, Volumen `3 sqrt3/2` bis 4 ulp.
+- Kreuzpruefung gegen das **unabhaengig gebaute Saeulen-Netz**: in 60 Fuzz-Feldern (ganzzahlig und
+  reell, Luecken, Kantenlaengen 0.25..2.25) liegt jede der 12 Ecken jeder Instanz auf einem Vertex des
+  Saeulen-Netzes (float32-Toleranz), und die Summe der Instanzvolumina trifft das Divergenzsatz-Volumen
+  bis `1e-6` relativ (float32-Matrizen).
+- Worker-Thread == Hauptthread **bitgleich** (Feld, Matrizen, Farben) ueber Ticks 0, 1, 10, 100, 1000;
+  das `init`-Hoehenfeld ist nach dem Transfer im Sender abgetrennt (`byteLength 0`), also wirklich
+  uebertragen.
+- R1-Anker: Frame-Hash von Tick 0 gepinnt, Positivkontrolle (ein Farbbit -> anderer Hash).
+- Evidenz-Drift: `npm run evidence:instances:check`, Testsuite prueft dieselbe JSON.
+- Masse (exaktes binary64-Ledger, ENG06 R38-R40): relative Drift `<= 1.3e-16` nach 1000 Ticks;
+  nicht exakt null, weil die Konvex-Rundungswache wenige ULP verschieben darf (FVM_operator).
+- **Mutationsprobe 16/16** (eigene Probe): zeilenweise Matrix, fehlende Y-oben-Rotation, Hoehe 0 nicht
+  kollabiert, Vorzeichen der Zellmitte, gedrehte Wandwicklung, ungeklemmte Palette, float32-Ueberlauf
+  akzeptiert, Aliasing der Anfangshoehen, Frame teilt das Engine-Feld (Transfer wuerde es abtrennen),
+  `recycle` ignoriert, veraltete Engine nach gescheitertem `init`, fehlende `steps`-/Arbeits-Schranke,
+  fehlende CFL-Vorpruefung, fehlende Protokollpruefung.
+
+**Befund (NR, eigener Lauf):** `lo + 1 * (hi - lo)` ist in binary64 nicht immer `hi`
+(`0.0185 -> 0.018500000000000003`); das obere Palettenende wird deshalb exakt zurueckgegeben.
+
+**Claim-Grenzen.** Datenvertrag und Tick-Loop, **kein** Renderer und kein Sicht-Gate (Marco).
+Bitgleichheit ist innerhalb **einer** JS-Engine belegt (Node/V8, Haupt- vs. Worker-Thread);
+Cross-Browser-R3 bleibt an ROADMAP-#14 (WASM) gebunden, auch wenn die verwendeten Operationen
+(`+ - * /`, `sqrt`, `Math.fround`) in ECMA-262 korrekt gerundet spezifiziert sind.

@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.json",
@@ -15,7 +17,9 @@
     "evidence:object": "npm run build && node dist/src/object/evidence-cli.js --write",
     "evidence:object:check": "npm run build && node dist/src/object/evidence-cli.js",
     "evidence:replay": "npm run build && node dist/src/replay/evidence-cli.js --write",
-    "evidence:replay:check": "npm run build && node dist/src/replay/evidence-cli.js"
+    "evidence:replay:check": "npm run build && node dist/src/replay/evidence-cli.js",
+    "evidence:instances": "npm run build && node dist/src/object/instance-evidence-cli.js --write",
+    "evidence:instances:check": "npm run build && node dist/src/object/instance-evidence-cli.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
