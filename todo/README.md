@@ -13,7 +13,10 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-10-19 | ~~Geometrische Selbstdurchdringung im Mesh-Gate~~ erledigt 2026-10-30 (`src/mesh/self-intersection.ts`, exakt; Surface-Nets-Befund behoben) | P2 | erledigt |
 | 2026-10-30 | Beweisbar schnittfreie Extraktion fuer beliebige Felder (Vertices mehrerer Komponenten derselben Zelle); Literatur: Schaefer/Ju/Warren | P3 | offen |
 | 2026-10-30 | ~~ROADMAP-#6 `InstancedMesh`-Datenvertrag + Web Worker fuer den Tick-Loop~~ erledigt 2026-11-09 (`src/object/instances.ts`, `src/worker/`) | P1 | erledigt |
-| 2026-11-09 | ROADMAP-#6 Three.js-Renderer auf den Instanz-Vertrag setzen (offline, Drag/Zoom/Reset); L1-GLB + Tick-Ansicht sichten (Screenshot-Gate) | P1 | Marco (Optik) |
+| 2026-11-09 | ~~ROADMAP-#6 Three.js-Renderer auf den Instanz-Vertrag setzen (offline, Drag/Zoom/Reset)~~ erledigt 2026-11-10 (`docs/VIEWER.md`) | P1 | erledigt |
+| 2026-11-10 | Viewer sichten: `build/viewer/golhex-3d-viewer.html` bzw. `evidence/view/*.png` (Screenshot-Gate: Farben, Licht, Blickwinkel, CVD) | P1 | Marco (Optik) |
+| 2026-11-10 | Viewer in Firefox/Safari und auf einem Touch-Geraet pruefen (nur Chromium/SwiftShader belegt) | P2 | offen |
+| 2026-11-10 | Viewer-HTML in `0 Htmls und develop links/golhex-3d/` ablegen (007acc2-Regel 5), SHA-256 aus `evidence/view/viewer-build.json` | P2 | Vero/Marco |
 | 2026-10-30 | ROADMAP-#5 DoD-Referenz von golhex-v29 auf HexGol (#21) ratifizieren | P1 | Marco |
 | 2026-10-30 | Issue #22 Profilmatrix: zweites Totalistikprofil, INT, Torus, Farben/Modifier als Producer-Vektoren | P1 | offen |
 | 2026-10-30 | Tool3D-Print-Validator-Score auch fuer das L1-Saeulen-GLB (Khronos 0/0/0/0 jetzt im CI) | P1 | offen |

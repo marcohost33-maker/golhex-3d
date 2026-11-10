@@ -1,0 +1,76 @@
+{
+  "schema": "golhex-viewer-browser-gate-v1",
+  "browser": "chromium 153.0.8010.12 (SwiftShader WebGL, headless)",
+  "build": {
+    "sha256": "6cea342e4e9a2dd93ea832bc20560105e36f80bfc978862076c16e9efdc6b996",
+    "csp": "default-src 'none'; script-src 'sha256-GNpc/GZEsNLKzS1avlO6VshWMhFD+CXHuiyO243LJ1Q='; style-src 'sha256-ZkcqK6OAj6bVajZXYWKgqQGVE81HkLUSfS9eN+3YIkA='; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  },
+  "mode": "worker",
+  "checkpoints": [
+    {
+      "tick": 0,
+      "frameHash": "ed39eeaf0c01f146b67e6660d0b668d6c74408b93d029f227bf81752457d24a4",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 1,
+      "frameHash": "d7a2df8de568a18d48b1dc987eab35d524412852bf89c062bc97aca8fd236a74",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 10,
+      "frameHash": "c3ca6d3036d8bd333047785fbbf3af42964f97fad8b486356423c540c4097220",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 100,
+      "frameHash": "7559e12c3f832adefd28abb30380c3151a25ac9a80ed12afc4fd7abfd5823254",
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 1000,
+      "frameHash": "4798297298b189976e44a85bdc0279aa6208ba7d10dabdfd53e23cffe49bb9e1",
+      "matchesNodeEvidence": true
+    }
+  ],
+  "noRebuild": {
+    "meshId": "constant",
+    "geometryId": "constant",
+    "count": 144,
+    "gpuGeometries": 1
+  },
+  "backToTick0": {
+    "tick": 0,
+    "frameHash": "ed39eeaf0c01f146b67e6660d0b668d6c74408b93d029f227bf81752457d24a4"
+  },
+  "interactions": {
+    "dragChangedImage": true,
+    "zoomChangedImage": true,
+    "resetRestoredImage": true
+  },
+  "cspViolationsDuringRun": 0,
+  "cspProbes": {
+    "inlineStyleApplied": false,
+    "inlineScriptRan": false,
+    "network": "blocked",
+    "reported": [
+      "style-src-elem",
+      "script-src-elem",
+      "connect-src"
+    ]
+  },
+  "closed": {
+    "closed": true,
+    "gpuGeometries": 0,
+    "canvasRemoved": true
+  },
+  "negativeControl": {
+    "mutation": "flip bit 0 of matrices[5] at the last checkpoint",
+    "detected": true
+  },
+  "screenshots": [
+    "evidence/view/viewer-home-tick0.png",
+    "evidence/view/viewer-tick100.png"
+  ],
+  "claimBoundary": "One Chromium build with SwiftShader WebGL. Bit identity covers the instance buffers handed to WebGL, not rasterised pixels (GPU-dependent). Pixel hashes are compared only within one run; the look itself is the visual gate (Marco). Not a cross-engine claim (ROADMAP-#14)."
+}

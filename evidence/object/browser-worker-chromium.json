@@ -37,5 +37,9 @@
     }
   ],
   "allMatchNodeEvidence": true,
+  "negativeControl": {
+    "mutation": "flip bit 0 of matrices[5] at the last checkpoint",
+    "detected": true
+  },
   "claimBoundary": "One Chromium build vs Node, both V8: proves the browser entry works and matches bit for bit here. Not a cross-engine (Firefox/Safari) R3 claim (ROADMAP-#14)."
 }

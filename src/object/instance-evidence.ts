@@ -5,31 +5,20 @@
 // Node-only (hashing); the engine itself is browser-safe.
 import { createHash } from 'node:crypto';
 import { compareExactMass } from '../audit/float64-mass-ledger.js';
-import { numberFieldValuations, ODD_NUMBER_FIELD } from '../fields/number-field.js';
 import { inspectMesh } from '../mesh/manifold.js';
 import { fvmStateHash } from '../replay/event-log.js';
 import { TICK_PROTOCOL, TickEngine, type TickFrame, type TickInit } from '../worker/tick-engine.js';
 import { buildColumnMesh, hexagonArea } from './hex-columns.js';
 import { INSTANCE_LAYOUT, MATRIX_STRIDE, prismTemplate } from './instances.js';
+import { referenceTickInit } from './reference-scene.js';
+
+// Re-exported: the scene moved to a browser-safe module for the viewer (ROADMAP-#4/#6).
+export { referenceTickInit };
 
 export const INSTANCE_EVIDENCE_SCHEMA = 'golhex-l1-instance-ticks-v1';
 export const INSTANCE_EVIDENCE_PATH = 'evidence/object/instances-number-field-12x12.json';
 export const INSTANCE_FRAME_HASH_SCHEMA = 'golhex-instance-frame-hash-v1';
 export const INSTANCE_CHECKPOINTS = Object.freeze([0, 1, 10, 100, 1000]);
-
-export function referenceTickInit(): TickInit {
-  const shape = { width: 12, height: 12, depth: 1 } as const;
-  return {
-    width: shape.width,
-    height: shape.height,
-    edgeLength: 1,
-    layerHeight: 1,
-    diffusivity: 1,
-    dt: 0.25, // dyadic, below the exact CFL/maximum-principle bound 0.3 (a = h = 1)
-    heights: Float64Array.from(numberFieldValuations(shape, ODD_NUMBER_FIELD)),
-    colorDomain: { min: 0, max: 8 },
-  };
-}
 
 /** SHA-256 over a fixed header and the frame's matrices and colours, float32 little-endian. */
 export function instanceFrameHash(frame: Pick<TickFrame, 'matrices' | 'colors'>, cells: number): string {

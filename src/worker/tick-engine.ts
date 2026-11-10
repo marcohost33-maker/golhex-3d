@@ -190,12 +190,18 @@ export class TickEngine {
   }
 
   private frameOf(field: Float64Array): Omit<TickFrame, 'tick'> {
-    const matrices = this.spareMatrices ?? new Float32Array(this.cells * MATRIX_STRIDE);
-    const colors = this.spareColors ?? new Float32Array(this.cells * COLOR_STRIDE);
-    writeInstanceMatrices(field, this.layout, matrices);
-    writeInstanceColors(field, this.colorDomain, colors);
+    // Take the spares and clear them BEFORE writing (Issue #39 F1): on the main
+    // thread a caller may detach a recycled buffer after recycle() (e.g. by
+    // transferring it elsewhere). A detached view has length 0; it is dropped
+    // and a fresh buffer is allocated instead of blocking the engine for good.
+    const spareM = this.spareMatrices;
+    const spareC = this.spareColors;
     this.spareMatrices = null;
     this.spareColors = null;
+    const matrices = spareM !== null && spareM.length === this.cells * MATRIX_STRIDE ? spareM : new Float32Array(this.cells * MATRIX_STRIDE);
+    const colors = spareC !== null && spareC.length === this.cells * COLOR_STRIDE ? spareC : new Float32Array(this.cells * COLOR_STRIDE);
+    writeInstanceMatrices(field, this.layout, matrices);
+    writeInstanceColors(field, this.colorDomain, colors);
     return { field: field.slice(), matrices, colors };
   }
 }
@@ -228,8 +234,11 @@ export function createTickHandler(post: PostReply): (data: unknown) => void {
   return (data: unknown): void => {
     let id: number | undefined;
     try {
-      if (!isRecord(data) || data['protocol'] !== TICK_PROTOCOL) throw new TypeError(`expected protocol ${TICK_PROTOCOL}`);
+      if (!isRecord(data)) throw new TypeError(`expected protocol ${TICK_PROTOCOL}`);
+      // The id is read before the protocol check so that a wrong-protocol error
+      // still echoes it (Issue #39 F2). An invalid id itself is reported without one.
       id = requestId(data);
+      if (data['protocol'] !== TICK_PROTOCOL) throw new TypeError(`expected protocol ${TICK_PROTOCOL}`);
       switch (data['type']) {
         case 'init': {
           engine = null;

@@ -9,6 +9,24 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- ROADMAP-#4/#6 Three.js-Renderer (`docs/VIEWER.md`): `src/view/instanced-frame.ts` (ein festes
+  `InstancedMesh`, `applyFrame` kopiert je Tick nur Matrizen/Farben und rechnet die Bounding-Sphere
+  neu; geschlossene, enge Startansicht fuer alle Ticks), `viewer/app.ts` (Worker-Tick-Loop mit
+  Recycling, Drag/Zoom/Reset, Zurueck, Schliessen), Offline-Einzeldatei `tools/build-viewer.mjs`
+  mit reiner Hash-CSP (kein `'unsafe-inline'`, schliesst GHEX-17-01) und bytegleich gepinntem Build
+  (CI), Browser-Gate `tools/viewer-check.mjs` (G1-G10 + N1, Mutationsprobe 6/6), Node-Gates
+  `tests/viewer-frame.test.ts` (Mutationsprobe 3/3). Referenzszene nach
+  `src/object/reference-scene.ts` (browser-tauglich). devDependencies `esbuild` 0.28.2 und
+  `playwright` 1.63.0 exakt gepinnt.
+
+### Fixed
+
+- Issue #39 (Review von #38): F1 ein nach `recycle` abgetrennter Puffer blockierte die Engine im
+  Hauptthread dauerhaft; F2 Protokollfehler spiegelten die Anfrage-`id` nicht; F3 eine Hoehe > 0, die
+  in float32 zu 0 rundet, ergab einen flachen Deckel statt einer kollabierten Instanz; F4
+  `browser-worker-check.mjs` nutzt `fileURLToPath` (Windows), Playwright ist gepinnt, die
+  Negativkontrolle laeuft bei jedem Lauf. Je ein Regressionstest, Mutationsprobe 3/3.
+
 - ROADMAP-#6 Viewer-Datenvertrag + Web-Worker-Tick-Loop (renderer-frei, browser-tauglich):
   - `src/object/instances.ts`: ein festes `InstancedMesh` mit einer Prismen-Geometrie
     (`prismTemplate()`), je Tick nur spaltenweise Matrizen und linear-sRGB-Farben (feste

@@ -273,3 +273,32 @@ test('request ids are echoed on frames and errors; malformed ids are refused', (
   }
   assert.equal(asFrame(replies.find((r) => r.id === 41)!).tick, 2);
 });
+
+test('Issue #39 F1: a recycled buffer detached afterwards does not block the engine', () => {
+  const engine = new TickEngine(smallInit());
+  const first = engine.advance(1);
+  engine.recycle(first.matrices, first.colors);
+  // Main-thread caller transfers the recycled buffers elsewhere after recycle().
+  const { port1 } = new MessageChannel();
+  port1.postMessage(null, [first.matrices.buffer as ArrayBuffer, first.colors.buffer as ArrayBuffer]);
+  port1.close();
+  assert.equal(first.matrices.length, 0, 'matrices detached');
+  assert.equal(first.colors.length, 0, 'colors detached');
+  const reference = new TickEngine(smallInit());
+  reference.advance(1);
+  assertSameFrame(engine.advance(1), reference.advance(1), 'after a detached spare');
+  assert.equal(engine.tick, 2, 'the tick advanced; nothing is stuck');
+  assertSameFrame(engine.advance(1), reference.advance(1), 'and keeps advancing');
+});
+
+test('Issue #39 F2: a wrong-protocol error still echoes the request id', () => {
+  const replies: TickReply[] = [];
+  const handle = createTickHandler((reply) => replies.push(reply));
+  handle({ type: 'init', protocol: 'golhex-tick-protocol-v0', id: 9, init: smallInit() });
+  const reply = replies.at(-1)!;
+  assert.equal(reply.type, 'error');
+  assert.match((reply as { message: string }).message, /protocol/);
+  assert.equal(reply.id, 9);
+  handle({ type: 'init', id: 10, init: smallInit() });
+  assert.equal(replies.at(-1)!.id, 10, 'missing protocol also echoes the id');
+});

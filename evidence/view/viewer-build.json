@@ -1,0 +1,13 @@
+{
+  "schema": "golhex-viewer-build-v1",
+  "file": "build/viewer/golhex-3d-viewer.html",
+  "sha256": "6cea342e4e9a2dd93ea832bc20560105e36f80bfc978862076c16e9efdc6b996",
+  "bytes": 594845,
+  "three": "0.186.1",
+  "esbuild": "0.28.2",
+  "csp": "default-src 'none'; script-src 'sha256-GNpc/GZEsNLKzS1avlO6VshWMhFD+CXHuiyO243LJ1Q='; style-src 'sha256-ZkcqK6OAj6bVajZXYWKgqQGVE81HkLUSfS9eN+3YIkA='; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'",
+  "scriptSha256": "'sha256-GNpc/GZEsNLKzS1avlO6VshWMhFD+CXHuiyO243LJ1Q='",
+  "styleSha256": "'sha256-ZkcqK6OAj6bVajZXYWKgqQGVE81HkLUSfS9eN+3YIkA='",
+  "workerBytes": 12051,
+  "claimBoundary": "Byte-reproducible from this commit with the pinned esbuild/three. The hash-only CSP is enforced by the browser gate (tools/viewer-check.mjs), not by this build."
+}

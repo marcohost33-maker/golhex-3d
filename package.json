@@ -9,7 +9,7 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p viewer/tsconfig.json",
     "test": "npm run clean && npm run build && node --test \"dist/tests/**/*.test.js\"",
     "ci": "npm run check && npm test",
     "evidence:mesh": "npm run build && node dist/src/mesh/evidence-cli.js --write",
@@ -20,12 +20,17 @@
     "evidence:replay:check": "npm run build && node dist/src/replay/evidence-cli.js",
     "evidence:instances": "npm run build && node dist/src/object/instance-evidence-cli.js --write",
     "evidence:instances:check": "npm run build && node dist/src/object/instance-evidence-cli.js",
-    "verify:browser-worker": "npm run build && node tools/browser-worker-check.mjs"
+    "verify:browser-worker": "npm run build && node tools/browser-worker-check.mjs",
+    "build:viewer": "node tools/build-viewer.mjs --write",
+    "build:viewer:check": "node tools/build-viewer.mjs",
+    "verify:viewer": "npm run build && node tools/build-viewer.mjs && node tools/viewer-check.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/three": "0.186.0",
+    "esbuild": "0.28.2",
     "gltf-validator": "2.0.0-dev.3.10",
+    "playwright": "1.63.0",
     "three": "0.186.1",
     "typescript": "^7.0.2"
   }
