@@ -1,9 +1,9 @@
 {
-  "schema": "golhex-viewer-browser-gate-v2",
+  "schema": "golhex-viewer-browser-gate-v3",
   "browser": "chromium 153.0.8010.12 (SwiftShader WebGL, headless)",
   "build": {
-    "sha256": "790a0f415e260235b1c0972708aacce7bfba5ec4d329e7b9ccf9247ed08edaec",
-    "csp": "default-src 'none'; script-src 'sha256-M5Q90AaTJUIz7O7S6SItO8WHXOuZf26emO37UPTRU74='; style-src 'sha256-a6lK9+K5DDEWcS8Nx8o2MxwEeQzJNnyTBDpsECUqSIM='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    "sha256": "95b5c0ccdbb5e450c3f31bff229b8f7656cb43c057b855b56c099438460c26bd",
+    "csp": "default-src 'none'; script-src 'sha256-N+gfch/ZprvrFFd7YL4njWulQD2CVdlhCYiV47XAvis='; style-src 'sha256-QOZx9fJAOuL5IQLMmnCGDmB4BpPId8iHxTcAaz1DlBs='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'"
   },
   "mode": "worker",
   "checkpoints": [
@@ -59,10 +59,36 @@
     "redrawn": true,
     "gpuBuffersHoldTick0": true
   },
+  "fullscreen": {
+    "entered": true,
+    "ariaPressed": true,
+    "controlsInsideFullscreen": true,
+    "canvasFillsWidth": true,
+    "drawn": true,
+    "exitRestoresLayout": true
+  },
+  "lifecycle": {
+    "simulated": true,
+    "pausedWhenHidden": true,
+    "noTicksWhileHidden": true,
+    "resumedWhenVisible": true
+  },
   "workerLoadFailure": {
     "mode": "main-thread",
     "tick0": true,
     "tick10": true
+  },
+  "safeArea": {
+    "insets": {
+      "top": 47,
+      "right": 0,
+      "bottom": 34,
+      "left": 0
+    },
+    "paddingTop": "47px",
+    "paddingBottom": "34px",
+    "clearsTop": true,
+    "contentEndsAboveBottomInset": true
   },
   "phoneDark": {
     "viewport": 390,

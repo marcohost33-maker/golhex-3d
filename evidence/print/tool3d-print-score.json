@@ -1,0 +1,763 @@
+{
+  "schema": "golhex-tool3d-print-score-v1",
+  "tool3d": {
+    "repo": "marcohost33-maker/tool3d-print",
+    "commit": "1811a7b48ac5a4c58dc0f416a382cda1d0831caf",
+    "validator_tree": "2947251e6dcc2ca8bff8670bd817772123814730"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "trimesh": "4.12.2"
+  },
+  "frame": {
+    "from": "glTF +Y up",
+    "to": "Tool3D +Z build direction",
+    "rotation": "(x, y, z) -> (x, -z, y)",
+    "mm_per_unit": 5.0,
+    "bed": "min z = 0"
+  },
+  "parts": {
+    "l1-number-field.glb": {
+      "sha256": "b2caa3a5ba4f07fa5c6bceaaeccc9190ff1f693e7b5053fefdbcb544d4fffb0f",
+      "bytes": 36660,
+      "faces": 2000,
+      "vertices": 1002,
+      "mesh_ok": {
+        "verdict": "PASS",
+        "mesh_ok": true,
+        "reasons": []
+      },
+      "extents_mm": [
+        151.5544483,
+        92.5,
+        40.0
+      ],
+      "volume_mm3": 93205.98325,
+      "profiles": {
+        "fdm_pla_0p4_nozzle_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "bed_contact_area_mm2": 9353.074394,
+                "build_height_mm": 40.0,
+                "build_volume_mm": null,
+                "extents_mm": [
+                  151.5544483,
+                  92.5,
+                  40.0
+                ],
+                "height_to_base_ratio": 0.4324324324,
+                "support_polygon_min_width_mm": 92.5
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "mjf_nylon_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  151.5544483,
+                  92.5,
+                  40.0
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "sla_resin_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  151.5544483,
+                  92.5,
+                  40.0
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "sls_nylon_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  151.5544483,
+                  92.5,
+                  40.0
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        }
+      }
+    },
+    "sn-golden-quadric.glb": {
+      "sha256": "f94d0d8cfe789b6dfd5f6b4810a91bfb84f92c6ceafc823fc64b55327ac4ea18",
+      "bytes": 7180,
+      "faces": 360,
+      "vertices": 182,
+      "mesh_ok": {
+        "verdict": "PASS",
+        "mesh_ok": true,
+        "reasons": []
+      },
+      "extents_mm": [
+        33.18636417,
+        33.11718941,
+        32.89583266
+      ],
+      "volume_mm3": 18589.88683,
+      "profiles": {
+        "fdm_pla_0p4_nozzle_general": {
+          "printability_ok": "FAIL",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "FAIL",
+              "reasons": [
+                "PRINT.OVERHANG.EXCEEDS_LIGHT_SUPPORT"
+              ]
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "FAIL",
+              "reasons": [
+                "PRINT.BED_CONTACT.INSUFFICIENT",
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "bed_contact_area_mm2": 0.0,
+                "build_height_mm": 32.89583266,
+                "build_volume_mm": null,
+                "extents_mm": [
+                  33.18636417,
+                  33.11718941,
+                  32.89583266
+                ],
+                "support_polygon_min_width_mm": 0.0
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": false,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "printability_ok:FAIL",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "mjf_nylon_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  33.18636417,
+                  33.11718941,
+                  32.89583266
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "sla_resin_general": {
+          "printability_ok": "FAIL",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "FAIL",
+              "reasons": [
+                "PRINT.OVERHANG.EXCEEDS_LIGHT_SUPPORT"
+              ]
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  33.18636417,
+                  33.11718941,
+                  32.89583266
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": false,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "printability_ok:FAIL",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "sls_nylon_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  33.18636417,
+                  33.11718941,
+                  32.89583266
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        }
+      }
+    },
+    "sn-torus.glb": {
+      "sha256": "9162e93de5a9faac2c478c757439f214d68836a9c41bbb7c30b4cfa756d804d3",
+      "bytes": 22852,
+      "faces": 1232,
+      "vertices": 616,
+      "mesh_ok": {
+        "verdict": "PASS",
+        "mesh_ok": true,
+        "reasons": []
+      },
+      "extents_mm": [
+        81.03221893,
+        81.21566534,
+        20.8364141
+      ],
+      "volume_mm3": 62998.9089,
+      "profiles": {
+        "fdm_pla_0p4_nozzle_general": {
+          "printability_ok": "FAIL",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "FAIL",
+              "reasons": [
+                "PRINT.OVERHANG.EXCEEDS_LIGHT_SUPPORT"
+              ]
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BED_CONTACT.TIP_RISK",
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "bed_contact_area_mm2": 10.82531214,
+                "build_height_mm": 20.8364141,
+                "build_volume_mm": null,
+                "extents_mm": [
+                  81.03221893,
+                  81.21566534,
+                  20.8364141
+                ],
+                "height_to_base_ratio": 8.334565639,
+                "support_polygon_min_width_mm": 2.5
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": false,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "printability_ok:FAIL",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "mjf_nylon_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  81.03221893,
+                  81.21566534,
+                  20.8364141
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "sla_resin_general": {
+          "printability_ok": "FAIL",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "FAIL",
+              "reasons": [
+                "PRINT.OVERHANG.EXCEEDS_LIGHT_SUPPORT"
+              ]
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  81.03221893,
+                  81.21566534,
+                  20.8364141
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": false,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "printability_ok:FAIL",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        },
+        "sls_nylon_general": {
+          "printability_ok": "PASS",
+          "terms": {
+            "wall_thickness": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "overhang": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "trapped_volume": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "clearance": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "bed_fit": {
+              "verdict": "WARNING",
+              "reasons": [
+                "PRINT.BUILD_VOLUME.NOT_RUN"
+              ],
+              "metrics": {
+                "build_volume_mm": null,
+                "extents_mm": [
+                  81.03221893,
+                  81.21566534,
+                  20.8364141
+                ]
+              }
+            },
+            "bridge": {
+              "verdict": "PASS",
+              "reasons": []
+            }
+          },
+          "release": {
+            "verdict": "FAIL",
+            "release_ok": false,
+            "diagnostic_ok": true,
+            "reasons": [
+              "3mf_conformance_ok:NOT_RUN",
+              "cad_ok:NOT_RUN",
+              "human_confirmed:NOT_RUN",
+              "manifest_ok:NOT_RUN",
+              "replay_ok:NOT_RUN",
+              "schema_ok:NOT_RUN",
+              "slicer_profile_locked:NOT_RUN"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "negative_controls": {
+    "open_shell_one_face_removed": {
+      "mesh_ok": "FAIL",
+      "reasons": [
+        "MESH.NOT_WATERTIGHT",
+        "MESH.OPEN_BOUNDARY_EDGE"
+      ]
+    },
+    "inverted_winding": {
+      "mesh_ok": "FAIL",
+      "reasons": [
+        "MESH.EMPTY_OR_ZERO_VOLUME"
+      ]
+    },
+    "scale_misread_0p001_mm_per_unit": {
+      "bed_fit": "FAIL",
+      "reasons": [
+        "MESH.SCALE_IMPLAUSIBLE",
+        "PRINT.BED_CONTACT.INSUFFICIENT",
+        "PRINT.BUILD_VOLUME.NOT_RUN"
+      ]
+    }
+  },
+  "claim_boundary": "Tool3D mesh_ok and printability_ok terms measured on the GLB as exported, at the declared scale and orientation, with Tool3D's general profiles (no machine build volume declared). schema/cad/3MF/manifest/replay/slicer/human gates are NOT_RUN, so Tool3D's strict release verdict cannot be PASS: this is a validator SCORE for review, not a manufacturing release."
+}

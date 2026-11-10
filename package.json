@@ -23,7 +23,8 @@
     "verify:browser-worker": "npm run build && node tools/browser-worker-check.mjs",
     "build:viewer": "node tools/build-viewer.mjs --write",
     "build:viewer:check": "node tools/build-viewer.mjs",
-    "verify:viewer": "npm run build && node tools/build-viewer.mjs && node tools/viewer-check.mjs"
+    "verify:viewer": "npm run build && node tools/build-viewer.mjs && node tools/viewer-check.mjs",
+    "export:print": "node tools/export-print-glbs.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

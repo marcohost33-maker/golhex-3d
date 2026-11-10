@@ -69,6 +69,7 @@ const buttons = {
   step: el('button', '', 'Schritt'),
   reset: el('button', '', 'Ansicht zurücksetzen'),
   back: el('button', '', 'Zurück (Tick 0)'),
+  fullscreen: el('button', '', 'Vollbild'),
   close: el('button', 'danger', 'Schliessen'),
 };
 for (const [name, button] of Object.entries(buttons)) {
@@ -77,6 +78,7 @@ for (const [name, button] of Object.entries(buttons)) {
   bar.append(button);
 }
 buttons.play.setAttribute('aria-pressed', 'false');
+buttons.fullscreen.setAttribute('aria-pressed', 'false');
 const tickLabel = el('span', 'tick', 'Tick 0');
 const modeLabel = el('span', 'mode');
 status.append(tickLabel, modeLabel);
@@ -313,10 +315,57 @@ canvas.addEventListener('webglcontextrestored', () => {
   announce('Grafikkontext wiederhergestellt');
 });
 
+// ---------------------------------------------------------------- fullscreen (user gesture only)
+// The whole viewer (canvas AND buttons) goes fullscreen, so touch users can always leave
+// it without an Escape key. Feature-detected: iPhone Safari offers element fullscreen only
+// for <video>, so the button is hidden there instead of failing on tap.
+type FullscreenDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+type FullscreenEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+const fsDoc = document as FullscreenDoc;
+const fsRoot = root as FullscreenEl;
+const fullscreenElement = (): Element | null => document.fullscreenElement ?? fsDoc.webkitFullscreenElement ?? null;
+const canFullscreen = typeof fsRoot.requestFullscreen === 'function' || typeof fsRoot.webkitRequestFullscreen === 'function';
+buttons.fullscreen.hidden = !canFullscreen;
+function syncFullscreen(): void {
+  const on = fullscreenElement() === root;
+  buttons.fullscreen.textContent = on ? 'Vollbild beenden' : 'Vollbild';
+  buttons.fullscreen.setAttribute('aria-pressed', String(on));
+}
+async function toggleFullscreen(): Promise<void> {
+  try {
+    if (fullscreenElement()) {
+      await (document.exitFullscreen ? document.exitFullscreen() : fsDoc.webkitExitFullscreen?.());
+    } else {
+      await (fsRoot.requestFullscreen ? fsRoot.requestFullscreen({ navigationUI: 'hide' }) : fsRoot.webkitRequestFullscreen?.());
+    }
+  } catch (error) {
+    announce(`Vollbild nicht möglich: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+buttons.fullscreen.addEventListener('click', () => { void toggleFullscreen(); });
+document.addEventListener('fullscreenchange', () => { syncFullscreen(); announce(fullscreenElement() ? 'Vollbild' : 'Vollbild beendet'); });
+document.addEventListener('webkitfullscreenchange', syncFullscreen);
+
+// ---------------------------------------------------------------- page lifecycle
+// A hidden page pauses the simulation (no work nobody sees, no tick jump on return);
+// it resumes only if it was running when it was hidden.
+let pausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (closed) return;
+  if (document.visibilityState === 'hidden') {
+    if (playing) { pausedByVisibility = true; setPlaying(false); }
+  } else if (pausedByVisibility) {
+    pausedByVisibility = false;
+    setPlaying(true);
+    render();
+  }
+});
+
 function close(): void {
   if (closed) return;
   closed = true;
   setPlaying(false);
+  if (fullscreenElement()) void (document.exitFullscreen ? document.exitFullscreen() : fsDoc.webkitExitFullscreen?.());
   port.close();
   rejectAll('viewer closed');
   rejectFirstFrame(new Error('viewer closed'));
@@ -343,7 +392,8 @@ Object.defineProperty(window, 'golhexViewer', {
     advance: (steps: number) => request({ type: 'advance', steps }).then(() => undefined),
     back: () => start().then(() => undefined),
     snapshot: () => ({
-      tick, mode, modeNote, closed, contextLost, lastError, pending: pending.size,
+      tick, mode, modeNote, closed, contextLost, lastError, pending: pending.size, playing,
+      fullscreen: fullscreenElement() === root, pausedByVisibility,
       meshId: mesh.uuid,
       geometryId: mesh.geometry.uuid,
       count: mesh.count,

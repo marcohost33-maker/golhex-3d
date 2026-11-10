@@ -148,6 +148,34 @@ Endlichkeitspruefung fehlt).
 - Bedienung mit Touch und Tastatur ist nur ueber OrbitControls-Standards abgedeckt, ein eigener
   Geraetetest fehlt.
 
+11. **Vollbild nur auf Nutzeraktion, fuer den ganzen Viewer** (2026-11-10, GPT-6-Adjudikation).
+    `requestFullscreen` gilt dem `main`-Element mit Knoepfen, nicht nur der Zeichenflaeche: sonst
+    ueberdeckt die Flaeche den Ausstiegsknopf und ein Touch-Nutzer ohne Escape-Taste kommt nicht
+    mehr heraus (Mutant M13 zeigt genau das). Die Unterstuetzung wird erkannt, mit
+    `webkitRequestFullscreen` als Rueckfall. iPhone-Safari bietet Element-Vollbild nur fuer
+    `<video>` (WebKit-Bugtracker, caniuse "partial"), deshalb ist der Knopf dort verborgen statt
+    beim Tippen zu scheitern.
+12. **Lebenszyklus.** Bei `visibilitychange` -> `hidden` pausiert ein laufender Ablauf; bei
+    Rueckkehr laeuft er weiter, aber nur, wenn er vorher lief. So gibt es keine Arbeit, die
+    niemand sieht, und keinen Tick-Sprung.
+13. **Safe-Area.** `viewport-fit=cover` plus `padding: max(Basis, env(safe-area-inset-*))` und
+    `100dvh`: Inhalte liegen nicht unter Notch oder Home-Indikator. Laut MDN und WebKit sind die
+    Insets ohne `viewport-fit=cover` immer 0.
+
+**Gates zu 11-13** (Browser-Gate v3, Evidenz-Schema `golhex-viewer-browser-gate-v3`):
+
+| Gate | Pruefung | Ergebnis |
+|---|---|---|
+| G15 | Vollbild per Knopf: `main` ist Vollbild-Element, alle Knoepfe liegen darin, Flaeche ueber die Breite, Bild gezeichnet; nach dem Verlassen ist das Layout pixelgleich | ok |
+| G16 | Lebenszyklus: im Hintergrund pausiert, keine Ticks, bei Rueckkehr fortgesetzt. **Ereignis simuliert**: headless Chromium haelt Hintergrund-Tabs `visible` | ok |
+| G17 | Safe-Area mit echtem CDP-Override `Emulation.setSafeAreaInsetsOverride` (oben 47, unten 34 px, 390-px-Telefon): Polsterung = Insets, erster Knopf unter der Notch, Inhalt endet ueber dem Home-Indikator | ok |
+
+Mutationsprobe 3/3: Vollbild nur der Zeichenflaeche (G15: Knoepfe ausserhalb), keine Pause im
+Hintergrund (G16), keine Safe-Area-Polsterung (G17). *Befund beim Bau:* Zwei eigene Pruefungen
+waren zu schwach und wurden vor der Probe verschaerft. Die Hoehe eines Knopfs belegt nicht, dass er
+im Vollbild liegt (jetzt `fullscreenElement.contains`). Ein `||` fuer scrollende Seiten machte die
+Unterkantenpruefung wirkungslos (jetzt ans Seitenende scrollen, dann messen).
+
 ## Haertung 2026-11-10 (kritische Selbstpruefung)
 
 Geprueft wurde die erste Fassung gegen Code, Belege und die eigenen Aussagen. Befunde, jeder

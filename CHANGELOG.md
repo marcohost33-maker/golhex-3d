@@ -19,6 +19,17 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `src/object/reference-scene.ts` (browser-tauglich). devDependencies `esbuild` 0.28.2 und
   `playwright` 1.63.0 exakt gepinnt.
 
+- ROADMAP-#13 DoD: Tool3D-Print-Validator-Score (`docs/PRINT_SCORE.md`): `tools/export-print-glbs.mjs`
+  (deterministische Pruef-GLBs), `research/tool3d_print_score.py` (echte Tool3D-Gates `mesh_ok` und
+  `printability_ok`, Tool3Ds eigene Zusammensetzung und strikte Release-Entscheidung, 4 Profile, Pin
+  `tool3d-print@1811a7b` fail-closed, deklarierter Rahmen/Massstab, 3 Negativkontrollen), Evidenz
+  `evidence/print/tool3d-print-score.json`.
+- Viewer nach GPT-6-Adjudikation 2026-11-10: Vollbild des ganzen Viewers auf Nutzeraktion
+  (feature-detektiert, `webkit`-Fallback, auf iPhone verborgen), Pause im Hintergrund
+  (`visibilitychange`) mit Fortsetzen, Safe-Area (`viewport-fit=cover`, `env(safe-area-inset-*)`,
+  `100dvh`). Browser-Gate v3 mit G15 Vollbild, G16 Lebenszyklus (Ereignis simuliert), G17 Safe-Area
+  (CDP-Insets); Mutationsprobe 3/3.
+
 ### Fixed
 
 - Viewer-Haertung nach kritischer Selbstpruefung (2026-11-10, `docs/VIEWER.md` Entscheidungen 7-10):

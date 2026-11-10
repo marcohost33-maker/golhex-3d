@@ -21,6 +21,9 @@
 //       inside the viewport with a target >= 24x24 px (WCAG 2.2 SC 2.5.8), scene drawn
 //       on a dark background
 //   G14 axe-core (WCAG 2.0/2.1 A+AA rules): no serious or critical violation
+//   G15 fullscreen on a user gesture (whole viewer incl. buttons), exit restores the layout bit for bit
+//   G16 page lifecycle: hidden pauses, visible resumes (event SIMULATED: headless tabs stay visible)
+//   G17 safe area: with CDP-emulated notch insets the content clears them (viewport-fit=cover + env())
 //   N1  negative control: one flipped matrix bit changes the frame hash
 // Screenshots for the visual gate (Marco) go to evidence/view/*.png.
 //
@@ -98,6 +101,11 @@ async function openViewer(browser, options = {}) {
   page.on('pageerror', (e) => problems.push(`pageerror: ${e}`));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
   await page.addInitScript(instrument, { matrixLength: CELLS * 16, colorLength: CELLS * 3, failWorkerLoad: Boolean(options.failWorkerLoad) });
+  if (options.safeAreaInsets) {
+    // Experimental CDP override of env(safe-area-inset-*) (Emulation domain); the page opts in with viewport-fit=cover.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: options.safeAreaInsets });
+  }
   await page.goto(htmlUrl);
   page.setDefaultTimeout(30000);
   await page.waitForFunction(() => window.golhexViewer !== undefined);
@@ -220,6 +228,63 @@ try {
   });
   gate('G11', contextRestore.duringLoss === true && contextRestore.after === false && contextRestore.redrawn && contextRestore.gpuBuffersHoldTick0, JSON.stringify(contextRestore));
 
+  // G15: fullscreen on a user gesture; leaving it restores the layout bit for bit.
+  await page.click('button[data-action=fullscreen]');
+  // Tolerant wait: a viewer that never reports fullscreen must fail G15 by name, not time out.
+  await page.waitForFunction(() => window.golhexViewer.snapshot().fullscreen === true || document.fullscreenElement !== null, null, { timeout: 5000 }).catch(() => undefined);
+  const fsState = await page.evaluate(() => {
+    const canvas = document.querySelector('.stage canvas').getBoundingClientRect();
+    const button = document.querySelector('button[data-action=fullscreen]');
+    return { element: document.fullscreenElement?.id ?? null, ariaPressed: button.getAttribute('aria-pressed'), label: button.textContent,
+      canvasWidthShare: canvas.width / window.innerWidth, buttonsVisible: [...document.querySelectorAll('button')].every((b) => b.hidden || document.fullscreenElement?.contains(b) === true) };
+  });
+  const fsImage = await image(page);
+  // Leave fullscreen the way a user would (the button); if the controls are not inside the
+  // fullscreen element the button is unreachable -- that IS the G15 finding, so leave via the API.
+  if (fsState.buttonsVisible) await page.click('button[data-action=fullscreen]', { timeout: 5000 });
+  else await page.evaluate(() => document.exitFullscreen().catch(() => undefined));
+  await page.waitForFunction(() => document.fullscreenElement === null, null, { timeout: 5000 }).catch(() => undefined);
+  await page.click('button[data-action=reset]');
+  const afterFullscreen = await image(page);
+  const fullscreen = {
+    entered: fsState.element === 'app', ariaPressed: fsState.ariaPressed === 'true', controlsInsideFullscreen: fsState.buttonsVisible,
+    canvasFillsWidth: fsState.canvasWidthShare > 0.9, drawn: fsImage.foreground > 0.05, exitRestoresLayout: afterFullscreen.sha256 === home.sha256,
+  };
+  gate('G15', Object.values(fullscreen).every(Boolean), JSON.stringify({ ...fullscreen, fsState }));
+
+  // G16: page lifecycle. Headless Chromium keeps background tabs 'visible', so the
+  // visibilitychange event is SIMULATED here (document.visibilityState overridden); this
+  // gates the viewer's handler, not the browser's own tab switching.
+  const setVisibility = (state) => page.evaluate((v) => {
+    if (v === null) delete document.visibilityState;
+    else Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+  const settled = () => page.waitForFunction(() => window.golhexViewer.snapshot().pending === 0);
+  await page.click('button[data-action=play]');
+  const playStart = (await snap(page)).tick;
+  await page.waitForFunction((t) => window.golhexViewer.snapshot().tick > t + 2, playStart);
+  await setVisibility('hidden');
+  await settled();
+  const hiddenA = await snap(page);
+  await page.waitForTimeout(400);
+  const hiddenB = await snap(page);
+  await setVisibility('visible');
+  await page.waitForFunction((t) => window.golhexViewer.snapshot().tick > t + 2, hiddenB.tick);
+  const resumed = await snap(page);
+  await setVisibility(null);
+  await page.click('button[data-action=play]'); // pause again
+  await settled();
+  const lifecycle = {
+    simulated: true,
+    pausedWhenHidden: hiddenA.playing === false && hiddenA.pausedByVisibility === true,
+    noTicksWhileHidden: hiddenB.tick === hiddenA.tick,
+    resumedWhenVisible: resumed.playing === true && resumed.pausedByVisibility === false,
+  };
+  gate('G16', lifecycle.pausedWhenHidden && lifecycle.noTicksWhileHidden && lifecycle.resumedWhenVisible, JSON.stringify(lifecycle));
+  await page.click('button[data-action=back]');
+  await page.waitForFunction(() => window.golhexViewer.snapshot().tick === 0 && window.golhexViewer.snapshot().pending === 0);
+
   // G14: axe-core inside the page (evaluate bypasses the page CSP by design; the
   // audit reads the DOM only). WCAG 2.0/2.1 A + AA rule tags.
   await page.evaluate(axeSource);
@@ -300,7 +365,8 @@ try {
   await fb.context.close();
 
   // ---------------------------------------------------------------- G13 phone, touch, dark
-  const phone = await openViewer(browser, { context: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' } });
+  const INSETS = { top: 47, right: 0, bottom: 34, left: 0 }; // notch phone in portrait
+  const phone = await openViewer(browser, { safeAreaInsets: INSETS, context: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' } });
   const layout = await phone.page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const buttons = [...document.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
@@ -316,6 +382,18 @@ try {
   const bgLuma = (0.2126 * phoneImage.background[0] + 0.7152 * phoneImage.background[1] + 0.0722 * phoneImage.background[2]) / 255;
   const phoneResult = { ...layout, foreground: phoneImage.foreground > 0.05, darkBackground: bgLuma < 0.15, errors: phone.problems.length };
   const phoneViolations = await phone.page.evaluate(() => window.__csp.length);
+  // G17: safe area (viewport-fit=cover + env(safe-area-inset-*)): content clears the notch and the home indicator.
+  const safeArea = await phone.page.evaluate((insets) => {
+    const app = getComputedStyle(document.getElementById('app'));
+    const tops = [...document.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect().top);
+    window.scrollTo(0, document.documentElement.scrollHeight); // measure at the end of the page
+    const last = document.getElementById('app').lastElementChild.previousElementSibling.getBoundingClientRect(); // build line (announcer is sr-only)
+    const result = { paddingTop: app.paddingTop, paddingBottom: app.paddingBottom, firstButtonTop: Math.min(...tops),
+      clearsTop: Math.min(...tops) >= insets.top, contentEndsAboveBottomInset: last.bottom <= window.innerHeight - insets.bottom + 0.5 };
+    window.scrollTo(0, 0);
+    return result;
+  }, INSETS);
+  gate('G17', safeArea.paddingTop === `${INSETS.top}px` && safeArea.paddingBottom === `${INSETS.bottom}px` && safeArea.clearsTop && safeArea.contentEndsAboveBottomInset, JSON.stringify(safeArea));
   gate('G13', !layout.horizontalScroll && layout.buttonsInside && layout.minTarget >= 24 && phoneResult.foreground && phoneResult.darkBackground && phoneResult.errors === 0 && phoneViolations === 0,
     JSON.stringify({ ...phoneResult, phoneViolations }));
   await phone.context.close();
@@ -330,7 +408,7 @@ try {
   gate('N1', negativeControl.detected, 'a flipped bit was not detected');
 
   const result = {
-    schema: 'golhex-viewer-browser-gate-v2',
+    schema: 'golhex-viewer-browser-gate-v3',
     browser: `chromium ${browser.version()} (SwiftShader WebGL, headless)`,
     build: { sha256: pin.sha256, csp: pin.csp },
     mode: first.mode,
@@ -339,7 +417,10 @@ try {
     backToTick0: { tick: back.tick, frameHash: backHash },
     interactions,
     contextRestore,
+    fullscreen,
+    lifecycle,
     workerLoadFailure: { mode: fallback.mode, tick0: fallback.tick0, tick10: fallback.tick10 },
+    safeArea: { insets: INSETS, paddingTop: safeArea.paddingTop, paddingBottom: safeArea.paddingBottom, clearsTop: safeArea.clearsTop, contentEndsAboveBottomInset: safeArea.contentEndsAboveBottomInset },
     phoneDark: { viewport: layout.viewport, horizontalScroll: layout.horizontalScroll, buttonsInside: layout.buttonsInside, minTargetAtLeast24: layout.minTarget >= 24, drawn: phoneResult.foreground, darkBackground: phoneResult.darkBackground },
     accessibility: { engine: `axe-core ${axeVersion}`, tags: 'wcag2a wcag2aa wcag21a wcag21aa', seriousOrCritical: seriousA11y.length, other: axe.violations.filter((v) => !seriousA11y.includes(v)) },
     cspViolationsDuringRun: violationsDuringRun.length,

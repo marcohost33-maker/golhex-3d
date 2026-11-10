@@ -27,7 +27,8 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
   - **Umgesetzt (2026-11-10, `docs/VIEWER.md`) zusammen mit dem #6-Renderer:** Offline-Einzeldatei
     (`npm run build:viewer`), Drag/Zoom/Reset, Zurueck (Tick 0), Schliessen; reine Hash-CSP ohne
     `'unsafe-inline'`; Build bytegleich gepinnt (CI). Browser-Gate G1-G10 + N1, Mutationsprobe 6/6.
-    **Offen:** nur das Screenshot-Gate (Optik = Marco).
+    Nachgezogen 2026-11-10 (GPT-6-Adjudikation): Vollbild auf Nutzeraktion, Lebenszyklus (Pause im
+    Hintergrund), Safe-Area (G15-G17). **Offen:** nur das Screenshot-Gate (Optik = Marco).
 - **#5 Engine-Adapter CA/rval (KEIN Neubau).** `src/engines/` adaptiert die produktive
   HexGol-Logik ueber versionierte Golden-Vector-Vertraege.
   - **Phase 1 auf `main` gemergt (PR #21, `03dba1d`):** `golhex-planar-golden-v1` fuer H:B2/S34,
@@ -115,7 +116,11 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
 > `checkedBake` auf float32). Befund: 64/400 Fuzz-Netze und die feinste Kugelstufe beruehrten sich an
 > koinzidenten Vertices (Schnittpunkte auf geteilten Gitterecken bei Samples auf `iso`); behoben mit
 > `CROSSING_INSET` (0/400, 0 Null-Flaechen-Dreiecke, Ordnungen und Golden-Hash unveraendert).
-> Khronos-Validator laeuft im CI. **Offen:** Tool3D-Print-Validator-Score (#13-DoD), Independent Review, Merge = Marco.
+> Khronos-Validator laeuft im CI. **2026-11-10 #13-DoD erfuellt:** Tool3D-Print-Validator-Score dokumentiert
+> (`docs/PRINT_SCORE.md`, echte Tool3D-Gates @ `1811a7b`, gepinnt): `mesh_ok` PASS fuer Saeulenobjekt, Kugel und
+> Torus; `printability_ok` Saeulen PASS in allen 4 Profilen, Kugel/Torus FDM/SLA FAIL (Ueberhang, Stuetzen noetig),
+> SLS/MJF PASS; strikte Freigabe FAIL (7 Gates NOT_RUN, korrekt: Score, keine Freigabe). **Offen:** Independent
+> Review, Merge = Marco.
 
 ## Milestone M4 — Kern-Haertung (danach, bei Bedarf)
 

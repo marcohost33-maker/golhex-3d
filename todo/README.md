@@ -7,7 +7,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | Datum | Thema | Prio | Status |
 |-------|-------|------|--------|
 | <YYYY-MM-DD> | Scaffold mit projekt-spezifischem Inhalt fuellen | P0 | offen |
-| 2026-10-19 | Tool3D-Print-Validator-Score fuer GLB-Export dokumentieren (ROADMAP-#13 DoD) | P1 | offen |
+| 2026-10-19 | ~~Tool3D-Print-Validator-Score fuer GLB-Export dokumentieren (ROADMAP-#13 DoD)~~ erledigt 2026-11-10 (`docs/PRINT_SCORE.md`) | P1 | erledigt |
 | 2026-10-19 | Geometrie-Fehlerzerlegung PR #24 (areaRelError + radiale Envelope) — Mesh-Metriken wiederverwenden | P1 | offen |
 | 2026-10-19 | `oracle`-Job als Required Check (Owner-Gate, Ruleset protect-main) | P1 | Marco |
 | 2026-10-19 | ~~Geometrische Selbstdurchdringung im Mesh-Gate~~ erledigt 2026-10-30 (`src/mesh/self-intersection.ts`, exakt; Surface-Nets-Befund behoben) | P2 | erledigt |
@@ -20,7 +20,9 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-10 | Viewer manuell mit Screenreader (NVDA/VoiceOver) pruefen; axe deckt nur automatisierbare Regeln ab | P3 | offen |
 | 2026-10-30 | ROADMAP-#5 DoD-Referenz von golhex-v29 auf HexGol (#21) ratifizieren | P1 | Marco |
 | 2026-10-30 | Issue #22 Profilmatrix: zweites Totalistikprofil, INT, Torus, Farben/Modifier als Producer-Vektoren | P1 | offen |
-| 2026-10-30 | Tool3D-Print-Validator-Score auch fuer das L1-Saeulen-GLB (Khronos 0/0/0/0 jetzt im CI) | P1 | offen |
+| 2026-10-30 | ~~Tool3D-Print-Validator-Score auch fuer das L1-Saeulen-GLB~~ erledigt 2026-11-10: `mesh_ok` + `printability_ok` PASS in allen 4 Profilen (5 mm/Einheit) | P1 | erledigt |
+| 2026-11-10 | Druckmassstab und Orientierung festlegen (Score nutzt 5 mm/Einheit, Lage wie exportiert); fuer Kugel/Torus bei FDM/SLA Stuetzen oder `orientation_optimize` | P2 | Marco |
+| 2026-11-10 | Vollbild/Lebenszyklus/Safe-Area auf echtem iPhone/Android pruefen (headless: Vollbild + CDP-Insets echt, `visibilitychange` simuliert; iPhone-Safari hat kein Element-Vollbild, Knopf dort verborgen) | P2 | offen |
 | 2026-11-03 | ~~ROADMAP-#10 Event-Sourcing + A/B-Replay (Backend, FVM)~~ erledigt (`docs/EVENT_REPLAY.md`) | P1 | erledigt |
 | 2026-11-03 | ROADMAP-#10 Differenzfeld-Ansicht: SVG `evidence/replay/diff-a-vs-b.svg` sichten (Screenshot-Gate) | P2 | Marco (Optik) |
 | 2026-11-03 | ~~Rundungszuschlag A/B per exakter Arithmetik ersetzen~~ erledigt (exaktes Zertifikat, `src/replay/fvm-certificate.ts`) | P3 | erledigt |
