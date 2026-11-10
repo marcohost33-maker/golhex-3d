@@ -27,7 +27,7 @@ keine Extrapolation. `stepHexGolPlanarV1` bleibt unveraendert als Einstieg fuer 
 ## Herkunft (Produzent)
 
 - **Produzent:** `marcohost33-maker/HexGol`, Engine `src/lib/sim-engine.js`, Blob `631c07d4713922ad`
-  (unveraendert seit `15a1be0`, wie v1). Pin fuer den Nachbau: `main` @ `174abe42295a`.
+  (unveraendert seit `15a1be0`, wie v1). Pin fuer den Nachbau: `main` @ `cc4944449ada` (Merge von HexGol #222).
 - **Generator:** `scripts/generate-planar-golden-v2.mjs` (Kopie: `contracts/producer/generate-planar-golden-v2.mjs`,
   sha256 `375a68bc...`). Er ruft nur `buildNeighbors()` und `stepLife()` der Produktion auf und
   enthaelt keine CA-Logik. Er schreibt eine Datei je Profil (keine Mega-Fixture). Bei geaendertem
@@ -40,13 +40,13 @@ keine Extrapolation. `stepHexGolPlanarV1` bleibt unveraendert als Einstieg fuer 
 - **Produzenten-Test:** `tests/unit/planar-golden-v2-contract.test.js` (Vitest, im Patch). Er pinnt beide
   Dateien, erzeugt sie bytegleich neu und prueft die Gegenbeispiele sowie die v1-Pruefsumme. Lokal mit
   HexGols eigener Toolchain: 11/11 gruen (die zwei Vertragsdateien v1 + v2; die volle Suite siehe unten).
-- **Warum ein Patch statt eines HexGol-PR:** Schreibzugriff auf HexGol war in dieser Sitzung nicht
+- **Produzenten-Merge:** HexGol #222, Merge-Commit `cc49444` (2026-11-11), der Patch unveraendert per `git am`
+  auf `174abe4` angewandt; Codex ohne Befund, CI 4/4 gruen. Damit hat v2 dieselbe Herkunftsstufe wie v1
+  ("Produzenten-PR gemergt"). Vorgeschichte: Schreibzugriff auf HexGol war in der Bausitzung nicht
   freigegeben. Der Produzenten-Commit liegt deshalb als `git am`-faehiger Patch bei
   (`contracts/producer/hexgol-planar-golden-v2.patch`, sha256 `7fc2ad7b...`, mit v2-Abschnitt in HexGols
   `contracts/README.md`). Er wendet sich sauber auf `174abe4` an. **HexGols volle Unit-Suite mit Patch:
-  49 Dateien, 783/783 gruen** (Vitest, lokal 2026-11-10). **Schritt fuer Marco:** Patch in HexGol als PR einbringen. Danach wird der Pin hier
-  auf den Merge-Commit gezogen. Bis dahin ist die Herkunft "Produktionscode am gepinnten Kopf
-  gerechnet, Produzenten-Merge ausstehend", eine Stufe unter v1 ("Produzenten-PR gemergt").
+  49 Dateien, 783/783 gruen** (Vitest, lokal 2026-11-10). Der Patch bleibt als Herkunftsbeleg liegen; die CI wendet ihn nicht mehr an.
 
 **R3-Herkunft:** Node.js-ESM, ganzzahlige Speicherung (uint8/uint16), kein PRNG, Hash je Checkpoint
 (`canonical-json-v1:{tick,col,age,ghost}`). Anders als v1 steht keine Node-Patchversion in der Datei: Die
@@ -69,9 +69,9 @@ Je Profil:
 6. Kein hart kodiertes B2/S34: Auf dem S35-Vektor geben S35 und S34 verschiedene Nachfolger, und nur
    S35 trifft den Produzenten.
 
-CI-Job `producer` (unabhaengiger Nachbau bei jedem Lauf): HexGol oeffentlich @ `174abe4` auschecken;
-der v1-Produzent erzeugt den vendorten v1-Vertrag bytegleich; der vendorte Patch wird angewandt und
-muss Generator-Kopie und Fixtures bytegleich enthalten; der Generator aus dem Patch rechnet beide
+CI-Job `producer` (unabhaengiger Nachbau bei jedem Lauf): HexGol oeffentlich @ `cc49444` auschecken;
+der v1-Produzent erzeugt den vendorten v1-Vertrag bytegleich; der gemergte v2-Generator und die
+v2-Fixtures in HexGol muessen der vendorten Kopie bytegleich sein; der Generator rechnet beide
 v2-Profile mit `--check` nach.
 
 7. **Torus nur im wohlgeformten Bereich** (Haertung nach Selbstpruefung 2026-11-10, siehe unten).

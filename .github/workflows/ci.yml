@@ -42,12 +42,12 @@ jobs:
   producer:
     # Independent producer re-run (Issue #22): the HexGol Golden Vectors are recomputed
     # by HexGol's own production engine at a pinned public commit. v1 with the
-    # unmodified producer script; v2 with the vendored producer patch, which must
-    # equal the vendored generator copy and the vendored fixtures byte for byte.
+    # unmodified producer script; v2 with the producer generator merged in HexGol #222
+    # (cc49444), which must equal the vendored generator copy and fixtures byte for byte.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      HEXGOL_COMMIT: 174abe42295a0056a84d22c574756925a7e95b4d
+      HEXGOL_COMMIT: cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,9 +68,8 @@ jobs:
         run: |
           node hexgol/scripts/generate-planar-golden.mjs > "$RUNNER_TEMP/v1.json"
           cmp "$RUNNER_TEMP/v1.json" contracts/golhex-planar-golden-v1.json
-      - name: v2 producer patch equals the vendored generator and fixtures
+      - name: merged v2 producer equals the vendored generator and fixtures
         run: |
-          git -C hexgol apply "$GITHUB_WORKSPACE/contracts/producer/hexgol-planar-golden-v2.patch"
           cmp hexgol/scripts/generate-planar-golden-v2.mjs contracts/producer/generate-planar-golden-v2.mjs
           diff -r hexgol/contracts/golhex-planar-golden-v2 contracts/golhex-planar-golden-v2
       - name: v2 producer re-run reproduces every vendored profile
