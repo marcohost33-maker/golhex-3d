@@ -1,27 +1,37 @@
 // GolHex 3D viewer (ROADMAP-#4/#6): the L1 reference scene as ONE fixed
 // THREE.InstancedMesh, ticked by the verified FVM diffusion inside a Web Worker
 // (golhex-tick-protocol-v1). Offline single-file build: tools/build-viewer.mjs
-// inlines this bundle and the worker bundle under a hash-only CSP.
+// inlines this bundle and the worker bundle under a hash-only CSP with
+// Trusted Types enforced.
 //
-// Controls: drag = orbit, wheel/pinch = zoom, right-drag = pan; buttons for
-// play/pause, single step, reset view, back to tick 0 and close.
+// Controls: drag = orbit, wheel/pinch = zoom, right-drag = pan, arrow keys pan
+// while the canvas has focus; buttons for play/pause, single step, reset view,
+// back to tick 0 and close.
+//
+// Robustness (review 2026-11-10): every request settles (error replies and
+// close reject it), a worker that fails to LOAD asynchronously falls back to
+// the identical handler on the main thread, and a lost WebGL context is
+// redrawn after restore (three re-creates its buffers; the viewer renders only
+// on demand, so it must ask for a frame).
 //
 // window.golhexViewer is a small read-only diagnostics API used by the browser
 // gate (tools/viewer-check.mjs): it returns copies, never live buffers.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { referenceTickInit } from '../src/object/reference-scene.js';
-import { TICK_PROTOCOL, createTickHandler, type TickFrame, type TickReply } from '../src/worker/tick-engine.js';
 import { createInstanceLayout } from '../src/object/instances.js';
+import { TICK_PROTOCOL, createTickHandler, type TickFrame, type TickReply } from '../src/worker/tick-engine.js';
 import { applyFrame, createInstancedPrisms, framePoints, homeView } from '../src/view/instanced-frame.js';
 
-
 type Mode = 'worker' | 'main-thread';
-type Port = { post(message: unknown, transfer?: Transferable[]): void; close(): void };
+interface Port { post(message: unknown, transfer?: Transferable[]): void; close(): void }
+interface Pending { resolve(frame: TickFrame): void; reject(error: Error): void }
 
 const FOV = 45;
 const init = referenceTickInit();
 const cells = init.width * init.height;
+let maxHeight = 0;
+for (const h of init.heights) if (h > maxHeight) maxHeight = h; // no spread: safe for any field size
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -30,40 +40,35 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   return node;
 }
 
-// ---------------------------------------------------------------- tick port
-function openPort(onReply: (reply: TickReply) => void): { port: Port; mode: Mode; note: string } {
-  try {
-    const url = URL.createObjectURL(new Blob([__GOLHEX_WORKER_SOURCE__], { type: 'text/javascript' }));
-    const worker = new Worker(url);
-    URL.revokeObjectURL(url);
-    worker.onmessage = (event: MessageEvent<TickReply>) => onReply(event.data);
-    return {
-      port: { post: (m, t = []) => worker.postMessage(m, t), close: () => worker.terminate() },
-      mode: 'worker',
-      note: 'Web Worker',
-    };
-  } catch (error) {
-    // Same handler, same bytes, on the main thread (e.g. a browser that refuses blob workers).
-    let open = true;
-    const handle = createTickHandler((reply) => { if (open) queueMicrotask(() => onReply(reply)); });
-    return {
-      port: { post: (m) => handle(m), close: () => { open = false; } },
-      mode: 'main-thread',
-      note: `Hauptthread (Worker nicht verfuegbar: ${error instanceof Error ? error.message : String(error)})`,
-    };
-  }
-}
+// ---------------------------------------------------------------- Trusted Types
+// The CSP requires Trusted Types for script sinks; `new Worker(url)` is one.
+// The only URL this policy ever admits is the Blob URL created for the
+// embedded worker source, immediately before use.
+interface TrustedTypesFactory { createPolicy(name: string, rules: { createScriptURL(input: string): string }): { createScriptURL(input: string): unknown } }
+let admittedWorkerUrl: string | null = null;
+const trustedTypes = (globalThis as { trustedTypes?: TrustedTypesFactory }).trustedTypes;
+const workerPolicy = trustedTypes?.createPolicy('golhex-worker', {
+  createScriptURL(input) {
+    if (admittedWorkerUrl === null || input !== admittedWorkerUrl || !input.startsWith('blob:')) {
+      throw new TypeError('golhex-worker policy: only the embedded worker Blob URL is admitted');
+    }
+    admittedWorkerUrl = null; // single use
+    return input;
+  },
+});
 
 // ---------------------------------------------------------------- DOM
 const root = document.getElementById('app')!;
 const stage = el('div', 'stage');
 const bar = el('div', 'bar');
 const status = el('div', 'status');
+const announcer = el('div', 'sr-only');
+announcer.setAttribute('role', 'status'); // polite live region: discrete events only, never every tick
 const buttons = {
   play: el('button', 'primary', 'Start'),
   step: el('button', '', 'Schritt'),
-  reset: el('button', '', 'Ansicht zuruecksetzen'),
-  back: el('button', '', 'Zurueck (Tick 0)'),
+  reset: el('button', '', 'Ansicht zurücksetzen'),
+  back: el('button', '', 'Zurück (Tick 0)'),
   close: el('button', 'danger', 'Schliessen'),
 };
 for (const [name, button] of Object.entries(buttons)) {
@@ -71,20 +76,33 @@ for (const [name, button] of Object.entries(buttons)) {
   button.dataset['action'] = name;
   bar.append(button);
 }
+buttons.play.setAttribute('aria-pressed', 'false');
 const tickLabel = el('span', 'tick', 'Tick 0');
 const modeLabel = el('span', 'mode');
 status.append(tickLabel, modeLabel);
 const legend = el('div', 'legend');
-legend.append(el('span', '', `${init.colorDomain.min}`), el('span', 'ramp'), el('span', '', `${init.colorDomain.max}`));
+const ramp = el('span', 'ramp');
+ramp.setAttribute('aria-hidden', 'true');
+legend.append(el('span', '', 'Höhe/Farbe:'), el('span', '', `${init.colorDomain.min}`), ramp, el('span', '', `${init.colorDomain.max}`));
 const note = el('p', 'note',
-  'Hoehe = Zahlenfeld v2(3n+1), 12x12; Dynamik = verifizierte FVM-Diffusion (ROADMAP-#8), nicht die golhex-CA/rval-Engine. Ziehen = drehen, Rad = zoomen, Rechtsklick-Ziehen = verschieben.');
-root.append(bar, stage, status, legend, note);
+  'Höhe = Zahlenfeld v2(3n+1), 12×12; Dynamik = verifizierte FVM-Diffusion (ROADMAP-#8), nicht die golhex-CA/rval-Engine. '
+  + 'Ziehen = drehen, Rad = zoomen, Rechtsklick-Ziehen = verschieben; mit Fokus auf der Fläche verschieben die Pfeiltasten.');
+const build = el('p', 'note build', __GOLHEX_BUILD__);
+root.append(bar, stage, status, legend, note, build, announcer);
+
+function announce(text: string): void {
+  announcer.textContent = text;
+}
 
 // ---------------------------------------------------------------- scene
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-stage.append(renderer.domElement);
+const canvas = renderer.domElement;
+canvas.tabIndex = 0;
+canvas.setAttribute('role', 'img');
+canvas.setAttribute('aria-label', `3D-Ansicht: ${cells} Hexsäulen, Höhe und Farbe zeigen den Feldwert. Ziehen dreht, Mausrad zoomt, Pfeiltasten verschieben.`);
+stage.append(canvas);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(dark ? 0x15171a : 0xf4f2ed);
 scene.add(new THREE.HemisphereLight(0xffffff, dark ? 0x30343a : 0x8a8478, 1.6));
@@ -93,25 +111,45 @@ sun.position.set(6, 14, 9);
 scene.add(sun);
 const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 500);
 const mesh = createInstancedPrisms(cells);
-const homePoints = framePoints(createInstanceLayout({ width: init.width, height: init.height, depth: 1 }, init.edgeLength), Math.max(...init.heights));
+const homePoints = framePoints(createInstanceLayout({ width: init.width, height: init.height, depth: 1 }, init.edgeLength), maxHeight);
 scene.add(mesh);
-const controls = new OrbitControls(camera, renderer.domElement);
+const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = false; // deterministic: the image depends only on input, not on frame timing
+controls.listenToKeyEvents(canvas); // arrow keys pan while the canvas has focus
 
 let tick = 0;
 let playing = false;
-let inFlight = false;
 let closed = false;
 let homeSet = false;
+let contextLost = false;
 let nextId = 1;
-const waiters = new Map<number, (frame: TickFrame) => void>();
 let lastError: string | null = null;
+const pending = new Map<number, Pending>();
+let resolveFirstFrame!: () => void;
+let rejectFirstFrame!: (error: Error) => void;
+const firstFrame = new Promise<void>((resolve, reject) => { resolveFirstFrame = resolve; rejectFirstFrame = reject; });
+firstFrame.catch(() => undefined); // observed via the diagnostics API; no unhandled rejection
+
+const busy = (): boolean => pending.size > 0;
+
+function setPlaying(value: boolean): void {
+  playing = value;
+  buttons.play.textContent = value ? 'Pause' : 'Start';
+  buttons.play.setAttribute('aria-pressed', String(value));
+}
+
+function rejectAll(reason: string): void {
+  const error = new Error(reason);
+  for (const waiter of pending.values()) waiter.reject(error);
+  pending.clear();
+}
 
 function render(): void {
-  if (!closed) renderer.render(scene, camera);
+  if (!closed && !contextLost) renderer.render(scene, camera);
 }
 
 function resize(): void {
+  if (closed) return;
   const width = Math.max(1, stage.clientWidth);
   const height = Math.max(1, stage.clientHeight);
   renderer.setSize(width, height, false);
@@ -131,13 +169,21 @@ function setHome(): void {
   homeSet = true;
 }
 
-const { port, mode, note: modeNote } = openPort((reply) => {
+// ---------------------------------------------------------------- tick port
+let mode: Mode = 'worker';
+let modeNote = 'Web Worker';
+let port: Port;
+
+function onReply(reply: TickReply): void {
   if (closed) return;
+  const waiter = reply.id === undefined ? undefined : pending.get(reply.id);
+  if (reply.id !== undefined) pending.delete(reply.id);
   if (reply.type === 'error') {
     lastError = reply.message;
-    inFlight = false;
-    playing = false;
+    setPlaying(false);
     modeLabel.textContent = `Fehler: ${reply.message}`;
+    announce(`Fehler: ${reply.message}`);
+    waiter?.reject(new Error(reply.message));
     return;
   }
   applyFrame(mesh, reply);
@@ -147,22 +193,77 @@ const { port, mode, note: modeNote } = openPort((reply) => {
   port.post({ type: 'recycle', protocol: TICK_PROTOCOL, matrices: reply.matrices, colors: reply.colors },
     [reply.matrices.buffer as ArrayBuffer, reply.colors.buffer as ArrayBuffer]);
   if (!homeSet) setHome();
-  inFlight = false;
   render();
-  const id = reply.id;
-  if (id !== undefined) {
-    const wake = waiters.get(id);
-    waiters.delete(id);
-    wake?.(reply);
+  resolveFirstFrame();
+  waiter?.resolve(reply);
+}
+
+function mainThreadPort(): Port {
+  // Same handler, same bytes, on the main thread.
+  let open = true;
+  const handle = createTickHandler((reply) => { if (open) queueMicrotask(() => onReply(reply)); });
+  return { post: (message) => { if (open) handle(message); }, close: () => { open = false; } };
+}
+
+function fallBack(reason: string): void {
+  mode = 'main-thread';
+  modeNote = `Hauptthread (${reason})`;
+  modeLabel.textContent = modeNote;
+  rejectAll(`worker unavailable: ${reason}`);
+  port = mainThreadPort();
+  if (!closed) void start().catch(() => undefined);
+}
+
+function workerPort(): Port {
+  const url = URL.createObjectURL(new Blob([__GOLHEX_WORKER_SOURCE__], { type: 'text/javascript' }));
+  admittedWorkerUrl = url;
+  let worker: Worker;
+  try {
+    worker = new Worker((workerPolicy ? workerPolicy.createScriptURL(url) : url) as string);
+  } finally {
+    admittedWorkerUrl = null;
+    URL.revokeObjectURL(url);
   }
-});
+  let heard = false;
+  worker.addEventListener('message', (event: MessageEvent<TickReply>) => { heard = true; onReply(event.data); });
+  worker.addEventListener('error', (event: ErrorEvent) => {
+    // A worker can be constructed and still fail to load or run its script.
+    // Before its first reply: restart on the main thread. After it: report.
+    event.preventDefault();
+    worker.terminate();
+    if (closed) return;
+    if (!heard) {
+      fallBack(`Worker-Start fehlgeschlagen: ${event.message || 'unbekannt'}`);
+    } else {
+      lastError = `worker error: ${event.message}`;
+      setPlaying(false);
+      rejectAll(lastError);
+      modeLabel.textContent = `Fehler: ${lastError}`;
+      announce(`Fehler: ${lastError}`);
+    }
+  });
+  worker.addEventListener('messageerror', () => {
+    lastError = 'worker message could not be deserialised';
+    setPlaying(false);
+    rejectAll(lastError);
+  });
+  return { post: (message, transfer = []) => worker.postMessage(message, transfer), close: () => worker.terminate() };
+}
+
+try {
+  port = workerPort();
+} catch (error) {
+  port = mainThreadPort();
+  mode = 'main-thread';
+  modeNote = `Hauptthread (Worker nicht verfügbar: ${error instanceof Error ? error.message : String(error)})`;
+}
 modeLabel.textContent = modeNote;
 
 function request(message: Record<string, unknown>, transfer: Transferable[] = []): Promise<TickFrame> {
+  if (closed) return Promise.reject(new Error('viewer closed'));
   const id = nextId++;
-  inFlight = true;
-  return new Promise((resolve) => {
-    waiters.set(id, resolve);
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
     port.post({ ...message, protocol: TICK_PROTOCOL, id }, transfer);
   });
 }
@@ -172,55 +273,77 @@ function start(): Promise<TickFrame> {
   return request({ type: 'init', init: { ...init, heights } }, [heights.buffer]);
 }
 
+const quiet = (promise: Promise<unknown>): void => { promise.catch(() => undefined); }; // errors are shown in the UI
+
 function loop(): void {
   if (closed) return;
-  if (playing && !inFlight) void request({ type: 'advance', steps: 1 });
+  if (playing && !busy()) quiet(request({ type: 'advance', steps: 1 }));
   requestAnimationFrame(loop);
 }
 
 buttons.play.addEventListener('click', () => {
-  playing = !playing;
-  buttons.play.textContent = playing ? 'Pause' : 'Start';
+  setPlaying(!playing);
+  announce(playing ? 'Läuft' : `Pausiert bei Tick ${tick}`);
 });
-buttons.step.addEventListener('click', () => { if (!inFlight) void request({ type: 'advance', steps: 1 }); });
-buttons.reset.addEventListener('click', () => { setHome(); render(); }); // refits for the current canvas size
+buttons.step.addEventListener('click', () => {
+  if (!busy()) quiet(request({ type: 'advance', steps: 1 }).then((f) => announce(`Tick ${f.tick}`)));
+});
+buttons.reset.addEventListener('click', () => { setHome(); render(); announce('Ansicht zurückgesetzt'); }); // refits for the current canvas size
 buttons.back.addEventListener('click', () => {
-  playing = false;
-  buttons.play.textContent = 'Start';
-  void start();
+  setPlaying(false);
+  quiet(start().then(() => announce('Zurück auf Tick 0')));
 });
 buttons.close.addEventListener('click', () => close());
 controls.addEventListener('change', render);
 new ResizeObserver(resize).observe(stage);
 
+// three handles the context itself (preventDefault on loss, buffers re-created
+// on restore); the viewer only has to show the state and draw again.
+canvas.addEventListener('webglcontextlost', () => {
+  contextLost = true;
+  modeLabel.textContent = `${modeNote} · Grafikkontext verloren, warte auf Wiederherstellung`;
+  announce('Grafikkontext verloren');
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  contextLost = false;
+  mesh.instanceMatrix.needsUpdate = true; // explicit, independent of three's restore internals
+  mesh.instanceColor!.needsUpdate = true;
+  modeLabel.textContent = modeNote;
+  render();
+  announce('Grafikkontext wiederhergestellt');
+});
+
 function close(): void {
   if (closed) return;
   closed = true;
-  playing = false;
+  setPlaying(false);
   port.close();
+  rejectAll('viewer closed');
+  rejectFirstFrame(new Error('viewer closed'));
   controls.dispose();
   mesh.geometry.dispose();
   (mesh.material as THREE.Material).dispose();
   mesh.dispose();
   renderer.dispose();
-  renderer.domElement.remove();
+  canvas.remove();
   for (const button of Object.values(buttons)) button.disabled = true;
   status.textContent = 'Viewer geschlossen (Worker beendet, GPU-Ressourcen freigegeben).';
+  announce('Viewer geschlossen');
 }
 
 resize();
-const ready = start();
+quiet(start());
 requestAnimationFrame(loop);
 
 // ---------------------------------------------------------------- diagnostics (read-only copies)
 Object.defineProperty(window, 'golhexViewer', {
   value: Object.freeze({
     build: __GOLHEX_BUILD__,
-    ready: () => ready.then(() => undefined),
+    ready: () => firstFrame,
     advance: (steps: number) => request({ type: 'advance', steps }).then(() => undefined),
     back: () => start().then(() => undefined),
     snapshot: () => ({
-      tick, mode, closed, lastError,
+      tick, mode, modeNote, closed, contextLost, lastError, pending: pending.size,
       meshId: mesh.uuid,
       geometryId: mesh.geometry.uuid,
       count: mesh.count,

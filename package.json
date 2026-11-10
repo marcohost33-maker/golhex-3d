@@ -28,6 +28,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/three": "0.186.0",
+    "axe-core": "4.14.0",
     "esbuild": "0.28.2",
     "gltf-validator": "2.0.0-dev.3.10",
     "playwright": "1.63.0",

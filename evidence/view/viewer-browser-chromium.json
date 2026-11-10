@@ -1,35 +1,40 @@
 {
-  "schema": "golhex-viewer-browser-gate-v1",
+  "schema": "golhex-viewer-browser-gate-v2",
   "browser": "chromium 153.0.8010.12 (SwiftShader WebGL, headless)",
   "build": {
-    "sha256": "6cea342e4e9a2dd93ea832bc20560105e36f80bfc978862076c16e9efdc6b996",
-    "csp": "default-src 'none'; script-src 'sha256-GNpc/GZEsNLKzS1avlO6VshWMhFD+CXHuiyO243LJ1Q='; style-src 'sha256-ZkcqK6OAj6bVajZXYWKgqQGVE81HkLUSfS9eN+3YIkA='; worker-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    "sha256": "790a0f415e260235b1c0972708aacce7bfba5ec4d329e7b9ccf9247ed08edaec",
+    "csp": "default-src 'none'; script-src 'sha256-M5Q90AaTJUIz7O7S6SItO8WHXOuZf26emO37UPTRU74='; style-src 'sha256-a6lK9+K5DDEWcS8Nx8o2MxwEeQzJNnyTBDpsECUqSIM='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'"
   },
   "mode": "worker",
   "checkpoints": [
     {
       "tick": 0,
       "frameHash": "ed39eeaf0c01f146b67e6660d0b668d6c74408b93d029f227bf81752457d24a4",
+      "gpuReadback": true,
       "matchesNodeEvidence": true
     },
     {
       "tick": 1,
       "frameHash": "d7a2df8de568a18d48b1dc987eab35d524412852bf89c062bc97aca8fd236a74",
+      "gpuReadback": true,
       "matchesNodeEvidence": true
     },
     {
       "tick": 10,
       "frameHash": "c3ca6d3036d8bd333047785fbbf3af42964f97fad8b486356423c540c4097220",
+      "gpuReadback": true,
       "matchesNodeEvidence": true
     },
     {
       "tick": 100,
       "frameHash": "7559e12c3f832adefd28abb30380c3151a25ac9a80ed12afc4fd7abfd5823254",
+      "gpuReadback": true,
       "matchesNodeEvidence": true
     },
     {
       "tick": 1000,
       "frameHash": "4798297298b189976e44a85bdc0279aa6208ba7d10dabdfd53e23cffe49bb9e1",
+      "gpuReadback": true,
       "matchesNodeEvidence": true
     }
   ],
@@ -48,21 +53,51 @@
     "zoomChangedImage": true,
     "resetRestoredImage": true
   },
+  "contextRestore": {
+    "duringLoss": true,
+    "after": false,
+    "redrawn": true,
+    "gpuBuffersHoldTick0": true
+  },
+  "workerLoadFailure": {
+    "mode": "main-thread",
+    "tick0": true,
+    "tick10": true
+  },
+  "phoneDark": {
+    "viewport": 390,
+    "horizontalScroll": false,
+    "buttonsInside": true,
+    "minTargetAtLeast24": true,
+    "drawn": true,
+    "darkBackground": true
+  },
+  "accessibility": {
+    "engine": "axe-core 4.14.0",
+    "tags": "wcag2a wcag2aa wcag21a wcag21aa",
+    "seriousOrCritical": 0,
+    "other": []
+  },
   "cspViolationsDuringRun": 0,
   "cspProbes": {
     "inlineStyleApplied": false,
-    "inlineScriptRan": false,
+    "inlineScript": "blocked (trusted types)",
+    "stringScriptUrl": "blocked: TypeError",
+    "stringWorkerUrl": "blocked: TypeError",
+    "foreignPolicy": "blocked: TypeError",
     "network": "blocked",
     "reported": [
+      "connect-src",
+      "require-trusted-types-for",
       "style-src-elem",
-      "script-src-elem",
-      "connect-src"
+      "trusted-types"
     ]
   },
   "closed": {
     "closed": true,
     "gpuGeometries": 0,
-    "canvasRemoved": true
+    "canvasRemoved": true,
+    "pendingRequest": "settled"
   },
   "negativeControl": {
     "mutation": "flip bit 0 of matrices[5] at the last checkpoint",
@@ -70,7 +105,8 @@
   },
   "screenshots": [
     "evidence/view/viewer-home-tick0.png",
-    "evidence/view/viewer-tick100.png"
+    "evidence/view/viewer-tick100.png",
+    "evidence/view/viewer-phone-dark.png"
   ],
-  "claimBoundary": "One Chromium build with SwiftShader WebGL. Bit identity covers the instance buffers handed to WebGL, not rasterised pixels (GPU-dependent). Pixel hashes are compared only within one run; the look itself is the visual gate (Marco). Not a cross-engine claim (ROADMAP-#14)."
+  "claimBoundary": "One Chromium build with SwiftShader WebGL. G3 compares the bytes read back from the WebGL instance buffers, not rasterised pixels (GPU-dependent); pixel hashes are compared only within one run. axe covers automatable WCAG rules only, not a manual audit. The look itself is the visual gate (Marco). Not a cross-engine claim (ROADMAP-#14)."
 }

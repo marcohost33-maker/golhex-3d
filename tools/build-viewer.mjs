@@ -6,7 +6,8 @@
 // embedded as a string and started from a Blob URL) and the app. Both, plus
 // the CSS, are inlined. The Content-Security-Policy allows exactly these two
 // inline blocks by SHA-256 and nothing else: no 'unsafe-inline', no
-// 'unsafe-eval', no network (connect-src 'none'). This closes GHEX-17-01 of
+// 'unsafe-eval', no network (connect-src 'none'), Trusted Types enforced.
+// This closes GHEX-17-01 of
 // the 2026-11-06 cross-family review (R17 still shipped style-src 'unsafe-inline').
 //
 // The pin compares the full HTML SHA-256, so the build is byte-reproducible
@@ -57,7 +58,10 @@ const csp = [
   `script-src ${cspHash(script)}`,
   `style-src ${cspHash(style)}`,
   'worker-src blob:',
-  'img-src data: blob:',
+  // Trusted Types: script sinks (here only `new Worker(url)`) need a policy-made
+  // value, and the only admitted policy is the viewer's single-use Blob URL policy.
+  "require-trusted-types-for 'script'",
+  'trusted-types golhex-worker',
   "connect-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -74,7 +78,7 @@ const html = `<!doctype html>
 <style>${style}</style>
 </head>
 <body>
-<div id="app"><h1>GolHex 3D · L1 Hexsaeulen (InstancedMesh)</h1></div>
+<main id="app"><h1>GolHex 3D · L1-Hexsäulen (InstancedMesh)</h1></main>
 <script>${script}</script>
 </body>
 </html>

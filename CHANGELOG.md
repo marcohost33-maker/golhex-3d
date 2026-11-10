@@ -21,6 +21,17 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Fixed
 
+- Viewer-Haertung nach kritischer Selbstpruefung (2026-11-10, `docs/VIEWER.md` Entscheidungen 7-10):
+  Fehlerantworten und `Schliessen` beenden wartende Anfragen (vorher blieb ein Promise bei einer
+  Fehlerantwort offen); ein Worker, der asynchron beim Laden scheitert, faellt auf den Hauptthread
+  zurueck (vorher leerer Viewer); nach WebGL-Kontextverlust wird neu gezeichnet; Trusted Types
+  erzwungen (`require-trusted-types-for 'script'`, eine einmalige Blob-URL-Richtlinie), `img-src`
+  entfernt; Tastatur (Pfeiltasten), Rolle/Beschreibung der Flaeche, `aria-pressed`, Live-Region nur
+  fuer diskrete Ereignisse; Umlaute in der Oberflaeche; Build-Kennung sichtbar. Browser-Gate v2: G3
+  mit **GPU-Readback** (`getBufferSubData`), neu G11 Kontextverlust, G12 Worker-Ladefehler, G13
+  Telefon/Touch/dunkel inkl. 24-px-Ziele, G14 axe-core 4.14.0 (devDependency, gepinnt), feste
+  Zeitgrenzen statt Haengern. Korrigierte Behauptung: G3 hatte vorher nur die CPU-Kopie gemessen
+  (NR `viewer-gpu-claim-ohne-readback`).
 - Issue #39 (Review von #38): F1 ein nach `recycle` abgetrennter Puffer blockierte die Engine im
   Hauptthread dauerhaft; F2 Protokollfehler spiegelten die Anfrage-`id` nicht; F3 eine Hoehe > 0, die
   in float32 zu 0 rundet, ergab einen flachen Deckel statt einer kollabierten Instanz; F4

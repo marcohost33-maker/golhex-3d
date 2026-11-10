@@ -1,6 +1,6 @@
 # Viewer · L1 Hexsaeulen als ein `THREE.InstancedMesh` (ROADMAP-#4/#6)
 
-Status: **VERIFIZIERT (eigener Lauf 2026-11-10)**, Sicht-Gate offen (**Optik = Marco**) · Autor: Coworkerz
+Status: **VERIFIZIERT (eigener Lauf 2026-11-10, gehaertet nach kritischer Selbstpruefung am selben Tag)**, Sicht-Gate offen (**Optik = Marco**) · Autor: Coworkerz
 
 Der Renderer setzt auf den Viewer-Datenvertrag (`docs/L1_FIELD_OBJECT.md`, Abschnitt
 Viewer-Datenvertrag) und den Worker-Tick-Loop auf. Es gibt ein festes `InstancedMesh` mit einer
@@ -19,8 +19,11 @@ Die Dynamik ist die verifizierte FVM-Diffusion (ROADMAP-#8), nicht die golhex-CA
 
 ## Bedienung
 
-Ziehen dreht, das Mausrad zoomt, Rechtsklick-Ziehen verschiebt (OrbitControls, ohne Daempfung: das
-Bild haengt nur von der Eingabe ab, nicht vom Frame-Takt). Die Knoepfe:
+Ziehen dreht, das Mausrad zoomt, Rechtsklick-Ziehen verschiebt, mit Fokus auf der Flaeche verschieben
+die Pfeiltasten (OrbitControls, ohne Daempfung: das Bild haengt nur von der Eingabe ab, nicht vom
+Frame-Takt). Die Flaeche ist per Tab erreichbar und hat eine Rolle `img` mit Beschreibung; ein
+hoefliches Live-Region-Element meldet nur diskrete Ereignisse (Schritt, Pause, Zurueck, Fehler,
+Kontextverlust, Schliessen), nie jeden Tick. Die Knoepfe:
 
 - **Start/Pause**: ein Tick je Bild, hoechstens eine Anfrage gleichzeitig.
 - **Schritt**: genau ein Tick.
@@ -63,7 +66,26 @@ Doppelklick oeffnen. Die Datei ist eine einzige HTML-Datei, laeuft ohne Server u
    (`element.style.x`); laut MDN `style-src-attr` blockiert die CSP das nicht, nur `style=`-Attribute
    und `cssText`. Die three-Lizenz bleibt erhalten (`legalComments: 'eof'`).
 6. **R1-Build.** Das HTML ist aus dem Commit bytegleich reproduzierbar. Der SHA-256 ist gepinnt, und
-   das CI prueft den Nachbau (`npm run build:viewer:check`).
+   das CI prueft den Nachbau (`npm run build:viewer:check`). `.gitattributes` erzwingt LF, damit der
+   Stil-Hash auch im Windows-Arbeitsklon gleich bleibt.
+7. **Trusted Types** (Haertung 2026-11-10). Die CSP verlangt zusaetzlich
+   `require-trusted-types-for 'script'; trusted-types golhex-worker`. Der einzige Script-Sink des
+   Viewers ist `new Worker(url)`; laut MDN/WPT ist dessen URL ein `TrustedScriptURL`-Sink. Die
+   Richtlinie `golhex-worker` laesst genau einmal genau die eben erzeugte Blob-URL zu. Fremde
+   Richtlinien, String-URLs fuer Skripte/Worker und `script.textContent` werden abgewiesen (G10).
+   `img-src` wurde entfernt (nicht gebraucht, least privilege).
+8. **Jede Anfrage endet** (Haertung). Fehlerantworten und `Schliessen` weisen das wartende Promise
+   ab; vorher blieb es bei einer Fehlerantwort fuer immer offen. "Belegt" ergibt sich aus der Zahl
+   offener Anfragen, nicht aus einer Flagge, die eine spaete Antwort zuruecksetzen konnte.
+9. **Worker-Ladefehler** (Haertung). Ein Worker kann sich erzeugen lassen und trotzdem beim Laden
+   scheitern (asynchrones `error`). Vor der ersten Antwort startet der Viewer dann mit demselben
+   Handler auf dem Hauptthread neu; die Frames bleiben bitgleich (G12). Vorher fing nur ein
+   synchrones `throw` den Fall ab, ein asynchroner Fehler haette den Viewer leer haengen lassen.
+10. **Kontextverlust** (Haertung). three verhindert beim Verlust den Default und baut bei der
+    Wiederherstellung seine Puffer neu (`initGLContext` legt neue `WebGLAttributes` an, Quelle
+    `three/src/renderers/WebGLRenderer.js`). Der Viewer zeichnet aber nur auf Anforderung, ohne
+    Neuzeichnen bliebe die Flaeche leer. Er markiert die Instanzpuffer, zeichnet neu und meldet den
+    Zustand (G11, inklusive GPU-Readback nach der Wiederherstellung).
 
 ## Gates
 
@@ -75,35 +97,76 @@ Laenge, falschem Typ oder NaN/Inf bricht `applyFrame` ab, bevor das Mesh beruehr
 Startansicht ist bei Seitenverhaeltnissen 16:9, 1, 9:16 und 0.4 eng und vollstaendig und deckt alle
 sichtbaren Ecken der ersten 300 Ticks ab.
 
-**Browser** (`npm run verify:viewer`, Chromium 153 mit SwiftShader-WebGL, headless, nicht im CI):
+**Browser** (`npm run verify:viewer`, Chromium 153 mit SwiftShader-WebGL, headless, nicht im CI;
+Evidenz-Schema `golhex-viewer-browser-gate-v2`):
 
 | Gate | Pruefung | Ergebnis |
 |---|---|---|
 | G1 | gebautes HTML = Pin | ok |
-| G2 | Tick-Loop im Web Worker (Blob-URL unter der CSP, per `file://`) | `worker` |
-| G3 | Instanzpuffer des `InstancedMesh` (das, was an WebGL geht) bitgleich zur Node-Evidenz, Ticks 0/1/10/100/1000 | 5/5 |
+| G2 | Tick-Loop im Web Worker (Blob-URL unter `worker-src blob:` und Trusted Types, per `file://`) | `worker` |
+| G3 | Ticks 0/1/10/100/1000: **CPU-Kopie in three und der von der GPU zurueckgelesene Instanzpuffer** (WebGL2 `getBufferSubData`) bitgleich zur Node-Evidenz | 5/5, Readback 5/5 |
 | G4 | keine Neuerzeugung: Mesh-/Geometrie-ID, 144 Instanzen, eine GPU-Geometrie | ok |
 | G5 | Szene gezeichnet (Vordergrund-Anteil, Farbanzahl) | ok |
-| G6 | Ziehen und Zoomen aendern das Bild, Zuruecksetzen stellt es **pixelgleich** her | ok |
-| G7 | "Zurueck (Tick 0)" = Tick-0-Frame bitgleich | ok |
-| G8 | "Schliessen": GPU-Geometrien 0, Canvas entfernt | ok |
-| G9 | keine CSP-Verletzung, keine Seiten- oder Konsolenfehler im Lauf | 0 |
-| G10 | CSP wirksam: eingeschleustes `<style>`, `<script>` und `fetch` werden blockiert **und** gemeldet | 3/3 |
+| G6 | Ziehen und Zoomen aendern das Bild (gewartet wird auf die Kamera, nicht auf einen Timer), Zuruecksetzen stellt es **pixelgleich** her | ok |
+| G7 | "Zurueck (Tick 0)" = Tick-0-Frame bitgleich, auch im GPU-Readback | ok |
+| G8 | "Schliessen": GPU-Geometrien 0, Canvas entfernt, offene Anfrage beendet | ok |
+| G9 | keine CSP-/Trusted-Types-Verletzung, keine Seiten- oder Konsolenfehler im Lauf | 0 |
+| G10 | CSP wirksam: `<style>`, `<script>`, `fetch`, String-Skript-URL, String-Worker-URL und fremde TT-Richtlinie werden blockiert **und** gemeldet | 6/6, Meldungen `style-src-elem`, `connect-src`, `require-trusted-types-for`, `trusted-types` |
+| G11 | WebGL-Kontext verlieren und wiederherstellen: Zustand gemeldet, Bild wieder identisch, GPU-Puffer halten den aktuellen Frame | ok |
+| G12 | Worker erzeugt, aber Laden scheitert asynchron (simuliert): Rueckfall auf den Hauptthread, Tick 0 und 10 bitgleich, keine Fehler | ok |
+| G13 | Telefon 390 px, Touch, dunkles Farbschema: kein horizontales Scrollen, alle Knoepfe im Bild, Ziel >= 24x24 px (WCAG 2.2 SC 2.5.8), Szene gezeichnet, Hintergrund dunkel | ok |
+| G14 | axe-core 4.14.0, Regeln WCAG 2.0/2.1 A+AA: keine schwere oder kritische Verletzung | 0 (auch keine leichte) |
 | N1 | Negativkontrolle: ein gekipptes Matrix-Bit aendert den Frame-Hash | ok |
 
-**Mutationsprobe Browser-Gate 6/6**, jeder Mutant faellt am erwarteten Gate:
-`style-src 'unsafe-inline'` (G10), Geometrie je Frame neu (G4), Zuruecksetzen ohne Wirkung (G6),
-Farben in `applyFrame` veraendert (G3, G7), Worker nicht verfuegbar (G2), Schliessen gibt die
-Geometrie nicht frei (G8). **Node 3/3**: Kugel nicht neu berechnet, Upload-Markierung fehlt,
-Endlichkeitspruefung fehlt.
+Ein Gate muss scheitern, nicht haengen: Start, Kontext-Ereignisse und Kamera-Wartepunkte haben feste
+Zeitgrenzen. *Befund beim Bau von G11:* `restoreContext()` direkt im Lost-Handler (Microtask
+derselben Ereignis-Abarbeitung) lehnt Chromium ab ("context restoration not allowed"); die Probe
+wartet deshalb eine Task.
+
+**Mutationsprobe Browser-Gate**, jeder Mutant faellt am erwarteten Gate:
+- erste Runde 6/6: `style-src 'unsafe-inline'` (G10), Geometrie je Frame neu (G4), Zuruecksetzen
+  ohne Wirkung (G6), Farben in `applyFrame` veraendert (G3, G7), Worker nicht verfuegbar (G2),
+  Schliessen gibt die Geometrie nicht frei (G8);
+- zweite Runde (Haertung): siehe `## Haertung 2026-11-10` unten.
+
+**Node**: Mutationsprobe 3/3 (Kugel nicht neu berechnet, Upload-Markierung fehlt,
+Endlichkeitspruefung fehlt).
 
 ## Claim-Grenzen
 
-- Die Bitgleichheit gilt fuer die Instanzpuffer, die an WebGL uebergeben werden, nicht fuer
-  gerasterte Pixel (GPU-abhaengig). Pixel-Hashes werden nur innerhalb eines Laufs verglichen.
+- Die Bitgleichheit gilt fuer die Instanzpuffer (CPU-Kopie und GPU-Readback), nicht fuer gerasterte
+  Pixel (GPU-abhaengig). Pixel-Hashes werden nur innerhalb eines Laufs verglichen. *Korrektur:* Die
+  erste Fassung behauptete "das, was an WebGL geht", hatte aber nur die CPU-Kopie gemessen (NR
+  `viewer-gpu-claim-ohne-readback`).
+- axe prueft nur automatisierbare WCAG-Regeln; ein manueller Audit (Screenreader, Tastaturablauf,
+  Kontrast der 3D-Szene selbst) fehlt.
 - Belegt ist ein Chromium-Build mit SwiftShader. Firefox, Safari und echte GPUs wurden nicht
-  geprueft. Cross-Engine-R3 bleibt an ROADMAP-#14 gebunden.
+  geprueft: in dieser Umgebung ist nur Chromium installiert (`/opt/pw-browsers`). Cross-Engine-R3
+  bleibt an ROADMAP-#14 gebunden.
 - Die **Optik** (Farben, Licht, Blickwinkel, Lesbarkeit, CVD) ist **Marcos Sicht-Gate**. Die
   Screenshots `evidence/view/viewer-home-tick0.png` und `viewer-tick100.png` liegen dafuer bereit.
 - Bedienung mit Touch und Tastatur ist nur ueber OrbitControls-Standards abgedeckt, ein eigener
   Geraetetest fehlt.
+
+## Haertung 2026-11-10 (kritische Selbstpruefung)
+
+Geprueft wurde die erste Fassung gegen Code, Belege und die eigenen Aussagen. Befunde, jeder
+geschlossen:
+
+| # | Befund | Art | Fix | Gate |
+|---|---|---|---|---|
+| H1 | "Puffer an WebGL bitgleich" war nur an der CPU-Kopie gemessen | Behauptung zu stark | GPU-Readback per `getBufferSubData` | G3, G7, G11 |
+| H2 | Fehlerantwort liess das wartende Promise fuer immer offen | Fehler | Abweisen bei Fehler und Schliessen | G8 |
+| H3 | Asynchroner Worker-Ladefehler: leerer Viewer ohne Rueckfall | Luecke | Rueckfall auf den Hauptthread vor der ersten Antwort | G12 |
+| H4 | Nach Kontextverlust blieb die Flaeche leer (Zeichnen nur auf Anforderung) | Luecke | Neuzeichnen bei `webglcontextrestored` | G11 |
+| H5 | CSP ohne Trusted Types, `img-src` unnoetig offen | Haertung | TT mit einmaliger Blob-URL-Richtlinie, `img-src` entfernt | G10 |
+| H6 | Keine Tastaturbedienung der Flaeche, kein zugaenglicher Name, kein Zustand am Start-Knopf | Barrierefreiheit | `tabIndex`, Rolle `img` + Beschreibung, Pfeiltasten, `aria-pressed`, Live-Region | G14 |
+| H7 | Nur ein Viewport und helles Schema geprueft | Testluecke | Telefon/Touch/dunkel | G13 |
+| H8 | Zoom-Pruefung wartete 50 ms statt auf das Ereignis; Haenger statt Fehler moeglich | Testrobustheit | Warten auf die Kamera, feste Zeitgrenzen | G6 |
+| H9 | Oberflaeche ohne Umlaute, Build-Kennung unsichtbar | Qualitaet | Umlaute in der UI, Kennung im Fuss | - |
+
+**Mutationsprobe der neuen Gates 6/6**, jeder Mutant faellt am erwarteten Gate:
+`needsUpdate` fehlt, CPU-Kopie korrekt, GPU veraltet (G3, dazu G5/G6/G7/G11/G13); kein
+Neuzeichnen nach Wiederherstellung (G11); kein Rueckfall bei Ladefehler (G12, als Zeitgrenze statt
+Haenger); keine TT-Richtlinie (G2, G9, G12, G13); 20-px-Knoepfe (G13); Flaeche ohne Namen
+(G14 `role-img-alt`, schwer).
