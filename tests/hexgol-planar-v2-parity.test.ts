@@ -14,6 +14,7 @@ import test from 'node:test';
 import {
   HEXGOL_PLANAR_PROFILE_V1,
   HEXGOL_PLANAR_PROFILES,
+  assertWellFormedHexGolTorus,
   hexGolPlanarProfile,
   stepHexGolPlanar,
   type HexGolPlanarStateV1,
@@ -164,4 +165,46 @@ test('the consumer does not merely hard-code B2/S34: S35 and S34 give different 
     { ...contract.rule, label: 'H:B2/S34', survival: [3, 4] }).state;
   assert.notDeepEqual(Array.from(s35.col), Array.from(s34.col));
   assert.deepEqual(Array.from(s35.col), contract.checkpoints[1]!.col);
+});
+
+test('torus row is refused outside the well-formed domain even when the table equals the producer rebuild', () => {
+  const { contract } = load('b2s34-oddr-torus');
+  const profile = profileFor(contract);
+  const empty = (rows: number, cols: number): HexGolPlanarStateV1 => ({ rows, cols, tick: 0,
+    col: new Uint8Array(rows * cols), age: new Uint16Array(rows * cols), ghost: new Uint8Array(rows * cols) });
+  // Positive control: an evidenced-shape torus (even rows >= 4, cols >= 3) other than 6x6 is accepted.
+  assert.doesNotThrow(() => stepHexGolPlanar(profile, empty(8, 5), Array.from(buildHexGolOddRTorusNeighborTable(8, 5)), contract.rule));
+  // Odd rows: the rebuilt table equals the producer's (parity), but it is not a torus (asymmetric).
+  for (const [rows, cols] of [[5, 6], [7, 8], [3, 3]] as const) {
+    assert.throws(() => stepHexGolPlanar(profile, empty(rows, cols), Array.from(buildHexGolOddRTorusNeighborTable(rows, cols)), contract.rule),
+      /even row count >= 4/, `${rows}x${cols}`);
+  }
+  for (const [rows, cols] of [[2, 6], [6, 2], [4, 1]] as const) {
+    assert.throws(() => stepHexGolPlanar(profile, empty(rows, cols), Array.from(buildHexGolOddRTorusNeighborTable(rows, cols)), contract.rule),
+      /even row count >= 4|self or duplicate/, `${rows}x${cols}`);
+  }
+});
+
+test('the structural torus check itself rejects asymmetric and degenerate tables (independent of the size rule)', () => {
+  const asym = Array.from(buildHexGolOddRTorusNeighborTable(6, 6));
+  const i = 7;
+  const old = asym[i * 6]!;
+  asym[i * 6] = (old + 2) % 36 === i ? (old + 3) % 36 : (old + 2) % 36; // break one edge
+  assert.throws(() => assertWellFormedHexGolTorus(asym, 6, 6, 't'), /not symmetric|self or duplicate/);
+  assert.doesNotThrow(() => assertWellFormedHexGolTorus(buildHexGolOddRTorusNeighborTable(6, 6), 6, 6, 't'));
+  // The odd-row asymmetry, measured on the rebuilt (= producer) table, bypassing the size rule:
+  const odd = buildHexGolOddRTorusNeighborTable(5, 6);
+  let asymmetric = 0;
+  for (let a = 0; a < 30; a += 1) for (let k = 0; k < 6; k += 1) {
+    const b = odd[a * 6 + k]!;
+    if (![0, 1, 2, 3, 4, 5].some((m) => odd[b * 6 + m] === a)) asymmetric += 1;
+  }
+  assert.equal(asymmetric, 12, 'odd-r torus with 5 rows: 12 one-way neighbour links (producer measurement 2026-11-10)');
+});
+
+test('Issue #22 promotion threshold: no matrix row is production yet, so step() must remain the PLACEHOLDER', async () => {
+  const { STEP_RULE } = await import('../src/core/simulation.js');
+  const production = HEXGOL_PLANAR_PROFILES.filter((p) => p.support === 'production');
+  assert.equal(production.length, 0, 'promoting a row is a deliberate, reviewed change of this test');
+  assert.match(STEP_RULE, /^PLACEHOLDER-/);
 });

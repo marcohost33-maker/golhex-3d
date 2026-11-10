@@ -36,6 +36,11 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   gegen den Produzenten gleich); vendorte Produzenten-Vektoren v2 je Profil mit Gegenbeispiel;
   Produzenten-Generator + `git am`-Patch fuer HexGol; Tests mit Positiv- und Negativkontrollen
   (Mutationsprobe 6/6); CI-Job `producer` rechnet v1 und v2 mit HexGol @ `174abe4` nach.
+  Haertung nach Selbstpruefung: Torus nur im wohlgeformten Bereich (gerade Zeilen >= 4, Spalten >= 3,
+  strukturelle Symmetriepruefung; Produzenten-Torus ist bei ungerader Zeilenzahl asymmetrisch),
+  `support`-Feld je Zeile mit Gate gegen `step()`, differentieller Test Konsument vs Produzent im CI
+  (1050 Trajektorien, 354 Tabellen, Detektionskontrolle), Produzenten-Patch mit README-Abschnitt,
+  volle HexGol-Suite mit Patch 783/783.
 
 ### Fixed
 

@@ -39,11 +39,12 @@ keine Extrapolation. `stepHexGolPlanarV1` bleibt unveraendert als Einstieg fuer 
   0..6). Fuer Torus muessen sich die Tabellen unterscheiden.
 - **Produzenten-Test:** `tests/unit/planar-golden-v2-contract.test.js` (Vitest, im Patch). Er pinnt beide
   Dateien, erzeugt sie bytegleich neu und prueft die Gegenbeispiele sowie die v1-Pruefsumme. Lokal mit
-  HexGols eigener Toolchain: 11/11 gruen (v1 + v2).
+  HexGols eigener Toolchain: 11/11 gruen (die zwei Vertragsdateien v1 + v2; die volle Suite siehe unten).
 - **Warum ein Patch statt eines HexGol-PR:** Schreibzugriff auf HexGol war in dieser Sitzung nicht
   freigegeben. Der Produzenten-Commit liegt deshalb als `git am`-faehiger Patch bei
-  (`contracts/producer/hexgol-planar-golden-v2.patch`, sha256 `bd6f1a4a...`). Er wendet sich sauber auf
-  `174abe4` an. **Schritt fuer Marco:** Patch in HexGol als PR einbringen. Danach wird der Pin hier
+  (`contracts/producer/hexgol-planar-golden-v2.patch`, sha256 `7fc2ad7b...`, mit v2-Abschnitt in HexGols
+  `contracts/README.md`). Er wendet sich sauber auf `174abe4` an. **HexGols volle Unit-Suite mit Patch:
+  49 Dateien, 783/783 gruen** (Vitest, lokal 2026-11-10). **Schritt fuer Marco:** Patch in HexGol als PR einbringen. Danach wird der Pin hier
   auf den Merge-Commit gezogen. Bis dahin ist die Herkunft "Produktionscode am gepinnten Kopf
   gerechnet, Produzenten-Merge ausstehend", eine Stufe unter v1 ("Produzenten-PR gemergt").
 
@@ -73,6 +74,20 @@ der v1-Produzent erzeugt den vendorten v1-Vertrag bytegleich; der vendorte Patch
 muss Generator-Kopie und Fixtures bytegleich enthalten; der Generator aus dem Patch rechnet beide
 v2-Profile mit `--check` nach.
 
+7. **Torus nur im wohlgeformten Bereich** (Haertung nach Selbstpruefung 2026-11-10, siehe unten).
+8. **Befoerderungsschwelle maschinenlesbar:** Jede Matrixzeile traegt `support: 'opt-in-adapter' | 'production'`.
+   Ein Test verlangt, dass `step()` PLACEHOLDER bleibt, solange keine Zeile `production` ist. Eine Befoerderung
+   ist damit eine bewusste, sichtbare Testaenderung.
+
+**Differentieller Test** (`tools/hexgol-differential.mjs`, im CI-Job `producer`, gegen HexGol am Pin): Jede
+Matrixzeile laeuft mit festem PRNG-Seed 20261110 ueber Gittergroessen (edge 3x4..12x12, torus 4x3..10x12),
+Dichten 0.15/0.30/0.45 und je 25 Startzustaende, also **1050 unabhaengige Trajektorien zu je 24 Ticks**, in
+Produzent und Konsument nebeneinander. Zustand, Geburten und Tode werden je Tick verglichen: **0
+Abweichungen**. Tabellen-Sweep: **354 Tabellen** (edge 1x1..16x16, torus im wohlgeformten Bereich): 0
+Abweichungen. Detektionskontrolle: Konsument B2/S35 gegen Produzent B2/S34 muss abweichen, gemessen 7/10
+Laeufe; der Rest sind Seeds, die beide Regeln nicht trennen. Die Golden Vectors bleiben der Vertrag, der
+Differentialtest verbreitert die Evidenz ueber einen Seed je Zeile hinaus.
+
 **Mutationsprobe Konsument 6/6:** Torus mit `trunc` statt `floor` (Paritaet am Zeilenumbruch), S34 hart
 kodiert, unbekanntes Profil faellt auf v1 zurueck, Torus-Profil gegen edge-Tabelle geprueft, Label nicht
 gegen das Profil geprueft, Geburtenzaehlung ohne Zelle 0. Jeder Mutant macht mindestens einen Test rot.
@@ -87,6 +102,17 @@ gegen das Profil geprueft, Geburtenzaehlung ohne Zelle 0. Jeder Mutant macht min
   bytegleich unberuehrt, v2 ist ein eigenes Schema mit eigener Blob-Sperre.
 - **Byte-Pins brauchen feste Zeilenenden** (Lern-Ernte: CRLF-Manifest-Abweichungen auf Windows):
   Beide Repos haben `* text=auto eol=lf`.
+
+## Haertung nach Selbstpruefung (2026-11-10)
+
+| # | Befund | Fix |
+|---|---|---|
+| H1 | **Torus beim Produzenten nur bedingt ein Torus:** bei ungerader Zeilenzahl >= 3 ist die Nachbarrelation asymmetrisch (5x6: 12 Einweg-Kanten), bei 1-2 Zeilen/Spalten gibt es Selbst- bzw. Doppel-Nachbarn. Gerade Zeilen >= 4 mit >= 3 Spalten sind bis 40x40 wohlgeformt. Der Konsument haette jede Groesse als "Torus" akzeptiert, weil nur Tabellengleichheit geprueft wurde. | `assertWellFormedHexGolTorus`: Groessenregel plus strukturelle Pruefung (symmetrisch, keine Selbst-/Doppel-Nachbarn); Tests mit Positivkontrolle 8x5 und der gemessenen Asymmetrie. Im Produkt nicht erreichbar (alle Box-Voreinstellungen haben gerade Zeilen), im Produzenten-README als Vorbehalt dokumentiert (NR `hexgol-torus-ungerade-zeilen`). |
+| H2 | Die 288-Tabellen-Gegenprobe lief nur lokal | jetzt im CI (differentieller Test, 354 Tabellen) |
+| H3 | Ein Seed je Profil ist ein Diskriminierungs-, kein Breitennachweis | Differentialtest mit 1050 Trajektorien im CI |
+| H4 | "HexGols eigene Tests 11/11" deckte nur die zwei Vertragsdateien ab | volle HexGol-Suite mit Patch gelaufen: 783/783 |
+| H5 | Produzenten-Patch ohne Doku im Produzenten-README | v2-Abschnitt inklusive Torus-Vorbehalt im Patch |
+| H6 | Befoerderungsschwelle aus Issue #22 nur als Text | `support`-Feld je Zeile plus Test gegen `step()` |
 
 ## Was das nicht belegt
 

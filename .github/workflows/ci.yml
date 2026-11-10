@@ -61,6 +61,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          cache: npm
       - name: Producer pin
         run: test "$(git -C hexgol rev-parse HEAD)" = "$HEXGOL_COMMIT"
       - name: v1 producer re-run is byte-identical to the vendored contract
@@ -74,3 +75,7 @@ jobs:
           diff -r hexgol/contracts/golhex-planar-golden-v2 contracts/golhex-planar-golden-v2
       - name: v2 producer re-run reproduces every vendored profile
         run: node hexgol/scripts/generate-planar-golden-v2.mjs --check contracts/golhex-planar-golden-v2
+      - name: Build the consumer for the differential test
+        run: npm ci --ignore-scripts && npm run build
+      - name: Differential test consumer vs producer (random seeds, all matrix rows, table sweep)
+        run: node tools/hexgol-differential.mjs --hexgol hexgol

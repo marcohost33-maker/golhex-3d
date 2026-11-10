@@ -20,17 +20,23 @@ export interface HexGolPlanarProfile {
   readonly boundary: HexGolPlanarBoundary;
   /** Golden Vector that evidences the row. */
   readonly evidence: string;
+  /**
+   * Issue #22 promotion threshold: only rows marked 'production' may back the 3D
+   * entry point (src/core/simulation.ts::step()). Every row is an opt-in adapter until
+   * the matrix explicitly names its production rows (gated in tests).
+   */
+  readonly support: 'opt-in-adapter' | 'production';
 }
 
 export const HEXGOL_PLANAR_PROFILES: readonly HexGolPlanarProfile[] = Object.freeze([
   Object.freeze({ id: HEXGOL_PLANAR_PROFILE_V1, tag: 'v1', label: 'H:B2/S34', birth: Object.freeze([2]), survival: Object.freeze([3, 4]),
-    boundary: 'edge', evidence: 'contracts/golhex-planar-golden-v1.json' } as const),
+    boundary: 'edge', evidence: 'contracts/golhex-planar-golden-v1.json', support: 'opt-in-adapter' } as const),
   Object.freeze({ id: 'H:B2/S35|odd-r|edge|single-color|no-modifiers', tag: 'b2s35-oddr-edge', label: 'H:B2/S35 (Bays)',
     birth: Object.freeze([2]), survival: Object.freeze([3, 5]), boundary: 'edge',
-    evidence: 'contracts/golhex-planar-golden-v2/b2s35-oddr-edge.json' } as const),
+    evidence: 'contracts/golhex-planar-golden-v2/b2s35-oddr-edge.json', support: 'opt-in-adapter' } as const),
   Object.freeze({ id: 'H:B2/S34|odd-r|torus|single-color|no-modifiers', tag: 'b2s34-oddr-torus', label: 'H:B2/S34',
     birth: Object.freeze([2]), survival: Object.freeze([3, 4]), boundary: 'torus',
-    evidence: 'contracts/golhex-planar-golden-v2/b2s34-oddr-torus.json' } as const),
+    evidence: 'contracts/golhex-planar-golden-v2/b2s34-oddr-torus.json', support: 'opt-in-adapter' } as const),
 ]);
 
 export function hexGolPlanarProfile(id: string): HexGolPlanarProfile {
@@ -145,6 +151,31 @@ function validateTotalisticRule(rule: HexGolTotalisticRuleV1, profile: HexGolPla
   }
 }
 
+/**
+ * HexGol's odd-r box-torus is a torus only for an even row count >= 4 and >= 3 columns.
+ * Measured against the producer (2026-11-10): odd rows >= 3 give an ASYMMETRIC neighbour
+ * relation (j next to i but not i next to j), 1-2 rows or columns give self or duplicate
+ * neighbours; even rows >= 4 with >= 3 columns are well formed up to 40x40. Parity would
+ * still hold there (same table), but the profile claims a torus, so those sizes are refused.
+ */
+export function assertWellFormedHexGolTorus(table: ArrayLike<number>, rows: number, cols: number, tag: string): void {
+  if (rows % 2 !== 0 || rows < 4 || cols < 3) {
+    throw new RangeError(`${tag} requires an even row count >= 4 and >= 3 columns for a well-formed odd-r torus (got ${rows}x${cols})`);
+  }
+  const n = rows * cols;
+  for (let i = 0; i < n; i += 1) {
+    const seen = new Set<number>();
+    for (let k = 0; k < 6; k += 1) {
+      const j = table[i * 6 + k]!;
+      if (j === i || seen.has(j)) throw new RangeError(`${tag} torus cell ${i} has a self or duplicate neighbour`);
+      seen.add(j);
+      let back = false;
+      for (let m = 0; m < 6; m += 1) if (table[j * 6 + m] === i) back = true;
+      if (!back) throw new RangeError(`${tag} torus neighbour relation is not symmetric at ${i} -> ${j}`);
+    }
+  }
+}
+
 function validateNeighborTable(
   table: readonly number[],
   rows: number,
@@ -174,6 +205,7 @@ function validateNeighborTable(
       );
     }
   }
+  if (profile.boundary === 'torus') assertWellFormedHexGolTorus(table, rows, cols, profile.tag);
 }
 
 /**
