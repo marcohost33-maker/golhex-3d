@@ -109,3 +109,28 @@ export function buildHexGolOddRNeighborTable(rows: number, cols: number): Int32A
 
   return out;
 }
+
+/**
+ * Reconstructs HexGol's odd-r box-TORUS neighbour table (buildNeighbors(R, C, "box").torus)
+ * independently, through the same axial directions: the neighbour of a cell is its axial
+ * neighbour converted back to (unbounded) odd-r coordinates, then wrapped row mod R and
+ * column mod C. Mathematical floor makes the unbounded conversion agree with the
+ * producer's parity-based offset table also across the row wrap.
+ */
+export function buildHexGolOddRTorusNeighborTable(rows: number, cols: number): Int32Array {
+  const embedding = createOddRRectEmbedding(rows, cols);
+  const out = new Int32Array(rows * cols * 6);
+  const wrap = (value: number, modulus: number): number => ((value % modulus) + modulus) % modulus;
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const cell = oddRToEmbeddedAxial(embedding, row, col);
+      for (let k = 0; k < HEXGOL_AXIAL_DIRECTIONS.length; k += 1) {
+        const direction = HEXGOL_AXIAL_DIRECTIONS[k]!;
+        const r = cell.r + direction.dr;
+        const c = cell.q + direction.dq - embedding.qShift + Math.floor(r / 2);
+        out[(row * cols + col) * 6 + k] = wrap(r, rows) * cols + wrap(c, cols);
+      }
+    }
+  }
+  return out;
+}

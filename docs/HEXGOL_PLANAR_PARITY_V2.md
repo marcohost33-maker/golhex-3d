@@ -1,0 +1,96 @@
+# HexGol-Paritaet v2 · Profilmatrix, Stufen 1 und 2 (Issue #22, ROADMAP-#5)
+
+Status: **VERIFIZIERT (eigener Lauf 2026-11-10)** · Produzenten-Patch bereit, **Produzenten-Merge in HexGol
+ausstehend (Marco)** · `step()` bleibt PLACEHOLDER · Autor: Coworkerz
+
+v1 (`docs/HEXGOL_PLANAR_PARITY_V1.md`) belegt genau ein Profil. Issue #22 verlangt eine Matrix aus
+**einzeln falsifizierbaren** Profilen, bevor `src/core/simulation.ts::step()` ersetzt werden darf. Diese
+Fassung liefert die Stufen 1 (zweite Totalistik-Regel) und 2 (Box-Torus).
+
+## Matrix
+
+| Zeile | Profil | Golden Vector | Gitter, Ticks | Gegenbeispiel (erster abweichender Tick) | Status |
+|---|---|---|---|---|---|
+| v1 | `H:B2/S34\|odd-r\|edge\|single-color\|no-modifiers` | `contracts/golhex-planar-golden-v1.json` | 5x6, 0..5 | - | belegt (PR #21) |
+| 1 | `H:B2/S35\|odd-r\|edge\|single-color\|no-modifiers` | `contracts/golhex-planar-golden-v2/b2s35-oddr-edge.json` | 7x8, 0..8 | Regel B2/S34: Tick 1 | belegt |
+| 2 | `H:B2/S34\|odd-r\|torus\|single-color\|no-modifiers` | `contracts/golhex-planar-golden-v2/b2s34-oddr-torus.json` | 6x6, 0..8 | Rand edge: Tick 1 | belegt |
+| 3 | INT (Callahan o/m/p) | - | - | - | offen |
+| 4 | Farbsemantik (QuadLife, Modifier) | - | - | - | offen |
+| 5 | A1-A5 / Watzlawick / System | - | - | - | offen |
+| 6 | rval (Reiter/Wasser) | - | - | - | offen, eigene numerische Vertraege |
+
+`src/engines/hexgol-planar.ts` fuehrt die Zeilen als festes Register (`HEXGOL_PLANAR_PROFILES`). Der
+Schritt ist generisch-totalistisch, akzeptiert aber **nur** registrierte Zeilen. Regel, Label,
+Topologie, Farb- und Modifier-Werte muessen exakt zur Zeile passen, sonst gibt es einen Fehler und
+keine Extrapolation. `stepHexGolPlanarV1` bleibt unveraendert als Einstieg fuer v1.
+
+## Herkunft (Produzent)
+
+- **Produzent:** `marcohost33-maker/HexGol`, Engine `src/lib/sim-engine.js`, Blob `631c07d4713922ad`
+  (unveraendert seit `15a1be0`, wie v1). Pin fuer den Nachbau: `main` @ `174abe42295a`.
+- **Generator:** `scripts/generate-planar-golden-v2.mjs` (Kopie: `contracts/producer/generate-planar-golden-v2.mjs`,
+  sha256 `375a68bc...`). Er ruft nur `buildNeighbors()` und `stepLife()` der Produktion auf und
+  enthaelt keine CA-Logik. Er schreibt eine Datei je Profil (keine Mega-Fixture). Bei geaendertem
+  Engine-Blob verweigert er die Arbeit ("v3 statt v2 auffrischen"). v1 bleibt unberuehrt.
+- **Gegenbeispiel je Profil, beim Produzenten erzeugt:** derselbe Seed unter dem Kontrastprofil
+  (B2/S34 bzw. edge), mit erstem abweichendem Tick und dessen Zustands-Hash. Ein Seed, der beide
+  nicht unterscheidet, wird verweigert. Fuer B2/S35 wird zusaetzlich verlangt, dass lebende Zellen mit
+  genau 4 **und** genau 5 Nachbarn vorkommen, denn nur dort unterscheiden sich S34 und S35 (gemessen:
+  0..6). Fuer Torus muessen sich die Tabellen unterscheiden.
+- **Produzenten-Test:** `tests/unit/planar-golden-v2-contract.test.js` (Vitest, im Patch). Er pinnt beide
+  Dateien, erzeugt sie bytegleich neu und prueft die Gegenbeispiele sowie die v1-Pruefsumme. Lokal mit
+  HexGols eigener Toolchain: 11/11 gruen (v1 + v2).
+- **Warum ein Patch statt eines HexGol-PR:** Schreibzugriff auf HexGol war in dieser Sitzung nicht
+  freigegeben. Der Produzenten-Commit liegt deshalb als `git am`-faehiger Patch bei
+  (`contracts/producer/hexgol-planar-golden-v2.patch`, sha256 `bd6f1a4a...`). Er wendet sich sauber auf
+  `174abe4` an. **Schritt fuer Marco:** Patch in HexGol als PR einbringen. Danach wird der Pin hier
+  auf den Merge-Commit gezogen. Bis dahin ist die Herkunft "Produktionscode am gepinnten Kopf
+  gerechnet, Produzenten-Merge ausstehend", eine Stufe unter v1 ("Produzenten-PR gemergt").
+
+**R3-Herkunft:** Node.js-ESM, ganzzahlige Speicherung (uint8/uint16), kein PRNG, Hash je Checkpoint
+(`canonical-json-v1:{tick,col,age,ghost}`). Anders als v1 steht keine Node-Patchversion in der Datei: Die
+Bytes sind auf Node 22.23.4 (lokal) und im CI auf Node 22.x gleich. Das belegt der CI-Job `producer`.
+
+## Gates (Konsument, `tests/hexgol-planar-v2-parity.test.ts`, im CI)
+
+Je Profil:
+1. Vendorte Bytes = gepruefter sha256; Schema, Produzent, Engine-Blob, Generator; Checkpoint-Hashes nachgerechnet.
+2. **Topologie unabhaengig nachgebaut** (`buildHexGolOddRTorusNeighborTable` ueber die axiale Einbettung,
+   ohne Spendercode) und bytegleich zur Produzententabelle. Zusaetzlich lokal gegen den echten
+   Produzenten verglichen: **288 Tabellen** (edge und torus, 1x1 bis 12x12, auch ungerade Zeilenzahl,
+   wo die Paritaet am Umbruch kippt), 0 Abweichungen.
+3. Jeder Checkpoint wird reproduziert (`col/age/ghost` + Geburten/Tode).
+4. **Positivkontrolle des Gegenbeispiels:** Der Konsument rechnet das Kontrastprofil selbst. Er weicht
+   am vom Produzenten notierten Tick ab und trifft **dessen** Zustands-Hash.
+5. **Negativkontrollen:** andere Regel, andere Topologie, gesetzter Modifier, falsches Label und
+   Profil ausserhalb der Matrix werden abgewiesen. Vorher laeuft jeweils eine Positivkontrolle mit
+   dem gueltigen Datensatz.
+6. Kein hart kodiertes B2/S34: Auf dem S35-Vektor geben S35 und S34 verschiedene Nachfolger, und nur
+   S35 trifft den Produzenten.
+
+CI-Job `producer` (unabhaengiger Nachbau bei jedem Lauf): HexGol oeffentlich @ `174abe4` auschecken;
+der v1-Produzent erzeugt den vendorten v1-Vertrag bytegleich; der vendorte Patch wird angewandt und
+muss Generator-Kopie und Fixtures bytegleich enthalten; der Generator aus dem Patch rechnet beide
+v2-Profile mit `--check` nach.
+
+**Mutationsprobe Konsument 6/6:** Torus mit `trunc` statt `floor` (Paritaet am Zeilenumbruch), S34 hart
+kodiert, unbekanntes Profil faellt auf v1 zurueck, Torus-Profil gegen edge-Tabelle geprueft, Label nicht
+gegen das Profil geprueft, Geburtenzaehlung ohne Zelle 0. Jeder Mutant macht mindestens einen Test rot.
+
+## Methodik aus dem internen Wissen (angewandt)
+
+- **Probe am exakt gepinnten Kopf, Spendercode nicht kopieren** (Lern-Ernte 2026-10-30, R10): Die
+  Konsumententopologie ist ein eigener Nachbau. Die Produzenten-Engine liegt nie im Konsumenten-Repo,
+  der CI-Job holt sie am Pin.
+- **Negativtest braucht Positivkontrolle**: siehe Gates 4 und 5.
+- **Keine stille Neuerzeugung alter Vertragsversionen** (Issue #22, HexGol v1-Generator): v1 ist
+  bytegleich unberuehrt, v2 ist ein eigenes Schema mit eigener Blob-Sperre.
+- **Byte-Pins brauchen feste Zeilenenden** (Lern-Ernte: CRLF-Manifest-Abweichungen auf Windows):
+  Beide Repos haben `* text=auto eol=lf`.
+
+## Was das nicht belegt
+
+- INT, Farbsemantik, Modifier, rval, andere Rahmenformen (Kreis, Hexagon, ...), Torus mit Masken.
+- Keine 3D-Dynamik. `step()` bleibt PLACEHOLDER, bis die Matrix ausdruecklich benennt, welche Zeilen
+  produktiv unterstuetzt sind und das CI jede davon belegt (Issue #22, Promotion-Schwelle).
+- Gegenbeispiele sind je ein Seed. Das ist ein Diskriminierungs-, kein Vollstaendigkeitsnachweis.

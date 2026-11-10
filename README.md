@@ -48,7 +48,7 @@ Stand 2026-11-10 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 - **M3 (#11-#13):** Surface Nets auf dem Prismen-Dual, kombinatorisches Manifold-Gate, exaktes
   geometrisches Selbstschnitt-Gate, GLB-Export mit Khronos-Validator im CI (`docs/SURFACE_NETS.md`).
 - **CI:** Job `test` (Typecheck inkl. Viewer ohne Node-Typen, alle Tests, Exact-Orakel `--check`,
-  bytegleicher Viewer-Nachbau) und Job `oracle`
+  bytegleicher Viewer-Nachbau), Job `producer` (HexGol-Golden-Vectors v1/v2 am Pin nachgerechnet) und Job `oracle`
   (numpy-Neumann-Orakel `--check`). Repo-Audit: `docs/REVIEW_2026-07-11.md`.
   Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
 
@@ -71,6 +71,7 @@ lokal, gepinnt): `npm run export:print`, dann `research/tool3d_print_score.py` (
 - `FVM_operator.md` — verifizierter 3D-FVM-Laplace + Stabilitäts-Assert.
 - `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze, Falsifikations-Lineage.
 - `L1_FIELD_OBJECT.md` — Zahlenfeld `v2(3n+1)` (ROADMAP-#7) + Hoehenfeld -> geschlossenes Saeulen-Netz (ROADMAP-#6 Backend).
+- `HEXGOL_PLANAR_PARITY_V2.md` — Profilmatrix Stufe 1+2 (H:B2/S35 edge, H:B2/S34 Torus), Produzenten-Patch, CI-Nachbau (Issue #22).
 - `HEXGOL_PLANAR_PARITY_V1.md` — Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2).
 - `PRINT_SCORE.md` — Tool3D-Print-Validator-Score der GLB-Exporte (ROADMAP-#13 DoD).
 - `VIEWER.md` — Three.js-Renderer: ein `InstancedMesh`, Offline-Einzeldatei mit Hash-CSP, Browser-Gates (ROADMAP-#4/#6).

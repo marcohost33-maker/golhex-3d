@@ -38,3 +38,39 @@ jobs:
           python-version: '3.12'
       - run: 'python -m pip install --require-hashes --only-binary=:all: -r research/requirements.txt'
       - run: python -I research/fvm_neumann_oracle.py --check
+
+  producer:
+    # Independent producer re-run (Issue #22): the HexGol Golden Vectors are recomputed
+    # by HexGol's own production engine at a pinned public commit. v1 with the
+    # unmodified producer script; v2 with the vendored producer patch, which must
+    # equal the vendored generator copy and the vendored fixtures byte for byte.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HEXGOL_COMMIT: 174abe42295a0056a84d22c574756925a7e95b4d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: marcohost33-maker/HexGol
+          ref: ${{ env.HEXGOL_COMMIT }}
+          path: hexgol
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Producer pin
+        run: test "$(git -C hexgol rev-parse HEAD)" = "$HEXGOL_COMMIT"
+      - name: v1 producer re-run is byte-identical to the vendored contract
+        run: |
+          node hexgol/scripts/generate-planar-golden.mjs > "$RUNNER_TEMP/v1.json"
+          cmp "$RUNNER_TEMP/v1.json" contracts/golhex-planar-golden-v1.json
+      - name: v2 producer patch equals the vendored generator and fixtures
+        run: |
+          git -C hexgol apply "$GITHUB_WORKSPACE/contracts/producer/hexgol-planar-golden-v2.patch"
+          cmp hexgol/scripts/generate-planar-golden-v2.mjs contracts/producer/generate-planar-golden-v2.mjs
+          diff -r hexgol/contracts/golhex-planar-golden-v2 contracts/golhex-planar-golden-v2
+      - name: v2 producer re-run reproduces every vendored profile
+        run: node hexgol/scripts/generate-planar-golden-v2.mjs --check contracts/golhex-planar-golden-v2

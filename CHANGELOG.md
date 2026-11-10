@@ -30,6 +30,13 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `100dvh`). Browser-Gate v3 mit G15 Vollbild, G16 Lebenszyklus (Ereignis simuliert), G17 Safe-Area
   (CDP-Insets); Mutationsprobe 3/3.
 
+- Issue #22 Stufe 1+2 (`docs/HEXGOL_PLANAR_PARITY_V2.md`): Profilmatrix `HEXGOL_PLANAR_PROFILES` mit
+  `H:B2/S35` edge und `H:B2/S34` Box-Torus neben v1; `stepHexGolPlanar` generisch-totalistisch, aber nur
+  fuer registrierte Zeilen; unabhaengiger Torus-Nachbau `buildHexGolOddRTorusNeighborTable` (288 Tabellen
+  gegen den Produzenten gleich); vendorte Produzenten-Vektoren v2 je Profil mit Gegenbeispiel;
+  Produzenten-Generator + `git am`-Patch fuer HexGol; Tests mit Positiv- und Negativkontrollen
+  (Mutationsprobe 6/6); CI-Job `producer` rechnet v1 und v2 mit HexGol @ `174abe4` nach.
+
 ### Fixed
 
 - Viewer-Haertung nach kritischer Selbstpruefung (2026-11-10, `docs/VIEWER.md` Entscheidungen 7-10):

@@ -1,7 +1,43 @@
-import { buildHexGolOddRNeighborTable } from './hexgol-topology.js';
+import { buildHexGolOddRNeighborTable, buildHexGolOddRTorusNeighborTable } from './hexgol-topology.js';
 
 export const HEXGOL_PLANAR_PROFILE_V1 =
   'H:B2/S34|odd-r|edge|single-color|no-modifiers' as const;
+
+/**
+ * Profile matrix (Issue #22): every row is backed by its own producer Golden Vector
+ * (contracts/golhex-planar-golden-v1.json, contracts/golhex-planar-golden-v2/*.json).
+ * The transition below is generic totalistic, but ONLY these rows are accepted: a rule,
+ * boundary or modifier outside the matrix is refused, never extrapolated.
+ */
+export type HexGolPlanarBoundary = 'edge' | 'torus';
+export interface HexGolPlanarProfile {
+  readonly id: string;
+  /** Prefix of every error message ("v1" keeps the v1 messages stable). */
+  readonly tag: string;
+  readonly label: string;
+  readonly birth: readonly number[];
+  readonly survival: readonly number[];
+  readonly boundary: HexGolPlanarBoundary;
+  /** Golden Vector that evidences the row. */
+  readonly evidence: string;
+}
+
+export const HEXGOL_PLANAR_PROFILES: readonly HexGolPlanarProfile[] = Object.freeze([
+  Object.freeze({ id: HEXGOL_PLANAR_PROFILE_V1, tag: 'v1', label: 'H:B2/S34', birth: Object.freeze([2]), survival: Object.freeze([3, 4]),
+    boundary: 'edge', evidence: 'contracts/golhex-planar-golden-v1.json' } as const),
+  Object.freeze({ id: 'H:B2/S35|odd-r|edge|single-color|no-modifiers', tag: 'b2s35-oddr-edge', label: 'H:B2/S35 (Bays)',
+    birth: Object.freeze([2]), survival: Object.freeze([3, 5]), boundary: 'edge',
+    evidence: 'contracts/golhex-planar-golden-v2/b2s35-oddr-edge.json' } as const),
+  Object.freeze({ id: 'H:B2/S34|odd-r|torus|single-color|no-modifiers', tag: 'b2s34-oddr-torus', label: 'H:B2/S34',
+    birth: Object.freeze([2]), survival: Object.freeze([3, 4]), boundary: 'torus',
+    evidence: 'contracts/golhex-planar-golden-v2/b2s34-oddr-torus.json' } as const),
+]);
+
+export function hexGolPlanarProfile(id: string): HexGolPlanarProfile {
+  const profile = HEXGOL_PLANAR_PROFILES.find((p) => p.id === id);
+  if (!profile) throw new RangeError(`profile '${id}' is not in the evidenced HexGol parity matrix`);
+  return profile;
+}
 
 export interface HexGolPlanarStateV1 {
   readonly rows: number;
@@ -33,10 +69,9 @@ export interface HexGolTotalisticRuleV1 {
   readonly adia?: boolean;
 }
 
-/** Modifier values of golhex-planar-golden-v1; anything else is outside the evidence. */
-const V1_RULE_FIELDS: Readonly<Record<string, unknown>> = Object.freeze({
+/** Modifier values of every evidenced profile (all modifiers off); anything else is outside the evidence. */
+const MODIFIERS_OFF: Readonly<Record<string, unknown>> = Object.freeze({
   family: 'totalistic-hex',
-  label: 'H:B2/S34',
   colorMode: 'mix',
   a1: false,
   a2: false,
@@ -56,7 +91,7 @@ export interface HexGolPlanarStepResultV1 {
   readonly deaths: number;
 }
 
-function validateState(state: HexGolPlanarStateV1): void {
+function validateState(state: HexGolPlanarStateV1, tag: string): void {
   if (!Number.isSafeInteger(state.rows) || state.rows <= 0) throw new RangeError('rows must be a positive safe integer');
   if (!Number.isSafeInteger(state.cols) || state.cols <= 0) throw new RangeError('cols must be a positive safe integer');
   if (
@@ -71,43 +106,41 @@ function validateState(state: HexGolPlanarStateV1): void {
     throw new RangeError('state buffers do not match rows*cols');
   }
   for (const value of state.col) {
-    if (value !== 0 && value !== 1) throw new RangeError('v1 supports only color state 1 / empty');
+    if (value !== 0 && value !== 1) throw new RangeError(`${tag} supports only color state 1 / empty`);
   }
   for (const value of state.ghost) {
-    if (value !== 0) throw new RangeError('v1 requires A4/ghost semantics off');
+    if (value !== 0) throw new RangeError(`${tag} requires A4/ghost semantics off`);
   }
   // HexGol keeps age 0 exactly for empty cells and age >= 1 for living ones (every
   // checkpoint of the vector obeys this); a mismatch is a state v1 never saw.
   for (let i = 0; i < n; i += 1) {
     if ((state.col[i] !== 0) !== (state.age[i] !== 0)) {
-      throw new RangeError(`v1 requires age 0 exactly for empty cells (cell ${i})`);
+      throw new RangeError(`${tag} requires age 0 exactly for empty cells (cell ${i})`);
     }
   }
 }
 
-function validateTotalisticRule(rule: HexGolTotalisticRuleV1): void {
-  // V1 is intentionally NOT a generic totalistic engine. Only the exact profile
-  // covered by the producer Golden Vectors is accepted.
-  const birthIsB2 = Array.isArray(rule.birth)
-    && rule.birth.length === 1
-    && rule.birth[0] === 2;
-  const survivalIsS34 = Array.isArray(rule.survival)
-    && rule.survival.length === 2
-    && rule.survival[0] === 3
-    && rule.survival[1] === 4;
-  if (!birthIsB2 || !survivalIsS34) {
-    throw new RangeError('v1 supports exactly H:B2/S34');
+function sameList(a: unknown, b: readonly number[]): boolean {
+  return Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+function validateTotalisticRule(rule: HexGolTotalisticRuleV1, profile: HexGolPlanarProfile): void {
+  // Not a generic totalistic engine at the API: only the exact rule of the profile
+  // row is accepted (Issue #22: partial rows must not widen the public claim).
+  if (!sameList(rule.birth, profile.birth) || !sameList(rule.survival, profile.survival)) {
+    throw new RangeError(`${profile.tag} supports exactly ${profile.label.split(' ')[0]}`);
   }
   // A set modifier used to be ignored silently (a4:true still stepped plain
   // B2/S34). Unknown keys are refused too: they could be modifiers of a newer
   // producer that this port does not know about.
+  const fields: Readonly<Record<string, unknown>> = { ...MODIFIERS_OFF, label: profile.label };
   for (const [key, value] of Object.entries(rule)) {
     if (key === 'birth' || key === 'survival') continue;
-    if (!Object.hasOwn(V1_RULE_FIELDS, key)) {
-      throw new RangeError(`v1 does not know rule field '${key}'`);
+    if (!Object.hasOwn(fields, key)) {
+      throw new RangeError(`${profile.tag} does not know rule field '${key}'`);
     }
-    if (value !== undefined && value !== V1_RULE_FIELDS[key]) {
-      throw new RangeError(`v1 requires ${key}=${String(V1_RULE_FIELDS[key])}, got ${String(value)}`);
+    if (value !== undefined && value !== fields[key]) {
+      throw new RangeError(`${profile.tag} requires ${key}=${String(fields[key])}, got ${String(value)}`);
     }
   }
 }
@@ -116,12 +149,15 @@ function validateNeighborTable(
   table: readonly number[],
   rows: number,
   cols: number,
+  profile: HexGolPlanarProfile,
 ): void {
   const cellCount = rows * cols;
   if (table.length !== cellCount * 6) {
     throw new RangeError('neighbor table must contain exactly six entries per cell');
   }
-  const expected = buildHexGolOddRNeighborTable(rows, cols);
+  const expected = profile.boundary === 'torus'
+    ? buildHexGolOddRTorusNeighborTable(rows, cols)
+    : buildHexGolOddRNeighborTable(rows, cols);
   for (let index = 0; index < table.length; index += 1) {
     const neighbor = table[index];
     if (
@@ -134,14 +170,15 @@ function validateNeighborTable(
     }
     if (neighbor !== expected[index]) {
       throw new RangeError(
-        `v1 requires exact odd-r edge topology; mismatch at ${index}: ${neighbor} != ${expected[index]}`,
+        `${profile.tag} requires exact odd-r ${profile.boundary} topology; mismatch at ${index}: ${neighbor} != ${expected[index]}`,
       );
     }
   }
 }
 
 /**
- * Bounded port of the production HexGol transition used by Golden Vector v1.
+ * Bounded port of the production HexGol transition used by Golden Vector v1
+ * (kept as the v1 entry point; the matrix entry point is stepHexGolPlanar).
  * The neighbour table comes from the caller but must equal the table rebuilt
  * by hexgol-topology.ts, so transition and topology parity are checked together.
  */
@@ -150,10 +187,24 @@ export function stepHexGolPlanarV1(
   neighborTable: readonly number[],
   rule: HexGolTotalisticRuleV1,
 ): HexGolPlanarStepResultV1 {
-  validateState(state);
-  validateTotalisticRule(rule);
+  return stepHexGolPlanar(HEXGOL_PLANAR_PROFILE_V1, state, neighborTable, rule);
+}
+
+/**
+ * One step for a row of the profile matrix. Rule, boundary/topology, colour and
+ * modifier semantics are all checked against the row before anything is computed.
+ */
+export function stepHexGolPlanar(
+  profileId: string,
+  state: HexGolPlanarStateV1,
+  neighborTable: readonly number[],
+  rule: HexGolTotalisticRuleV1,
+): HexGolPlanarStepResultV1 {
+  const profile = hexGolPlanarProfile(profileId);
+  validateState(state, profile.tag);
+  validateTotalisticRule(rule, profile);
   const n = state.rows * state.cols;
-  validateNeighborTable(neighborTable, state.rows, state.cols);
+  validateNeighborTable(neighborTable, state.rows, state.cols, profile);
   const birth = new Set(rule.birth);
   const survival = new Set(rule.survival);
 
@@ -178,7 +229,7 @@ export function stepHexGolPlanarV1(
       if (selfAlive && (state.age[i] ?? 0) >= AGE_MAX) {
         // No vector shows what the producer does past 0xffff; refuse instead of
         // inventing a saturation rule.
-        throw new RangeError(`v1 has no evidence for age beyond ${AGE_MAX} (cell ${i})`);
+        throw new RangeError(`${profile.tag} has no evidence for age beyond ${AGE_MAX} (cell ${i})`);
       }
       age[i] = selfAlive ? (state.age[i] ?? 0) + 1 : 1;
       if (!selfAlive) births += 1;

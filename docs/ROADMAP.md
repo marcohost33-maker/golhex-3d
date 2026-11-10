@@ -41,8 +41,11 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Bounding-Gitter eingebettet; Roundtrip + Producer-Nachbartabelle sind bytegleich. Der
     Adapter verlangt die eigene rekonstruierte Tabelle, Transition und Topologie sind damit
     gemeinsam gegatet (nicht mehr isoliert).
-  - **Noch offen fuer DoD (Issue #22):** breitere Rule-/Color-/INT-/Watzlawick-/rval-Profile sowie weitere
-    Boundaries/Shapes. Erst nach diesen Gates den PLACEHOLDER-Einstieg
+  - **Matrix Stufe 1+2 (2026-11-10, `docs/HEXGOL_PLANAR_PARITY_V2.md`):** `H:B2/S35` (Bays) edge 7x8 und
+    `H:B2/S34` Box-Torus 6x6, je eigene Produzenten-Vektoren (HexGol-Produktionsengine @ Blob `631c07d`)
+    mit Gegenbeispiel, unabhaengiger Torus-Nachbau, CI-Job `producer` rechnet sie bei jedem Lauf nach.
+    Produzenten-Patch fuer HexGol liegt bei (Merge = Marco).
+  - **Noch offen fuer DoD (Issue #22):** INT-/Color-/Watzlawick-/rval-Profile sowie weitere Shapes. Erst nach diesen Gates den PLACEHOLDER-Einstieg
     `src/core/simulation.ts::step()` ersetzen.
   - **DoD bleibt:** 2D-Feldzustand nach N Schritten **bitgleich** zur gepinnten HexGol-Referenz;
   keine Dynamik-Promotion aus nur einem Teilprofil.

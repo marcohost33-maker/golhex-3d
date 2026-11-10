@@ -19,7 +19,8 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-10 | ~~Viewer-HTML in `0 Htmls und develop links/` ablegen (007acc2-Regel 5)~~ erledigt 2026-11-10: `GolHex 3D/GolHex3D_Viewer_InstancedMesh_2026-11-10_790a0f41.html`, sha256 `790a0f41…edaec` = Pin | P2 | erledigt |
 | 2026-11-10 | Viewer manuell mit Screenreader (NVDA/VoiceOver) pruefen; axe deckt nur automatisierbare Regeln ab | P3 | offen |
 | 2026-10-30 | ROADMAP-#5 DoD-Referenz von golhex-v29 auf HexGol (#21) ratifizieren | P1 | Marco |
-| 2026-10-30 | Issue #22 Profilmatrix: zweites Totalistikprofil, INT, Torus, Farben/Modifier als Producer-Vektoren | P1 | offen |
+| 2026-10-30 | Issue #22 Profilmatrix: ~~zweites Totalistikprofil~~, ~~Torus~~ (2026-11-10, `docs/HEXGOL_PLANAR_PARITY_V2.md`); INT, Farben/Modifier offen | P1 | teilweise |
+| 2026-11-10 | HexGol-Produzenten-Patch `contracts/producer/hexgol-planar-golden-v2.patch` als PR in HexGol einbringen, danach Pin `174abe4` -> Merge-Commit (CI-Job `producer`) | P1 | Marco |
 | 2026-10-30 | ~~Tool3D-Print-Validator-Score auch fuer das L1-Saeulen-GLB~~ erledigt 2026-11-10: `mesh_ok` + `printability_ok` PASS in allen 4 Profilen (5 mm/Einheit) | P1 | erledigt |
 | 2026-11-10 | Druckmassstab und Orientierung festlegen (Score nutzt 5 mm/Einheit, Lage wie exportiert); fuer Kugel/Torus bei FDM/SLA Stuetzen oder `orientation_optimize` | P2 | Marco |
 | 2026-11-10 | Vollbild/Lebenszyklus/Safe-Area auf echtem iPhone/Android pruefen (headless: Vollbild + CDP-Insets echt, `visibilitychange` simuliert; iPhone-Safari hat kein Element-Vollbild, Knopf dort verborgen) | P2 | offen |
