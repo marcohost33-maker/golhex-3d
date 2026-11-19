@@ -57,7 +57,8 @@ try {
   for (const entry of ['src', 'tests', 'contracts', 'tools', 'evidence', 'docs', 'tsconfig.json', 'package.json', 'README.md']) {
     cpSync(join(root, entry), join(work, entry), { recursive: true });
   }
-  symlinkSync(join(root, 'node_modules'), join(work, 'node_modules'), 'dir');
+  // Windows: a 'dir' symlink needs admin or developer mode (EPERM); a junction does not.
+  symlinkSync(join(root, 'node_modules'), join(work, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   const original = readFileSync(join(work, TARGET), 'utf8');
   const tsc = join(root, 'node_modules/typescript/bin/tsc');
   const run = (cmd, argv) => spawnSync(cmd, argv, { cwd: work, stdio: 'ignore' }).status === 0;
