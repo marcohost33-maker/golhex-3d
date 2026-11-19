@@ -26,6 +26,12 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   Profil statt Tabelle und nur float32-Fuellstaende, Detektionskontrolle verlangt 10/10, Differentialtest
   prueft den Engine-Blob, Generator importierbar und meldet fremde Dateien, Tests unabhaengig vom
   Arbeitsverzeichnis, Driftangabe je Gittergroesse (bis 33 % des Budgets auf 2x1).
+  Zweite Runde: **Produzenten-Patch fuer HexGol** (`contracts/producer/hexgol-water-golden-v1.patch`,
+  Generator bytegleich in beiden Repos, HexGol-Suite mit Patch 794/794, CI wendet ihn auf den Pin an),
+  erschoepfende float32-Gittertests an beiden Enden von `[0, 1]` (131.072 Schritte), Vektoren ohne
+  konsumentenseitige Herkunftsfelder neu erzeugt, `tests/hexgol-water.test.ts` jetzt 28 Tests.
+- `compliance/` als Entwurf gefuellt (Threat-Model, Daten-Klassifikation Vorschlag T1, Audit-Log);
+  CI: `persist-credentials: false` auch in den Jobs `test` und `oracle`.
   `inventar/README.md` ausgefuellt. `step()` bleibt PLACEHOLDER.
 
 - ROADMAP-#4/#6 Three.js-Renderer (`docs/VIEWER.md`): `src/view/instanced-frame.ts` (ein festes

@@ -1,24 +1,26 @@
-#!/usr/bin/env node
-// Golden Vector producer run for the HexGol water rule (golhex-3d ROADMAP-#9, parity
-// matrix row 6 "rval", water part).
+// Golden Vector producer for the HexGol water rule (golhex-3d ROADMAP-#9, parity matrix
+// row 6 "rval", water part).
 //
-// This script drives ONLY the production HexGol buildNeighbors() + stepWater() of a
-// HexGol checkout; no water logic lives here. Unlike the planar v2 generator it is NOT
-// merged in HexGol: it lives in golhex-3d and imports the producer from a checkout whose
-// engine blob it verifies. Provenance level: "production engine at a pinned blob, driven
-// by a consumer-side script, re-run in CI" (one step below "producer PR merged").
+// This script drives ONLY the production HexGol buildNeighbors() + stepWater(); no water
+// logic lives here. ONE file, byte-identical in two places:
+//   HexGol     scripts/generate-water-golden-v1.mjs             (engine = ../src/lib/sim-engine.js)
+//   golhex-3d  contracts/producer/generate-water-golden-v1.mjs  (engine via --hexgol <checkout>)
+// The engine blob is verified in both cases; a different blob is a new contract version.
+// No shebang on purpose: Vite/Vitest prepends a helper import to modules with a variable dynamic
+// import(), which would land in front of a `#!` line and break parsing (run it with `node <file>`).
 //
-//   node contracts/producer/generate-water-golden-v1.mjs --hexgol <checkout> <outDir>          # write
-//   node contracts/producer/generate-water-golden-v1.mjs --hexgol <checkout> --check <outDir>  # verify
+//   node scripts/generate-water-golden-v1.mjs contracts/golhex-water-golden-v1                      # write (in HexGol)
+//   node scripts/generate-water-golden-v1.mjs --check contracts/golhex-water-golden-v1              # verify (in HexGol)
+//   node contracts/producer/generate-water-golden-v1.mjs --hexgol <checkout> [--check] <outDir>     # from golhex-3d
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SCHEMA = 'golhex-water-golden-v1';
 export const SOURCE_ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
-/** HexGol commit the CI job `producer` checks out. (The planar v2 generator records 15a1be0 as the commit that last changed the blob; not re-verified here.) */
-export const SOURCE_PIN_COMMIT = 'cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d';
+// Commit that last changed src/lib/sim-engine.js (the blob above); same as planar v1/v2.
+export const SOURCE_ENGINE_COMMIT = '15a1be0396ac72f754d8804220bb3f25d7b4a1c1';
 const TICKS = 12;
 
 /**
@@ -71,7 +73,7 @@ function trajectory(engine, rows, cols, boundary) {
   return { NL: Array.from(NL), frames };
 }
 
-function build(engine, profile) {
+export function buildProfile(engine, profile) {
   const own = trajectory(engine, profile.rows, profile.cols, profile.boundary);
   const other = trajectory(engine, profile.rows, profile.cols, profile.contrast);
   const firstDivergingTick = own.frames.findIndex((frame, tick) => frame !== other.frames[tick]);
@@ -83,12 +85,11 @@ function build(engine, profile) {
     profile: profile.tag,
     source: {
       repo: 'marcohost33-maker/HexGol',
-      pinCommit: SOURCE_PIN_COMMIT,
       engine: 'src/lib/sim-engine.js',
+      engineCommit: SOURCE_ENGINE_COMMIT,
       engineBlobSha: SOURCE_ENGINE_BLOB,
       entryPoints: ['buildNeighbors', 'stepWater'],
-      generator: 'golhex-3d contracts/producer/generate-water-golden-v1.mjs',
-      provenanceLevel: 'production-engine-at-pinned-blob/consumer-side-generator/ci-rerun',
+      generator: 'scripts/generate-water-golden-v1.mjs',
     },
     encoding: {
       state: 'float32-le-hex, cell order row*cols+col',
@@ -107,47 +108,56 @@ function build(engine, profile) {
   };
 }
 
-function main() {
-  const args = process.argv.slice(2);
-  const at = args.indexOf('--hexgol');
-  if (at < 0 || !args[at + 1]) throw new Error('usage: --hexgol <HexGol checkout> [--check] <outDir>');
-  const hexgol = resolve(args[at + 1]);
-  const rest = args.filter((_, i) => i !== at && i !== at + 1);
-  const check = rest.includes('--check');
-  const positional = rest.filter((a) => a !== '--check');
-  if (positional.length !== 1 || positional[0].startsWith('-')) throw new Error('usage: --hexgol <HexGol checkout> [--check] <outDir>');
-  const outDir = positional[0];
+export const canonicalJson = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-  const enginePath = join(hexgol, 'src/lib/sim-engine.js');
+/** Loads the production engine, refusing any blob other than the pinned one. */
+export async function loadEngine(enginePath) {
   const blob = gitBlobSha(readFileSync(enginePath));
   if (blob !== SOURCE_ENGINE_BLOB) {
     throw new Error(`engine blob is ${blob}, this contract is pinned to ${SOURCE_ENGINE_BLOB}: cut a v2, do not refresh v1`);
   }
-  return import(pathToFileURL(enginePath).href).then((engine) => {
-    let failed = false;
-    if (!check) mkdirSync(outDir, { recursive: true });
-    for (const profile of PROFILES) {
-      const text = `${JSON.stringify(build(engine, profile), null, 2)}\n`;
-      const file = join(outDir, `${profile.tag}.json`);
-      if (check) {
-        const same = readFileSync(file, 'utf8') === text;
-        console.log(`${same ? 'OK  ' : 'DIFF'} ${file} sha256=${sha256(text)}`);
-        if (!same) failed = true;
-      } else {
-        writeFileSync(file, text);
-        console.log(`wrote ${file} sha256=${sha256(text)}`);
-      }
-    }
-    if (check) {
-      // The directory is the contract: a stale or stray file must not ride along unnoticed.
-      const expected = new Set(PROFILES.map((p) => `${p.tag}.json`));
-      for (const name of readdirSync(outDir)) {
-        if (!expected.has(name)) { console.log(`EXTRA ${join(outDir, name)}`); failed = true; }
-      }
-    }
-    if (failed) process.exitCode = 1;
-  });
+  return import(pathToFileURL(enginePath).href);
 }
 
-// Run only as a script; importing the module (for its constants) must not start the CLI.
+/** Default engine: the HexGol checkout this script lives in (scripts/ -> src/lib/). */
+export const HOME_ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lib', 'sim-engine.js');
+
+async function main() {
+  const usage = 'usage: [--hexgol <HexGol checkout>] [--check] <outDir>';
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--hexgol');
+  if (at >= 0 && !args[at + 1]) throw new Error(usage);
+  const enginePath = at >= 0 ? join(resolve(args[at + 1]), 'src/lib/sim-engine.js') : HOME_ENGINE;
+  const rest = at >= 0 ? args.filter((_, i) => i !== at && i !== at + 1) : args;
+  const check = rest.includes('--check');
+  const positional = rest.filter((a) => a !== '--check');
+  if (positional.length !== 1 || positional[0].startsWith('-')) throw new Error(usage);
+  const outDir = positional[0];
+
+  const engine = await loadEngine(enginePath);
+  let failed = false;
+  if (!check) mkdirSync(outDir, { recursive: true });
+  for (const profile of PROFILES) {
+    const text = canonicalJson(buildProfile(engine, profile));
+    const file = join(outDir, `${profile.tag}.json`);
+    if (check) {
+      const same = readFileSync(file, 'utf8') === text;
+      console.log(`${same ? 'OK  ' : 'DIFF'} ${file} sha256=${sha256(text)}`);
+      if (!same) failed = true;
+    } else {
+      writeFileSync(file, text);
+      console.log(`wrote ${file} sha256=${sha256(text)}`);
+    }
+  }
+  if (check) {
+    // The directory is the contract: a stale or stray file must not ride along unnoticed.
+    const expected = new Set(PROFILES.map((p) => `${p.tag}.json`));
+    for (const name of readdirSync(outDir)) {
+      if (!expected.has(name)) { console.log(`EXTRA ${join(outDir, name)}`); failed = true; }
+    }
+  }
+  if (failed) process.exitCode = 1;
+}
+
+// Run only as a script; importing the module (for its exports) must not start the CLI.
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

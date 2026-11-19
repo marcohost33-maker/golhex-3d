@@ -26,7 +26,7 @@ Zustand im Repo (Tests, Evidenz), nicht eine Freigabe: Promotion und Merge entsc
 | `evidence/` | Maschinell erzeugte, im Test oder CI nachgerechnete Evidenz | gepinnt | `npm run evidence:*:check` |
 | `docs/` | Charter, Non-Goals, ADR-001..005, Roadmap, Fach-Dokus | gepflegt | `README.md` |
 | `pr_nr/` | Positiv-/Negativ-Results | gepflegt | `pr_nr/README.md` |
-| `compliance/` | Threat-Model, Daten-Klassifikation, Audit | **Scaffold, nicht ausgefuellt** | `todo/README.md` |
+| `compliance/` | Threat-Model, Daten-Klassifikation, Audit | **Entwurf, nicht ratifiziert** | `todo/README.md` |
 | `messungen/`, `007acc/`, `archiv/` | Metriken, Cross-Family-Kommunikation, Archiv | leer | - |
 
 Pflegen bei jeder Struktur-Aenderung.

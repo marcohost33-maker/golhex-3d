@@ -11,7 +11,7 @@ Liefert zwei Dinge:
 2. **3D:** eine geschichtete Erweiterung, deren Schnitt die 2D-Engine **bitgleich** reproduziert und deren
    Masse bis auf ein hergeleitetes float32-Rundungsbudget erhalten bleibt. Das ist das DoD von ROADMAP-#9.
 
-Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (26 Tests). Vertraege:
+Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (28 Tests). Vertraege:
 `contracts/golhex-water-golden-v1/`. Produzentenlauf: `contracts/producer/generate-water-golden-v1.mjs`.
 Differentialtest: `tools/hexgol-water-differential.mjs`. Evidenz: `evidence/water/water-audit-v1.json`
 (`npm run evidence:water` / `evidence:water:check`, im Test bytegleich nachgerechnet). Mutationsprobe:
@@ -39,8 +39,8 @@ Speichern.
 
 | Profil | Golden Vector | Gitter, Ticks | Gegenbeispiel (erster abweichender Tick) |
 |---|---|---|---|
-| `rval:water\|odd-r\|edge\|float32` | `water-oddr-edge.json` (sha256 `2240de0b...`) | 8x7, 0..12 | Rand torus: Tick 1 |
-| `rval:water\|odd-r\|torus\|float32` | `water-oddr-torus.json` (sha256 `b95e6c00...`) | 6x6, 0..12 | Rand edge: Tick 1 |
+| `rval:water\|odd-r\|edge\|float32` | `water-oddr-edge.json` (sha256 `3dcf472d...`) | 8x7, 0..12 | Rand torus: Tick 1 |
+| `rval:water\|odd-r\|torus\|float32` | `water-oddr-torus.json` (sha256 `9afb28d2...`) | 6x6, 0..12 | Rand edge: Tick 1 |
 
 - Der Generator ruft nur `buildNeighbors()` und `stepWater()` der Produktion auf (mit dem
   Doppelpuffer-Protokoll der App) und enthaelt keine Wasserlogik. Er prueft den Engine-Blob und verweigert
@@ -48,9 +48,20 @@ Speichern.
 - Zustaende stehen als float32-Bitmuster (little-endian, hex) in der Datei, jeder Checkpoint mit sha256.
 - Seed ohne PRNG: `w = 1` in den zwei untersten Zeilen, sonst `((7*i + 3*row) mod 9) / 8`. Der Konsumententest
   verlangt, dass der Vektor Schwerkraft, Kapazitaetssperre, Bodenlage und Zeilenausgleich wirklich durchlaeuft.
-- **Herkunftsstufe:** "Produktions-Engine am gepinnten Blob, Generator auf Konsumentenseite, CI-Nachlauf".
-  Das ist **eine Stufe unter** den planaren v2-Vektoren ("Produzenten-PR gemergt"), weil der Generator nicht
-  in HexGol liegt. Schreibzugriff auf HexGol gab es in dieser Sitzung nicht.
+- **Herkunftsstufe:** "Produktions-Engine am gepinnten Blob, CI-Nachlauf, **Produzenten-Patch bereit**". Das
+  ist noch eine Stufe unter den planaren v2-Vektoren ("Produzenten-PR gemergt"); der fehlende Schritt ist
+  ein `git am` in HexGol (Marco). Schreibzugriff auf HexGol gab es in der Bausitzung nicht.
+- **Produzenten-Patch (Muster `producer-patch-und-ci-nachbau`):** `contracts/producer/hexgol-water-golden-v1.patch`
+  (sha256 `923051d0...`, im Test gepinnt). Er fuegt in HexGol den Generator (`scripts/`), beide Vektoren,
+  einen Vitest-Vertragstest und einen README-Abschnitt hinzu und beruehrt **keinen** Engine- oder
+  App-Code (der Test laesst nur diese fuenf Dateien zu). Der Generator ist **eine** Datei, bytegleich in
+  beiden Repos (sha256 `fb0c8548...`): in HexGol nimmt er die eigene Engine, hier `--hexgol <Checkout>`.
+  Mit Patch laeuft **HexGols volle Suite: 50 Dateien, 794/794** (783 + 11 neue; lokal 2026-11-19 mit HexGols
+  eigener Toolchain inkl. Typecheck). Der CI-Job `producer` wendet den Patch bei jedem Lauf auf den Pin an
+  und verlangt Generator und Vektoren bytegleich. Nach dem Merge in HexGol: Pin verschieben, `git apply`
+  durch `cmp` ersetzen (wie bei v2).
+- Der Engine-Commit `15a1be0` (letzte Aenderung des Blobs) ist gegen die HexGol-Historie nachgeprueft, und
+  HexGols `main` stand am 2026-11-19 weiter auf dem Pin `cc49444`.
 
 ## Gates
 
@@ -69,10 +80,17 @@ Im Job `test` (`tests/hexgol-water.test.ts`):
 6. **Handgerechnete dyadische Faelle ohne Produzenten:** Saeule `[1, 0] -> [0.5, 0.5] -> [0.25, 0.75]`,
    Sperre `[1, 1]`, Zeile `[1, 0, 0, 0.5] -> [0.75, 0.25, 0.125, 0.375]`, Trockenschwelle, Aufteilung 2:1.
 
+7. **Erschoepfende float32-Gitter an beiden Enden von `[0, 1]`:** Mittelzelle mit ihren zwei Zeilen- und
+   zwei Schichtnachbarn ueber alle Werte `k * 2^-149` und `1 - k * 2^-24` (`k = 0..7`), `c` = 1/8 und 0,1:
+   131.072 Schritte, keine Bereichsverletzung, kein `-0`, Budget gehalten. Das deckt den Subnormalbereich
+   ab, den das Argument ueber relative Fehler nicht erfasst.
+8. Produzenten-Artefakte (Generator, Patch) per sha256 gepinnt und untereinander konsistent.
+
 Im Job `producer` (gegen HexGol @ `cc49444`):
 
-7. Der Generator erzeugt beide Vektoren mit `--check` bytegleich neu.
-8. **Differentialtest:** 480 Trajektorien zu je 32 Ticks (edge 1x1..12x12, torus 4x3..10x12, fester
+9. Der Generator erzeugt beide Vektoren mit `--check` bytegleich neu; der Produzenten-Patch laesst sich
+   anwenden und liefert denselben Generator und dieselben Vektoren.
+10. **Differentialtest:** 480 Trajektorien zu je 32 Ticks (edge 1x1..12x12, torus 4x3..10x12, fester
    PRNG-Seed 20261119, die Haelfte mit Rundungs-Stresswerten wie `1 - 2^-24`, `2^-149`, Schwellennachbarn),
    Produzent und Konsument nebeneinander, Vergleich der float32-Bitmuster je Tick: **0 Abweichungen**.
    Detektionskontrolle: Konsument edge gegen Produzent torus, **10/10** erkannt; der Job faellt, wenn es

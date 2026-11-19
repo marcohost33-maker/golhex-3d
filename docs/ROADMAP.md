@@ -101,7 +101,8 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Zweitlesung 2026-11-19: kein Paritaets-, Bereichs- oder Budgetfehler, 11 Befunde behoben (`docs/WATER.md`).
     **Offen:** Ratifizierung der Modellwahl (ADR-005: Schwerkraft im Blatt, nicht entlang der
     Saeulenachse) = Marco; z-Schwerkraft-Modell (R02-Forschung) ist `NOT_EQUIVALENT` zur 2D-Engine und
-    braucht einen eigenen Vertrag; Generator nach HexGol bringen (Herkunftsstufe "gemergt");
+    braucht einen eigenen Vertrag; Produzenten-Patch `contracts/producer/hexgol-water-golden-v1.patch` in
+    HexGol anwenden (`git am`, bereit: volle HexGol-Suite mit Patch 794/794), danach Pin verschieben;
     Viewer-/Worker-Anbindung; Rundungsbudget maschinell pruefen. Keine Hydrodynamik-Aussage.
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
   identische Event-Liste -> identischer Hash; Ergebnis-Labels sensitive/unstable/stochastic

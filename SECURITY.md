@@ -17,4 +17,5 @@ Do not include production secrets or personal data.
 
 The project-specific threat model must identify trust boundaries, privileged operations,
 untrusted inputs, credential storage, network destinations, and release-signing controls.
-This scaffold is not evidence that those controls have been implemented.
+A draft (not ratified) lives in `compliance/THREAT_MODEL.md`. It is not evidence that the controls
+are sufficient.

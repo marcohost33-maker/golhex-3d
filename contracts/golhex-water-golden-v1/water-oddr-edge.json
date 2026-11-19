@@ -4,15 +4,14 @@
   "profile": "water-oddr-edge",
   "source": {
     "repo": "marcohost33-maker/HexGol",
-    "pinCommit": "cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d",
     "engine": "src/lib/sim-engine.js",
+    "engineCommit": "15a1be0396ac72f754d8804220bb3f25d7b4a1c1",
     "engineBlobSha": "631c07d4713922ad0f433ba408e36609dc148517",
     "entryPoints": [
       "buildNeighbors",
       "stepWater"
     ],
-    "generator": "golhex-3d contracts/producer/generate-water-golden-v1.mjs",
-    "provenanceLevel": "production-engine-at-pinned-blob/consumer-side-generator/ci-rerun"
+    "generator": "scripts/generate-water-golden-v1.mjs"
   },
   "encoding": {
     "state": "float32-le-hex, cell order row*cols+col",

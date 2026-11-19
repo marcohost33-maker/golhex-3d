@@ -32,7 +32,7 @@ interface WaterContract {
   schema: string;
   profileId: string;
   profile: string;
-  source: { repo: string; pinCommit: string; engine: string; engineBlobSha: string; entryPoints: string[]; generator: string; provenanceLevel: string };
+  source: { repo: string; engine: string; engineCommit: string; engineBlobSha: string; entryPoints: string[]; generator: string };
   encoding: { state: string; checkpointSha256: string; seed: string; prng: null };
   topology: { layout: string; rows: number; cols: number; boundary: 'edge' | 'torus'; neighborTable: number[] };
   counterexample: { changes: string; boundary: 'edge' | 'torus'; firstDivergingTick: number; stateSha256AtFirstDivergingTick: string };
@@ -41,11 +41,17 @@ interface WaterContract {
 
 /** Reviewed vendored bytes (whole-artifact SHA-256), as written by the producer run. */
 const VENDORED: Readonly<Record<string, string>> = Object.freeze({
-  'water-oddr-edge': '2240de0b1ed1089fcbdadcda85f5f70542595495494740c0650960c5446590be',
-  'water-oddr-torus': 'b95e6c004c9e43aead0942432f290567d1a84727f69c84f7d22d20328af437d6',
+  'water-oddr-edge': '3dcf472df6c2ca0089185a3a64a87eacee9d1aab2cf280400b61d2ef11b316e9',
+  'water-oddr-torus': '9afb28d2ab4ae3a3fccf2b5f1145fb06e1c59d20a7a6a974a27f11f6cba7f572',
 });
 const ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
-const PIN_COMMIT = 'cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d';
+/** Commit that last changed the engine blob (verified against HexGol history 2026-11-19). */
+const ENGINE_COMMIT = '15a1be0396ac72f754d8804220bb3f25d7b4a1c1';
+/** Producer artefacts vendored for the HexGol PR: generator (byte-identical in both repos) and the `git am` patch. */
+const PRODUCER_SHA256 = Object.freeze({
+  'contracts/producer/generate-water-golden-v1.mjs': 'fb0c8548c9219f35aa16b68cf0f3fd33a68c0e9b9b6fcbb79c41d318f6186a1f',
+  'contracts/producer/hexgol-water-golden-v1.patch': '923051d0b6514a2bb4ee812edf725fbf5dbcfa581c75abe55071291698c1ec59',
+});
 const EDGE = 'rval:water|odd-r|edge|float32';
 const TORUS = 'rval:water|odd-r|torus|float32';
 
@@ -114,7 +120,8 @@ for (const profile of HEXGOL_WATER_PROFILES) {
     assert.equal(contract.profileId, profile.id);
     assert.equal(contract.source.repo, 'marcohost33-maker/HexGol');
     assert.equal(contract.source.engineBlobSha, ENGINE_BLOB);
-    assert.equal(contract.source.pinCommit, PIN_COMMIT);
+    assert.equal(contract.source.engineCommit, ENGINE_COMMIT);
+    assert.equal(contract.source.generator, 'scripts/generate-water-golden-v1.mjs');
     assert.deepEqual(contract.source.entryPoints, ['buildNeighbors', 'stepWater']);
     assert.equal(contract.encoding.prng, null);
     assert.equal(contract.topology.boundary, profile.boundary);
@@ -565,4 +572,65 @@ test('committed water evidence is reproduced bit for bit and backs the documente
     assert.ok(c.diagnostics.gravityTransfers > 0 && c.diagnostics.capacityBlocked > 0);
     assert.equal(c.diagnostics.layerExchanges > 0, c.layers > 1);
   }
+});
+
+test('producer artefacts for the HexGol PR are the reviewed bytes and consistent with each other', () => {
+  for (const [file, expected] of Object.entries(PRODUCER_SHA256)) {
+    assert.equal(sha256(readFileSync(fromRoot(file))), expected, file);
+  }
+  // The patch adds exactly the vendored generator and fixtures (as "+" lines of new files).
+  const patch = readFileSync(fromRoot('contracts/producer/hexgol-water-golden-v1.patch'), 'utf8');
+  const added = (path: string): string => {
+    const start = patch.indexOf(`diff --git a/${path} b/${path}`);
+    assert.ok(start >= 0, `${path} is in the patch`);
+    const next = patch.indexOf('\ndiff --git ', start + 1);
+    const body = patch.slice(start, next < 0 ? patch.lastIndexOf('\n-- \n') : next);
+    assert.match(body, /\nnew file mode 100644\n/);
+    return `${body.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1)).join('\n')}\n`;
+  };
+  assert.equal(added('scripts/generate-water-golden-v1.mjs'), readFileSync(fromRoot('contracts/producer/generate-water-golden-v1.mjs'), 'utf8'));
+  for (const tag of Object.keys(VENDORED)) {
+    assert.equal(sha256(added(`contracts/golhex-water-golden-v1/${tag}.json`)), VENDORED[tag], tag);
+  }
+  // It touches nothing but the contract: no engine, no app code.
+  const touched = [...patch.matchAll(/^diff --git a\/(\S+) /gm)].map((m) => m[1]).sort();
+  assert.deepEqual(touched, [
+    'contracts/README.md',
+    'contracts/golhex-water-golden-v1/water-oddr-edge.json',
+    'contracts/golhex-water-golden-v1/water-oddr-torus.json',
+    'scripts/generate-water-golden-v1.mjs',
+    'tests/unit/water-golden-v1-contract.test.js',
+  ]);
+});
+
+test('exhaustive float32 lattices: range, -0 and mass budget at the two ends of [0, 1]', () => {
+  // One row (no gravity), three layers: the centre cell with its two row neighbours and its
+  // two layer neighbours takes every value of a small lattice. On the subnormal lattice
+  // k * 2^-149 every operation is integer arithmetic with rounding, so this enumerates the
+  // case the relative-error argument does not cover; the lattice 1 - k * 2^-24 does the same
+  // for the upper end. The step throws on a value outside [0, 1] or on -0.
+  const table = buildHexGolOddRNeighborTable(1, 3);
+  const lattices = [
+    Float32Array.from({ length: 8 }, (_, k) => k * 2 ** -149),
+    Float32Array.from({ length: 8 }, (_, k) => 1 - k * 2 ** -24),
+  ];
+  let steps = 0;
+  for (const lattice of lattices) {
+    for (const layerExchange of [MAX_LAYER_EXCHANGE, 0.1]) {
+      const water = new Float32Array(9);
+      for (let n = 0; n < 8 ** 5; n += 1) {
+        water[1] = lattice[n & 7]!;          // layer 0, centre column
+        water[3] = lattice[(n >> 3) & 7]!;   // layer 1, left
+        water[4] = lattice[(n >> 6) & 7]!;   // layer 1, centre
+        water[5] = lattice[(n >> 9) & 7]!;   // layer 1, right
+        water[7] = lattice[(n >> 12) & 7]!;  // layer 2, centre column
+        const out = stepHexGolWaterVolume(EDGE, volume(1, 3, 3, water), table, { layerExchange });
+        if (!waterMassAudit(EDGE, water, out.volume.water, 1, 3, 3).withinBudget) {
+          assert.fail(`budget exceeded for ${Array.from(water).join(',')} c=${layerExchange}`);
+        }
+        steps += 1;
+      }
+    }
+  }
+  assert.equal(steps, 4 * 8 ** 5);
 });
