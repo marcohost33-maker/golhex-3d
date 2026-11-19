@@ -44,6 +44,10 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Fixed
 
+- Codex-Review #40 (2026-11-19): Profilabgleich ueberspringt keine Luecken duennbesetzter Regel-Arrays mehr
+  (vorher passte `birth: new Array(1)` auf `[2]`); ein Worker-Fehler nach der ersten Antwort schaltet den Viewer
+  fail-closed (Anfragen weisen sofort ab, Simulationsknoepfe gesperrt) statt neue Anfragen haengen zu lassen;
+  Browser-Gate v4 mit G18. Je ein Regressionstest bzw. Gate, beide Mutanten rot.
 - Viewer-Haertung nach kritischer Selbstpruefung (2026-11-10, `docs/VIEWER.md` Entscheidungen 7-10):
   Fehlerantworten und `Schliessen` beenden wartende Anfragen (vorher blieb ein Promise bei einer
   Fehlerantwort offen); ein Worker, der asynchron beim Laden scheitert, faellt auf den Hauptthread

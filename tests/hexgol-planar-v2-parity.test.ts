@@ -208,3 +208,32 @@ test('Issue #22 promotion threshold: no matrix row is production yet, so step() 
   assert.equal(production.length, 0, 'promoting a row is a deliberate, reviewed change of this test');
   assert.match(STEP_RULE, /^PLACEHOLDER-/);
 });
+
+test('sparse or holey rule arrays are refused for every matrix row (Codex review of #40)', () => {
+  const v1 = JSON.parse(readFileSync(resolve(process.cwd(), 'contracts/golhex-planar-golden-v1.json'), 'utf8')) as ContractV2;
+  const rows: [string, ContractV2][] = [
+    [HEXGOL_PLANAR_PROFILE_V1, v1],
+    ...(Object.keys(VENDORED) as (keyof typeof VENDORED)[]).map((id) => {
+      const { contract } = load(id);
+      return [profileFor(contract), contract] as [string, ContractV2];
+    }),
+  ];
+  for (const [profile, contract] of rows) {
+    const s0 = stateOf(contract, contract.checkpoints[0]!);
+    const table = contract.topology.neighborTable;
+    assert.doesNotThrow(() => stepHexGolPlanar(profile, s0, table, contract.rule), `${profile}: positive control`);
+    const holeyBirth = new Array<number>(contract.rule.birth.length); // holes only
+    const holeySurvival = [...contract.rule.survival];
+    delete holeySurvival[holeySurvival.length - 1]; // same length, last entry a hole
+    const sparseSurvival: number[] = [contract.rule.survival[0]!];
+    sparseSurvival.length = contract.rule.survival.length;
+    for (const [label, rule] of [
+      ['holey birth', { ...contract.rule, birth: holeyBirth }],
+      ['holey survival', { ...contract.rule, survival: holeySurvival }],
+      ['sparse survival', { ...contract.rule, survival: sparseSurvival }],
+      ['string entries', { ...contract.rule, birth: contract.rule.birth.map(String) as unknown as number[] }],
+    ] as const) {
+      assert.throws(() => stepHexGolPlanar(profile, s0, table, rule), /supports exactly/, `${profile}: ${label}`);
+    }
+  }
+});

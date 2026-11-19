@@ -126,8 +126,17 @@ function validateState(state: HexGolPlanarStateV1, tag: string): void {
   }
 }
 
+/**
+ * Exact list equality that does NOT skip holes: Array.prototype.every() ignores the
+ * holes of a sparse array, so `new Array(1)` used to match `[2]` (Codex review of #40).
+ * Every expected index must be an own element of `a` holding exactly that number.
+ */
 function sameList(a: unknown, b: readonly number[]): boolean {
-  return Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i]);
+  if (!Array.isArray(a) || a.length !== b.length) return false;
+  for (let i = 0; i < b.length; i += 1) {
+    if (!Object.hasOwn(a, i) || a[i] !== b[i]) return false;
+  }
+  return true;
 }
 
 function validateTotalisticRule(rule: HexGolTotalisticRuleV1, profile: HexGolPlanarProfile): void {

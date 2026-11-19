@@ -112,6 +112,7 @@ gegen das Profil geprueft, Geburtenzaehlung ohne Zelle 0. Jeder Mutant macht min
 | H3 | Ein Seed je Profil ist ein Diskriminierungs-, kein Breitennachweis | Differentialtest mit 1050 Trajektorien im CI |
 | H4 | "HexGols eigene Tests 11/11" deckte nur die zwei Vertragsdateien ab | volle HexGol-Suite mit Patch gelaufen: 783/783 |
 | H5 | Produzenten-Patch ohne Doku im Produzenten-README | v2-Abschnitt inklusive Torus-Vorbehalt im Patch |
+| H7 | (Codex-Review #40, 2026-11-19) `sameList` nutzte `every()`, das Luecken duennbesetzter Arrays ueberspringt: `birth: new Array(1)` passte auf `[2]`, der v1-Vektor lieferte 0 statt 5 Geburten. Regression gegenueber den expliziten v1-Indexpruefungen | Vergleich je erwartetem Index mit `Object.hasOwn`; Regressionstest je Matrixzeile (Luecken, duenn, Strings); Mutant mit altem `every()` rot |
 | H6 | Befoerderungsschwelle aus Issue #22 nur als Text | `support`-Feld je Zeile plus Test gegen `step()` |
 
 ## Was das nicht belegt
