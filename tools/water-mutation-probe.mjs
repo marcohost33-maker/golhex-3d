@@ -33,19 +33,23 @@ const MUTANTS = [
   ['left instead of right neighbour', 'const j = table[i * 6 + 3]!;', 'const j = table[i * 6 + 2]!;'],
   ['wrong table slots', 'const j4 = table[base + 4]!;', 'const j4 = table[base + 0]!;'],
   ['layer flux from the row-levelled state', 'const own = snapshot[from + i]!;', 'const own = next[from + i]!;'],
-  ['layer end not closed', 'const after = layer < volume.layers - 1 ?', 'const after = layer < volume.layers ?'],
+  ['layer end not closed', 'const after = layer < layers - 1 ?', 'const after = layer < layers ?'],
   ['one-sided layer flux', 'const net = (before + after) * c;', 'const net = before * c;'],
   ['layer flux sign', 'next[from + i] = next[from + i]! + net;', 'next[from + i] = next[from + i]! - net;'],
   ['layer coefficient limit', 'export const MAX_LAYER_EXCHANGE = 0.125;', 'export const MAX_LAYER_EXCHANGE = 0.25;'],
-  ['-0 accepted', '|| Object.is(value, -0)) {', '|| false) {'],
+  ['-0 accepted', '|| Object.is(value, -0)) {\n      throw new RangeError(', '|| false) {\n      throw new RangeError('],
   ['any table accepted', '    if (neighbor !== expected[index]) {', '    if (false && neighbor !== expected[index]) {'],
   ['torus well-formedness not checked', "  if (profile.boundary === 'torus') assertWellFormedHexGolTorus(table, rows, cols, profile.tag);\n", '\n'],
+  ['kernel reads the caller table', '  planarKernel(water, table, cols, next, new Float32Array(n), counters);', '  planarKernel(water, neighborTable, cols, next, new Float32Array(n), counters);'],
+  ['state not copied before validation', '  copy.set(water);\n  assertFillLevels(copy, expected, what);\n  return copy;', '  assertFillLevels(water, expected, what);\n  return water;'],
+  ['audit accepts values outside [0, 1]', "  const b = exactMassUnits(Array.from(privateCopy(before, total, 'before')));", '  const b = exactMassUnits(Array.from(before));'],
   ['blocked and floor swapped', 'if (d4 >= 0 || d5 >= 0) counters.capacityBlocked += 1;', 'if (!(d4 >= 0 || d5 >= 0)) counters.capacityBlocked += 1;'],
   ['budget far too large', 'const STORE_BUDGET_UNITS = (1n << (1074n - 25n))', 'const STORE_BUDGET_UNITS = (1n << (1074n - 1n))'],
   ['store bound without row edges', 'const perSheet = 3 * sheet + 2 * rowEdges +', 'const perSheet = 3 * sheet +'],
-  ['tick not advanced', 'tick: state.tick + 1, water: next', 'tick: state.tick, water: next'],
+  ['tick not advanced', 'state: Object.freeze({ rows, cols, tick: tick + 1, water: next })', 'state: Object.freeze({ rows, cols, tick, water: next })'],
   // Defensive check: no input in any corpus triggers it, so removing it cannot be observed.
-  ['output range check off', '    if (!(value >= 0 && value <= 1)) {\n      // Argued', '    if (false) {\n      // Argued', true],
+  ['output range check off', '    if (!(value >= 0 && value <= 1) || Object.is(value, -0)) {\n      // Argued', '    if (false) {\n      // Argued', true],
+  ['-0 in the output not refused', '    if (!(value >= 0 && value <= 1) || Object.is(value, -0)) {\n      // Argued', '    if (!(value >= 0 && value <= 1)) {\n      // Argued', true],
 ];
 
 const work = mkdtempSync(join(tmpdir(), 'golhex-water-mutants-'));
@@ -70,10 +74,13 @@ try {
   const baseline = gates();
   if (baseline.unit || baseline.producer) throw new Error(`baseline is not green: ${JSON.stringify(baseline)}`);
 
-  const results = [];
-  for (const [name, from, to, expectedSurvivor = false] of MUTANTS) {
+  // Every mutation must apply exactly once BEFORE anything is run (a stale list fails fast).
+  for (const [name, from] of MUTANTS) {
     const count = original.split(from).length - 1;
     if (count !== 1) throw new Error(`mutation '${name}' applies ${count} times (expected exactly once): update tools/water-mutation-probe.mjs`);
+  }
+  const results = [];
+  for (const [name, from, to, expectedSurvivor = false] of MUTANTS) {
     writeFileSync(join(work, TARGET), original.replace(from, to));
     const g = gates();
     results.push({ name, unit: g.unit, producer: g.producer, caught: g.unit || g.producer === true, expectedSurvivor });

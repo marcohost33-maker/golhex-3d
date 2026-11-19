@@ -11,13 +11,13 @@
 //   node contracts/producer/generate-water-golden-v1.mjs --hexgol <checkout> <outDir>          # write
 //   node contracts/producer/generate-water-golden-v1.mjs --hexgol <checkout> --check <outDir>  # verify
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SCHEMA = 'golhex-water-golden-v1';
 export const SOURCE_ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
-/** HexGol commit the CI job `producer` checks out (the blob above is unchanged since 15a1be0). */
+/** HexGol commit the CI job `producer` checks out. (The planar v2 generator records 15a1be0 as the commit that last changed the blob; not re-verified here.) */
 export const SOURCE_PIN_COMMIT = 'cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d';
 const TICKS = 12;
 
@@ -114,8 +114,9 @@ function main() {
   const hexgol = resolve(args[at + 1]);
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
   const check = rest.includes('--check');
-  const outDir = rest.find((a) => a !== '--check');
-  if (!outDir) throw new Error('usage: --hexgol <HexGol checkout> [--check] <outDir>');
+  const positional = rest.filter((a) => a !== '--check');
+  if (positional.length !== 1 || positional[0].startsWith('-')) throw new Error('usage: --hexgol <HexGol checkout> [--check] <outDir>');
+  const outDir = positional[0];
 
   const enginePath = join(hexgol, 'src/lib/sim-engine.js');
   const blob = gitBlobSha(readFileSync(enginePath));
@@ -137,8 +138,16 @@ function main() {
         console.log(`wrote ${file} sha256=${sha256(text)}`);
       }
     }
+    if (check) {
+      // The directory is the contract: a stale or stray file must not ride along unnoticed.
+      const expected = new Set(PROFILES.map((p) => `${p.tag}.json`));
+      for (const name of readdirSync(outDir)) {
+        if (!expected.has(name)) { console.log(`EXTRA ${join(outDir, name)}`); failed = true; }
+      }
+    }
     if (failed) process.exitCode = 1;
   });
 }
 
-await main();
+// Run only as a script; importing the module (for its constants) must not start the CLI.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

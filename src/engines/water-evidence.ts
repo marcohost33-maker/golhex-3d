@@ -27,6 +27,10 @@ interface Case {
 }
 
 export const WATER_EVIDENCE_CASES: readonly Case[] = Object.freeze([
+  // Small grids first: few stores, so a single rounding is a large share of the budget.
+  { boundary: 'edge', rows: 2, cols: 1, layers: 1, layerExchange: 0, runs: 100, ticks: 20 },
+  { boundary: 'edge', rows: 3, cols: 4, layers: 1, layerExchange: 0, runs: 40, ticks: 30 },
+  { boundary: 'torus', rows: 4, cols: 3, layers: 2, layerExchange: MAX_LAYER_EXCHANGE, runs: 40, ticks: 30 },
   { boundary: 'edge', rows: 9, cols: 7, layers: 1, layerExchange: 0, runs: 20, ticks: 60 },
   { boundary: 'torus', rows: 8, cols: 9, layers: 1, layerExchange: 0, runs: 20, ticks: 60 },
   { boundary: 'edge', rows: 12, cols: 12, layers: 1, layerExchange: 0, runs: 10, ticks: 100 },
@@ -97,7 +101,7 @@ export function buildWaterEvidence() {
       for (let tick = 0; tick < c.ticks; tick += 1) {
         // Throws if a value leaves [0, 1]; reaching the end of this loop is the range evidence.
         const out = stepHexGolWaterVolume(profileId, volume, table, { layerExchange: c.layerExchange });
-        const audit = waterMassAudit(volume.water, out.volume.water, table, c.rows, c.cols, c.layers);
+        const audit = waterMassAudit(profileId, volume.water, out.volume.water, c.rows, c.cols, c.layers);
         const drift = abs(BigInt(audit.driftUnits));
         const budget = BigInt(audit.budgetUnits);
         budgetUnits = audit.budgetUnits;

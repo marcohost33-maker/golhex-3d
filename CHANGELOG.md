@@ -18,9 +18,14 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `contracts/producer/generate-water-golden-v1.mjs` (ruft nur `buildNeighbors` und `stepWater` der
   Produktion). CI-Job `producer`: Vektoren mit `--check` neu erzeugt, Differentialtest
   `tools/hexgol-water-differential.mjs` (480 Trajektorien x 32 Ticks, 120 Schnittlaeufe, 0 Abweichungen,
-  Detektionskontrolle 10/10). `tests/hexgol-water.test.ts` (25 Tests). Gepinnte Evidenz
+  Detektionskontrolle 10/10). `tests/hexgol-water.test.ts` (26 Tests). Gepinnte Evidenz
   `evidence/water/water-audit-v1.json` (`npm run evidence:water[:check]`, im Test nachgerechnet),
-  Mutationsprobe als Werkzeug `tools/water-mutation-probe.mjs` (23/24, arbeitet auf einer Kopie).
+  Mutationsprobe als Werkzeug `tools/water-mutation-probe.mjs` (26/28, arbeitet auf einer Kopie).
+  Haertung nach unabhaengiger Zweitlesung: Aufruferobjekte einmal gelesen (Kopie vor der Pruefung, Kern
+  rechnet auf der intern nachgebauten Tabelle), `-0` in der Ausgabe abgelehnt, `waterMassAudit` nimmt
+  Profil statt Tabelle und nur float32-Fuellstaende, Detektionskontrolle verlangt 10/10, Differentialtest
+  prueft den Engine-Blob, Generator importierbar und meldet fremde Dateien, Tests unabhaengig vom
+  Arbeitsverzeichnis, Driftangabe je Gittergroesse (bis 33 % des Budgets auf 2x1).
   `inventar/README.md` ausgefuellt. `step()` bleibt PLACEHOLDER.
 
 - ROADMAP-#4/#6 Three.js-Renderer (`docs/VIEWER.md`): `src/view/instanced-frame.ts` (ein festes

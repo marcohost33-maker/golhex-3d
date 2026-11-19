@@ -11,7 +11,7 @@ Liefert zwei Dinge:
 2. **3D:** eine geschichtete Erweiterung, deren Schnitt die 2D-Engine **bitgleich** reproduziert und deren
    Masse bis auf ein hergeleitetes float32-Rundungsbudget erhalten bleibt. Das ist das DoD von ROADMAP-#9.
 
-Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (25 Tests). Vertraege:
+Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (26 Tests). Vertraege:
 `contracts/golhex-water-golden-v1/`. Produzentenlauf: `contracts/producer/generate-water-golden-v1.mjs`.
 Differentialtest: `tools/hexgol-water-differential.mjs`. Evidenz: `evidence/water/water-audit-v1.json`
 (`npm run evidence:water` / `evidence:water:check`, im Test bytegleich nachgerechnet). Mutationsprobe:
@@ -63,7 +63,9 @@ Im Job `test` (`tests/hexgol-water.test.ts`):
 4. Positivkontrolle des Gegenbeispiels: Der Konsument rechnet den Kontrastrand selbst, weicht am notierten
    Tick ab und trifft den Hash des Produzenten.
 5. Negativkontrollen: fremde Tabelle, Profil ausserhalb der Matrix, kein `Float32Array`, Laenge, `NaN`,
-   `Infinity`, Werte ausserhalb `[0, 1]`, `-0`, ungerade "Torus"-Zeilenzahl.
+   `Infinity`, Werte ausserhalb `[0, 1]`, `-0`, nicht ganzzahlige Tabelleneintraege, Tick. Torus nur im
+   wohlgeformten Bereich: ungerade Zeilenzahl, weniger als 4 Zeilen und weniger als 3 Spalten werden
+   abgelehnt, **obwohl der Produzent sie rechnet** (Selbst- und Doppelnachbarn, NR `hexgol-torus-ungerade-zeilen`).
 6. **Handgerechnete dyadische Faelle ohne Produzenten:** Saeule `[1, 0] -> [0.5, 0.5] -> [0.25, 0.75]`,
    Sperre `[1, 1]`, Zeile `[1, 0, 0, 0.5] -> [0.75, 0.25, 0.125, 0.375]`, Trockenschwelle, Aufteilung 2:1.
 
@@ -73,7 +75,9 @@ Im Job `producer` (gegen HexGol @ `cc49444`):
 8. **Differentialtest:** 480 Trajektorien zu je 32 Ticks (edge 1x1..12x12, torus 4x3..10x12, fester
    PRNG-Seed 20261119, die Haelfte mit Rundungs-Stresswerten wie `1 - 2^-24`, `2^-149`, Schwellennachbarn),
    Produzent und Konsument nebeneinander, Vergleich der float32-Bitmuster je Tick: **0 Abweichungen**.
-   Detektionskontrolle: Konsument edge gegen Produzent torus, **10/10** erkannt.
+   Detektionskontrolle: Konsument edge gegen Produzent torus, **10/10** erkannt; der Job faellt, wenn es
+   weniger als 10 sind. Sie belegt nur, dass der Vergleich ueberhaupt anschlaegt; die Empfindlichkeit fuer
+   Rechenfehler belegt die Mutationsprobe. Das Skript prueft den Engine-Blob wie der Generator.
 
 ## 3D-Erweiterung
 
@@ -98,22 +102,48 @@ Belegte Eigenschaften:
 **Masse.** float32-Speicher ist **nicht** bitgenau massenerhaltend (Befund GH-R03-05 der R03-Nachpruefung,
 hier nachgemessen). Behauptet wird: `|Masse nachher - Masse vorher| <= S * (2^-25 + 2^-50)` je Schritt, mit
 `S` = Zahl der moeglichen float32-Speicherungen (3 je Zelle fuer die Schwerkraft, 2 je Zeilenkante, 1 je
-Zelle fuer den Schichtausgleich). Begruendung: Jede Speicherung rundet um hoechstens ein halbes ulp, bei
-Werten in `[0, 1]` also um hoechstens `2^-25`; `2^-50` deckt die binary64-Operationen davor ab.
-`waterMassAudit` vergleicht die **exakten** Summen der gespeicherten Werte (BigInt, Einheit `2^-1074`) mit
-diesem Budget. Gemessen und als Evidenz gepinnt (`evidence/water/water-audit-v1.json`, fester Seed, 6
-Faelle planar und 3D bis 16x16x8): **6.400 Schritte, 0 ausserhalb des Budgets**, 165 Schritte exakt
-erhalten, groesste Drift 5,4 % des Budgets, absolut hoechstens `4352892 * 2^-40` (etwa 4,0e-6). Das
-Budget ist von Hand hergeleitet, nicht maschinell geprueft, und bewusst nicht scharf.
+Zelle fuer den Schichtausgleich). Begruendung **je Zelle, nicht je Speicherung**: Die erste Speicherung auf
+einer Zelle rundet einen Wert `<= 1`, also um hoechstens `2^-25`. Eine spaetere Speicherung derselben Zelle
+arbeitet auf einem schon gerundeten Wert; ihr exakter Operand kann bis `1 + 2^-25` (planar) bzw.
+`1 + 2^-24` (3D) reichen, und sie kann dann um bis zu `2^-24` runden. Das tritt nur nach einer frueheren
+Aufrundung derselben Zelle ein und in die Gegenrichtung, die Summe je Zelle bleibt im Budget ihrer
+Speicherungen. `2^-50` je Speicherung deckt die binary64-Operationen davor ab (Platzanteile, `1 - x` fuer
+winziges `x`, `(a + b) * c`). `waterMassAudit` vergleicht die **exakten** Summen der gespeicherten Werte
+(BigInt, Einheit `2^-1074`) mit diesem Budget und nimmt nur float32-Fuellstaende in `[0, 1]` auf der
+Topologie des Profils an.
+
+Gemessen und als Evidenz gepinnt (`evidence/water/water-audit-v1.json`, fester Seed, 9 Faelle von 2x1 bis
+16x16x8): **10.800 Schritte, 0 ausserhalb des Budgets**, 1.987 Schritte exakt erhalten (davon 1.329 auf
+dem 2x1-Gitter, das oft gar nicht speichert). Wie nah die Drift am Budget liegt, haengt stark von der
+Gittergroesse ab:
+
+| Gitter | groesste Drift / Budget |
+|---|---|
+| 2x1 | **33,3 %** (zwei von sechs Speicherungen runden gleich; handgerechneter Zeuge im Test) |
+| 3x4, 4x3x2 | 12,4 %, 11,1 % |
+| 9x7, 8x9, 12x12 | 6,6 %, 5,5 %, 3,7 % |
+| 6x5x6, 8x6x4, 16x16x8 | 3,1 %, 4,1 %, 0,8 % |
+
+Absolut hoechstens `3074376 * 2^-40` (etwa 2,8e-6, auf 16x16x8). Der unabhaengige Zweitleser fand in rund
+4,3 Mio. erschoepfenden und 170.000 zufaelligen 3D-Schritten keine Ueberschreitung (groesstes Verhaeltnis
+dort 33,3 % planar, 18,7 % in 3D). Das Budget ist von Hand hergeleitet, nicht maschinell geprueft.
 
 **Wertebereich.** In exakter Arithmetik ist der planare Schritt eine Konvexkombination, der 3D-Schritt fuer
 `c <= 1/4` ebenfalls. Bei genau `c = 1/4` hat die Zelle selbst Gewicht 0, und die float32-Rundung der
 Zeilenphase kann einen Wert ein ulp unter 0 lassen. Deshalb ist `c` auf `1/8` begrenzt (Eigengewicht 1/4).
 Dass `[0, 1]` auf float32 erhalten bleibt, ist fuer wohlgeformte Tabellen **argumentiert und gemessen, nicht
-bewiesen**: 0 Verletzungen in allen Laeufen oben; in der Evidenz ist der kleinste Wert `+0` und der
-groesste genau `1`. Der Schritt prueft seine Ausgabe und wirft, statt einen
-Wert ausserhalb weiterzugeben. Diese Pruefung hat nie ausgeloest (in der Mutationsprobe der eine
-ueberlebende Mutant).
+bewiesen**: 0 Verletzungen in allen Laeufen oben; in der Evidenz liegt kein Bitmuster ueber dem von `1`
+(also kein Wert ueber 1 und kein Vorzeichenbit). Der Schritt prueft seine Ausgabe und wirft, statt einen Wert ausserhalb oder ein `-0`
+weiterzugeben (das der naechste Schritt ablehnen wuerde). Diese Pruefungen haben nie ausgeloest; in der
+Mutationsprobe sind sie die zwei erwartet ueberlebenden Mutanten. Dass `c = 1/4` wirklich unter 0 fuehrt,
+hat der Zweitleser mit angehobener Grenze gezeigt (`6 * 2^-149` allein ergibt `-2^-149`, ausserdem `-0`).
+
+**Aufrufer.** Jedes Feld des Aufrufers wird genau einmal gelesen. Der Zustand wird **vor** der Pruefung
+kopiert (auch aus geteiltem Speicher), und der Kern rechnet auf der intern nachgebauten Tabelle, nicht auf
+der uebergebenen. Eine Tabelle oder ein Zustand, der nach der Pruefung anders antwortet (Proxy, Getter,
+`SharedArrayBuffer`), kann den Schritt nicht lenken (Test mit dem Zeugen des Zweitlesers). Die nachgebaute
+Tabelle wird je Gitter einmal gebaut und geprueft (kleiner Cache); die Tabelle des Aufrufers wird weiter in
+jedem Schritt verglichen.
 
 **Diagnosen.** `capacityBlocked` trennt "Wasser ueber vollem unteren Nachbarn" von "nichts zu bewegen"
 (Uebernahme von NR-GH3D-R03-01: Ein gesperrter Gradient darf nicht wie kein Gradient aussehen). Dazu
@@ -121,20 +151,22 @@ ueberlebende Mutant).
 Schichtausgleich zaehlen **Fluesse ungleich null**, nicht geaenderte Werte: Ein Fluss kann kleiner als ein
 halbes ulp sein und den gespeicherten Wert unveraendert lassen. Diagnosen wirken nie auf den Zustand.
 
-## Mutationsprobe (2026-11-19): 23/24
+## Mutationsprobe (2026-11-19): 26/28
 
 `node tools/water-mutation-probe.mjs --hexgol <HexGol-Checkout>` arbeitet auf einer Kopie der Quellen,
 prueft zuerst, dass die unveraenderte Kopie gruen ist, und weist beide Gates getrennt aus.
-24 Mutanten am Konsumenten, jeder einzeln gegen `tests/hexgol-water.test.ts` und den Differentialtest:
+28 Mutanten am Konsumenten, jeder einzeln gegen `tests/hexgol-water.test.ts` und den Differentialtest:
 Trockenschwelle (hoeher, tiefer), Schwerkraftanteil, Zeilenkoeffizient, Sweep-Richtung, Zeilenpruefung der
 unteren Nachbarn, Gleichverteilung statt Platzanteil, Spender behaelt Wasser, Zeilenfluss in place, linker
 statt rechter Nachbar, falsche Tabellenplaetze, Schichtfluss aus dem falschen Zustand, offenes Schichtende,
 einseitiger Schichtfluss, Vorzeichen, `c`-Grenze, `-0` zugelassen, fremde Tabelle zugelassen, Torus-Pruefung
-entfernt, Diagnosen vertauscht, Budget zu gross, Budget ohne Zeilenkanten, Tick nicht erhoeht: **gefunden**.
-**Ueberlebt:** die abgeschaltete Ausgabebereichs-Pruefung (defensiv, loest nie aus).
+entfernt, Kern liest die Tabelle des Aufrufers, Zustand nicht kopiert, Audit ohne Wertebereich, Diagnosen
+vertauscht, Budget zu gross, Budget ohne Zeilenkanten, Tick nicht erhoeht: **gefunden**.
+**Ueberlebt (erwartet):** die zwei defensiven Ausgabepruefungen (Wertebereich, `-0`), die nie ausloesen.
 
 Die Probe fand eine Luecke: Ein Mutant mit Trockenschwelle `1e-5` fiel zuerst nur im Differentialtest
-auf, nicht in den Unit-Tests. Ein handgerechneter Fall knapp ueber der Schwelle schliesst sie.
+auf, nicht in den Unit-Tests. Ein handgerechneter Fall mit dem **naechsten float32 ueber der Schwelle**
+schliesst sie. `<=` gegen `<` an der Schwelle ist ein aequivalenter Mutant: `1e-6` ist kein float32.
 
 ## Was das nicht belegt
 
@@ -146,7 +178,8 @@ auf, nicht in den Unit-Tests. Ein handgerechneter Fall knapp ueber der Schwelle 
   (ADR-005, NR `wasser-z-schwerkraft-kein-2d-schnitt`). Das Forschungsmodell R02 (CVFD-Kompartimente) ist
   nicht Teil dieses Repos.
 - Andere Rahmenformen (Kreis, Hexagon, Masken), offene Systeme (`openSys`), Quellen und Senken, Reiter/Schnee.
-- Keine Viewer-Anbindung, kein Worker-Pfad, keine Performance-Aussage.
+- Keine Viewer-Anbindung, kein Worker-Pfad, keine Performance-Aussage. Jeder Schritt kopiert den Zustand
+  und vergleicht die Tabelle; das ist ein Adapter, kein Hot-Path.
 - Andere JavaScript-Engines als V8 (Node 22). Die Regel nutzt nur `+ - * /`, `min`, `max` und
   float32-Speicherung (ECMAScript: Umwandlung nach binary32 mit `roundTiesToEven`); gemessen ist nur Node.
 - **Keine float32-Portierung.** Die Zwischenwerte (`flow`, `room / totalRoom`, der Schichtfluss) sind

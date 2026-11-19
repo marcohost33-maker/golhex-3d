@@ -9,6 +9,8 @@
 // equal the producer's planar trajectory bit for bit.
 // Detection power: a deliberately mismatched boundary pairing MUST be caught.
 // The Golden Vectors stay the contract; this widens the evidence beyond one seed per row.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -16,6 +18,11 @@ const args = process.argv.slice(2);
 const hexgol = args[args.indexOf('--hexgol') + 1];
 if (!hexgol || args.indexOf('--hexgol') < 0) throw new Error('usage: --hexgol <HexGol checkout>');
 const root = fileURLToPath(new URL('..', import.meta.url));
+// Same blob pin as the Golden Vectors: a different engine is a different contract, not "0 mismatches".
+const ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
+const engineBytes = readFileSync(join(hexgol, 'src/lib/sim-engine.js'));
+const engineBlob = createHash('sha1').update(`blob ${engineBytes.length}\0`).update(engineBytes).digest('hex');
+if (engineBlob !== ENGINE_BLOB) throw new Error(`engine blob is ${engineBlob}, the water contract is pinned to ${ENGINE_BLOB}`);
 const producer = await import(pathToFileURL(join(hexgol, 'src/lib/sim-engine.js')).href);
 const { HEXGOL_WATER_PROFILES, MAX_LAYER_EXCHANGE, stepHexGolWater, stepHexGolWaterVolume } =
   await import(pathToFileURL(join(root, 'dist/src/engines/hexgol-water.js')).href);
@@ -117,12 +124,13 @@ let caught = 0;
 for (let s = 0; s < 10; s += 1) if (compare('edge', 'torus', 6, 6, 0.3)) caught += 1;
 
 const summary = {
-  seed: SEED, trajectories: runs, ticksEach: TICKS, mismatches: mismatches.length,
+  engineBlob, seed: SEED, trajectories: runs, ticksEach: TICKS, mismatches: mismatches.length,
   sliceRuns, sliceMismatches: sliceMismatches.length,
   detectionPower: `${caught}/10 mismatched-boundary runs caught`,
 };
 console.log(JSON.stringify(summary));
-if (mismatches.length || sliceMismatches.length || caught === 0) {
+// Every mismatched-boundary run differs at tick 1 by construction (6x6 torus vs edge), so all ten must be caught.
+if (mismatches.length || sliceMismatches.length || caught !== 10) {
   console.error(JSON.stringify({ mismatches: mismatches.slice(0, 10), sliceMismatches: sliceMismatches.slice(0, 10) }));
   process.exitCode = 1;
 }

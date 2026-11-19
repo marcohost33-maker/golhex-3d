@@ -136,13 +136,36 @@ function assertFillLevels(water: Float32Array, expected: number, what: string): 
   }
 }
 
-function validateNeighborTable(table: ArrayLike<number>, rows: number, cols: number, profile: HexGolWaterProfile): void {
-  const cellCount = rows * cols;
-  if (table.length !== cellCount * 6) throw new RangeError('neighbor table must contain exactly six entries per cell');
-  const expected = profile.boundary === 'torus'
+/** Rebuilt tables of the last grids used; never handed out, so entries cannot be changed from outside. */
+const TABLE_CACHE = new Map<string, Int32Array>();
+const TABLE_CACHE_LIMIT = 8;
+
+/** The topology of a profile row, rebuilt by hexgol-topology.ts and checked once per grid. */
+function referenceTable(rows: number, cols: number, profile: HexGolWaterProfile): Int32Array {
+  const key = `${profile.boundary}:${rows}x${cols}`;
+  const cached = TABLE_CACHE.get(key);
+  if (cached) return cached;
+  const table = profile.boundary === 'torus'
     ? buildHexGolOddRTorusNeighborTable(rows, cols)
     : buildHexGolOddRNeighborTable(rows, cols);
-  for (let index = 0; index < table.length; index += 1) {
+  if (profile.boundary === 'torus') assertWellFormedHexGolTorus(table, rows, cols, profile.tag);
+  if (TABLE_CACHE.size >= TABLE_CACHE_LIMIT) TABLE_CACHE.delete(TABLE_CACHE.keys().next().value!);
+  TABLE_CACHE.set(key, table);
+  return table;
+}
+
+/**
+ * Checks the caller's table against the rebuilt one and returns the REBUILT table. The
+ * kernel only ever reads the returned table, so a table object that answers differently
+ * on a second read (Proxy, shared memory) cannot steer the step after validation.
+ */
+function validateNeighborTable(table: ArrayLike<number>, rows: number, cols: number, profile: HexGolWaterProfile): Int32Array {
+  const cellCount = rows * cols;
+  const expected = referenceTable(rows, cols, profile);
+  if (table === null || typeof table !== 'object' || table.length !== cellCount * 6) {
+    throw new RangeError('neighbor table must contain exactly six entries per cell');
+  }
+  for (let index = 0; index < expected.length; index += 1) {
     const neighbor = table[index];
     if (neighbor === undefined || !Number.isSafeInteger(neighbor) || neighbor < -1 || neighbor >= cellCount) {
       throw new RangeError(`invalid neighbor index at ${index}: ${String(neighbor)}`);
@@ -153,7 +176,17 @@ function validateNeighborTable(table: ArrayLike<number>, rows: number, cols: num
       );
     }
   }
-  if (profile.boundary === 'torus') assertWellFormedHexGolTorus(table, rows, cols, profile.tag);
+  return expected;
+}
+
+/** One private copy of the caller's buffer, taken BEFORE validation: later writes to the original (or to shared memory behind it) cannot reach the step. */
+function privateCopy(water: Float32Array, expected: number, what: string): Float32Array {
+  if (!(water instanceof Float32Array)) throw new TypeError(`${what} must be a Float32Array (producer storage)`);
+  if (water.length !== expected) throw new RangeError(`${what} length ${water.length} does not match the grid (${expected})`);
+  const copy = new Float32Array(expected);
+  copy.set(water);
+  assertFillLevels(copy, expected, what);
+  return copy;
 }
 
 /**
@@ -217,11 +250,11 @@ function planarKernel(
 function assertOutputRange(next: Float32Array): void {
   for (let i = 0; i < next.length; i += 1) {
     const value = next[i]!;
-    if (!(value >= 0 && value <= 1)) {
+    if (!(value >= 0 && value <= 1) || Object.is(value, -0)) {
       // Argued for well-formed tables and measured over the test corpus, not proven for
       // every float32 input (docs/WATER.md). Fail closed instead of handing on a value
       // the next step would refuse anyway.
-      throw new Error(`water step left the fill range at cell ${i}: ${String(value)}`);
+      throw new Error(`water step left the fill range at cell ${i}: ${Object.is(value, -0) ? '-0' : String(value)}`);
     }
   }
 }
@@ -241,20 +274,22 @@ export function stepHexGolWater(
   neighborTable: ArrayLike<number>,
 ): HexGolWaterStepResult {
   const profile = hexGolWaterProfile(profileId);
-  assertPositiveSafeInteger('rows', state.rows);
-  assertPositiveSafeInteger('cols', state.cols);
-  assertTick(state.tick);
-  const n = state.rows * state.cols;
+  // Every caller-supplied field is read exactly once (no second look after validation).
+  const { rows, cols, tick, water: callerWater } = state;
+  assertPositiveSafeInteger('rows', rows);
+  assertPositiveSafeInteger('cols', cols);
+  assertTick(tick);
+  const n = rows * cols;
   if (!Number.isSafeInteger(n)) throw new RangeError('rows*cols exceeds the safe integer range');
-  assertFillLevels(state.water, n, 'water');
-  validateNeighborTable(neighborTable, state.rows, state.cols, profile);
+  const water = privateCopy(callerWater, n, 'water');
+  const table = validateNeighborTable(neighborTable, rows, cols, profile);
 
   const next = new Float32Array(n);
   const counters = newCounters();
-  planarKernel(state.water, neighborTable, state.cols, next, new Float32Array(n), counters);
+  planarKernel(water, table, cols, next, new Float32Array(n), counters);
   assertOutputRange(next);
   return Object.freeze({
-    state: Object.freeze({ rows: state.rows, cols: state.cols, tick: state.tick + 1, water: next }),
+    state: Object.freeze({ rows, cols, tick: tick + 1, water: next }),
     diagnostics: Object.freeze({ ...counters }),
   });
 }
@@ -281,38 +316,40 @@ export function stepHexGolWaterVolume(
   options: HexGolWaterVolumeOptions,
 ): HexGolWaterVolumeStepResult {
   const profile = hexGolWaterProfile(profileId);
-  assertPositiveSafeInteger('rows', volume.rows);
-  assertPositiveSafeInteger('cols', volume.cols);
-  assertPositiveSafeInteger('layers', volume.layers);
-  assertTick(volume.tick);
-  const sheet = volume.rows * volume.cols;
-  const total = sheet * volume.layers;
+  const { rows, cols, layers, tick, water: callerWater } = volume;
+  assertPositiveSafeInteger('rows', rows);
+  assertPositiveSafeInteger('cols', cols);
+  assertPositiveSafeInteger('layers', layers);
+  assertTick(tick);
+  const sheet = rows * cols;
+  const total = sheet * layers;
   if (!Number.isSafeInteger(sheet) || !Number.isSafeInteger(total)) {
     throw new RangeError('rows*cols*layers exceeds the safe integer range');
   }
+  if (options === null || typeof options !== 'object') throw new TypeError('options must be an object with layerExchange');
   const c = options.layerExchange;
   if (typeof c !== 'number' || !(c >= 0 && c <= MAX_LAYER_EXCHANGE)) {
     throw new RangeError(`layerExchange must be in [0, ${MAX_LAYER_EXCHANGE}] (got ${String(c)})`);
   }
-  assertFillLevels(volume.water, total, 'water');
-  validateNeighborTable(neighborTable, volume.rows, volume.cols, profile);
+  const water = privateCopy(callerWater, total, 'water');
+  const table = validateNeighborTable(neighborTable, rows, cols, profile);
 
   const next = new Float32Array(total);
   const snapshot = new Float32Array(total);
   const counters = newCounters();
-  for (let layer = 0; layer < volume.layers; layer += 1) {
+  for (let layer = 0; layer < layers; layer += 1) {
     const from = layer * sheet;
     planarKernel(
-      volume.water.subarray(from, from + sheet), neighborTable, volume.cols,
+      water.subarray(from, from + sheet), table, cols,
       next.subarray(from, from + sheet), snapshot.subarray(from, from + sheet), counters,
     );
   }
-  for (let layer = 0; layer < volume.layers; layer += 1) {
+  for (let layer = 0; layer < layers; layer += 1) {
     const from = layer * sheet;
     for (let i = 0; i < sheet; i += 1) {
       const own = snapshot[from + i]!;
       const before = layer > 0 ? snapshot[from - sheet + i]! - own : 0;
-      const after = layer < volume.layers - 1 ? snapshot[from + sheet + i]! - own : 0;
+      const after = layer < layers - 1 ? snapshot[from + sheet + i]! - own : 0;
       const net = (before + after) * c;
       if (net !== 0) counters.layerExchanges += 1;
       next[from + i] = next[from + i]! + net;
@@ -320,7 +357,7 @@ export function stepHexGolWaterVolume(
   }
   assertOutputRange(next);
   return Object.freeze({
-    volume: Object.freeze({ rows: volume.rows, cols: volume.cols, layers: volume.layers, tick: volume.tick + 1, water: next }),
+    volume: Object.freeze({ rows, cols, layers, tick: tick + 1, water: next }),
     diagnostics: Object.freeze({ ...counters }),
   });
 }
@@ -351,31 +388,37 @@ export interface WaterMassAudit {
 
 /**
  * Exact mass audit of one step. The rule moves water in pairs, so in exact arithmetic
- * the total is constant; on float32 storage every store rounds by at most half an ulp
- * (<= 2^-25 for values in [0, 1]). The budget is (number of possible stores) x
- * (2^-25 + 2^-50). It is a sufficient bound derived by hand (docs/WATER.md), not a
- * machine-checked one, and it is deliberately not tight.
+ * the total is constant; on float32 storage the total moves by the store roundings. The
+ * budget is (number of possible stores) x (2^-25 + 2^-50). The argument is per cell, not
+ * per store (docs/WATER.md, "Schranken"): a later store on a cell works on an already
+ * rounded value and may round by up to 2^-24, but only after an earlier upward rounding
+ * on the same cell, and the cell's total stays inside the budget of its stores. Derived by
+ * hand, not machine-checked, deliberately not tight. `rows`, `cols`, `layers` must describe
+ * the grid the step was taken on; the audit cannot tell a 2-layer volume from a taller sheet.
  */
 export function waterMassAudit(
+  profileId: string,
   before: Float32Array,
   after: Float32Array,
-  neighborTable: ArrayLike<number>,
   rows: number,
   cols: number,
   layers = 1,
 ): WaterMassAudit {
+  const profile = hexGolWaterProfile(profileId);
   assertPositiveSafeInteger('rows', rows);
   assertPositiveSafeInteger('cols', cols);
   assertPositiveSafeInteger('layers', layers);
   const sheet = rows * cols;
-  if (neighborTable.length !== sheet * 6) throw new RangeError('neighbor table must contain exactly six entries per cell');
-  if (before.length !== sheet * layers || after.length !== sheet * layers) {
-    throw new RangeError('before/after do not match rows*cols*layers');
+  const total = sheet * layers;
+  if (!Number.isSafeInteger(sheet) || !Number.isSafeInteger(total)) {
+    throw new RangeError('rows*cols*layers exceeds the safe integer range');
   }
-  const b = exactMassUnits(Array.from(before));
-  const a = exactMassUnits(Array.from(after));
+  // The budget presumes float32 fill levels in [0, 1] on the profile's own topology;
+  // anything else is refused instead of being measured against a meaningless bound.
+  const b = exactMassUnits(Array.from(privateCopy(before, total, 'before')));
+  const a = exactMassUnits(Array.from(privateCopy(after, total, 'after')));
   const drift = a - b;
-  const budget = storeBound(neighborTable, sheet, layers) * STORE_BUDGET_UNITS;
+  const budget = storeBound(referenceTable(rows, cols, profile), sheet, layers) * STORE_BUDGET_UNITS;
   return Object.freeze({
     beforeUnits: b.toString(),
     afterUnits: a.toString(),

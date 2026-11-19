@@ -96,8 +96,9 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Schichtausgleich (`c <= 1/8`). **Schnitt bitgleich zur 2D-Engine** (eine Schicht, `c = 0`,
     schichtgleiches Volumen; zusaetzlich 120 Laeufe direkt gegen den Produzenten), Schichtspiegelung
     bitgleich, Masse exakt gemessen gegen ein hergeleitetes float32-Rundungsbudget (gepinnte Evidenz
-    `evidence/water/water-audit-v1.json`: 6.400 Schritte, 0 ausserhalb, groesste Drift 5,4 % des Budgets).
-    Mutationsprobe 23/24 (`tools/water-mutation-probe.mjs`).
+    `evidence/water/water-audit-v1.json`: 10.800 Schritte, 0 ausserhalb; groesste Drift 33 % des Budgets
+    auf 2x1, unter 7 % ab 9x7). Mutationsprobe 26/28 (`tools/water-mutation-probe.mjs`). Unabhaengige
+    Zweitlesung 2026-11-19: kein Paritaets-, Bereichs- oder Budgetfehler, 11 Befunde behoben (`docs/WATER.md`).
     **Offen:** Ratifizierung der Modellwahl (ADR-005: Schwerkraft im Blatt, nicht entlang der
     Saeulenachse) = Marco; z-Schwerkraft-Modell (R02-Forschung) ist `NOT_EQUIVALENT` zur 2D-Engine und
     braucht einen eigenen Vertrag; Generator nach HexGol bringen (Herkunftsstufe "gemergt");
