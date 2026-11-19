@@ -1,7 +1,7 @@
 # Wasser · HexGol-Paritaet (planar) und geschichtete 3D-Erweiterung (ROADMAP-#9)
 
-Status: **VERIFIZIERT (eigener Lauf 2026-11-19, lokal gegen HexGol @ `cc49444`)** · CI-Job `producer` rechnet
-bei jedem Lauf nach · Adapter ist **opt-in**, `step()` bleibt PLACEHOLDER · Modellwahl: `ADR/ADR-005-wasser-modellwahl.md`
+Status: **VERIFIZIERT (eigener Lauf 2026-11-19 lokal gegen HexGol @ `cc49444`; CI-Jobs `test`, `producer`, `oracle`
+gruen)** · CI-Job `producer` rechnet bei jedem Lauf nach · Adapter ist **opt-in**, `step()` bleibt PLACEHOLDER · Modellwahl: `ADR/ADR-005-wasser-modellwahl.md`
 (PROPOSED, Entscheid Marco) · Autor: Coworkerz
 
 Liefert zwei Dinge:
@@ -11,9 +11,11 @@ Liefert zwei Dinge:
 2. **3D:** eine geschichtete Erweiterung, deren Schnitt die 2D-Engine **bitgleich** reproduziert und deren
    Masse bis auf ein hergeleitetes float32-Rundungsbudget erhalten bleibt. Das ist das DoD von ROADMAP-#9.
 
-Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (24 Tests). Vertraege:
+Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (25 Tests). Vertraege:
 `contracts/golhex-water-golden-v1/`. Produzentenlauf: `contracts/producer/generate-water-golden-v1.mjs`.
-Differentialtest: `tools/hexgol-water-differential.mjs`.
+Differentialtest: `tools/hexgol-water-differential.mjs`. Evidenz: `evidence/water/water-audit-v1.json`
+(`npm run evidence:water` / `evidence:water:check`, im Test bytegleich nachgerechnet). Mutationsprobe:
+`tools/water-mutation-probe.mjs`.
 
 ## Die Regel (Produzent: HexGol `src/lib/sim-engine.js::stepWater`, Blob `631c07d`)
 
@@ -99,24 +101,30 @@ hier nachgemessen). Behauptet wird: `|Masse nachher - Masse vorher| <= S * (2^-2
 Zelle fuer den Schichtausgleich). Begruendung: Jede Speicherung rundet um hoechstens ein halbes ulp, bei
 Werten in `[0, 1]` also um hoechstens `2^-25`; `2^-50` deckt die binary64-Operationen davor ab.
 `waterMassAudit` vergleicht die **exakten** Summen der gespeicherten Werte (BigInt, Einheit `2^-1074`) mit
-diesem Budget. Gemessen ueber 36.000 Schritte (planar und 3D, bis 16x16x8): 1.839 Schritte exakt erhalten,
-groesste Drift 6,9 % des Budgets, absolut hoechstens 4,7e-6. Das Budget ist von Hand hergeleitet, nicht
-maschinell geprueft, und bewusst nicht scharf.
+diesem Budget. Gemessen und als Evidenz gepinnt (`evidence/water/water-audit-v1.json`, fester Seed, 6
+Faelle planar und 3D bis 16x16x8): **6.400 Schritte, 0 ausserhalb des Budgets**, 165 Schritte exakt
+erhalten, groesste Drift 5,4 % des Budgets, absolut hoechstens `4352892 * 2^-40` (etwa 4,0e-6). Das
+Budget ist von Hand hergeleitet, nicht maschinell geprueft, und bewusst nicht scharf.
 
 **Wertebereich.** In exakter Arithmetik ist der planare Schritt eine Konvexkombination, der 3D-Schritt fuer
 `c <= 1/4` ebenfalls. Bei genau `c = 1/4` hat die Zelle selbst Gewicht 0, und die float32-Rundung der
 Zeilenphase kann einen Wert ein ulp unter 0 lassen. Deshalb ist `c` auf `1/8` begrenzt (Eigengewicht 1/4).
 Dass `[0, 1]` auf float32 erhalten bleibt, ist fuer wohlgeformte Tabellen **argumentiert und gemessen, nicht
-bewiesen**: 0 Verletzungen in allen Laeufen oben. Der Schritt prueft seine Ausgabe und wirft, statt einen
+bewiesen**: 0 Verletzungen in allen Laeufen oben; in der Evidenz ist der kleinste Wert `+0` und der
+groesste genau `1`. Der Schritt prueft seine Ausgabe und wirft, statt einen
 Wert ausserhalb weiterzugeben. Diese Pruefung hat nie ausgeloest (in der Mutationsprobe der eine
 ueberlebende Mutant).
 
 **Diagnosen.** `capacityBlocked` trennt "Wasser ueber vollem unteren Nachbarn" von "nichts zu bewegen"
 (Uebernahme von NR-GH3D-R03-01: Ein gesperrter Gradient darf nicht wie kein Gradient aussehen). Dazu
-`gravityTransfers`, `restingOnFloor`, `rowExchanges`, `layerExchanges`. Diagnosen wirken nie auf den Zustand.
+`gravityTransfers`, `restingOnFloor`, `rowExchanges`, `layerExchanges`. Die Zaehler fuer Zeilen- und
+Schichtausgleich zaehlen **Fluesse ungleich null**, nicht geaenderte Werte: Ein Fluss kann kleiner als ein
+halbes ulp sein und den gespeicherten Wert unveraendert lassen. Diagnosen wirken nie auf den Zustand.
 
 ## Mutationsprobe (2026-11-19): 23/24
 
+`node tools/water-mutation-probe.mjs --hexgol <HexGol-Checkout>` arbeitet auf einer Kopie der Quellen,
+prueft zuerst, dass die unveraenderte Kopie gruen ist, und weist beide Gates getrennt aus.
 24 Mutanten am Konsumenten, jeder einzeln gegen `tests/hexgol-water.test.ts` und den Differentialtest:
 Trockenschwelle (hoeher, tiefer), Schwerkraftanteil, Zeilenkoeffizient, Sweep-Richtung, Zeilenpruefung der
 unteren Nachbarn, Gleichverteilung statt Platzanteil, Spender behaelt Wasser, Zeilenfluss in place, linker
@@ -140,5 +148,18 @@ auf, nicht in den Unit-Tests. Ein handgerechneter Fall knapp ueber der Schwelle 
 - Andere Rahmenformen (Kreis, Hexagon, Masken), offene Systeme (`openSys`), Quellen und Senken, Reiter/Schnee.
 - Keine Viewer-Anbindung, kein Worker-Pfad, keine Performance-Aussage.
 - Andere JavaScript-Engines als V8 (Node 22). Die Regel nutzt nur `+ - * /`, `min`, `max` und
-  float32-Speicherung, die nach IEEE 754 und ECMAScript festgelegt sind; gemessen ist nur Node.
+  float32-Speicherung (ECMAScript: Umwandlung nach binary32 mit `roundTiesToEven`); gemessen ist nur Node.
+- **Keine float32-Portierung.** Die Zwischenwerte (`flow`, `room / totalRoom`, der Schichtfluss) sind
+  binary64. Doppelte Rundung ist nur fuer eine **einzelne** Grundoperation auf binary32-Operanden
+  unschaedlich (Figueroa; Roux, maschinell geprueft), nicht fuer zusammengesetzte Ausdruecke. Ein
+  WASM- oder GPU-Kern, der in f32 rechnet, ist deshalb **nicht** bitgleich; er muss die Zwischenwerte in
+  f64 fuehren (Auflage fuer ROADMAP-#14).
 - Der Schichtkoeffizient `c` ist eine Modellwahl ohne Vorbild beim Produzenten.
+
+## Quellen
+
+- HexGol `src/lib/sim-engine.js` @ `cc4944449ada`, Blob `631c07d4713922ad` (Produzent).
+- w-shadow, "Simple Fluid Simulation With Cellular Automata" (2009), vom Produzenten als Vorbild genannt (V4).
+- ECMAScript, `NumericToRawBytes`: Float32 wird mit `roundTiesToEven` nach IEEE 754 binary32 umgewandelt (V2).
+- P. Roux, "Innocuous Double Rounding of Basic Arithmetic Operations", Journal of Formalized Reasoning 7(1),
+  2014 (Coq-geprueft, mit Underflow); S. Figueroa, Dissertation NYU 2000, Abschnitt 6.2 (V1/V3).

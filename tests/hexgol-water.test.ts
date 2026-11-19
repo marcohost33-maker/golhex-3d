@@ -24,6 +24,8 @@ import {
   type HexGolWaterVolume,
 } from '../src/engines/hexgol-water.js';
 import { buildHexGolOddRNeighborTable, buildHexGolOddRTorusNeighborTable } from '../src/engines/hexgol-topology.js';
+import { WATER_EVIDENCE_PATH, buildWaterEvidence } from '../src/engines/water-evidence.js';
+import { evidenceDrift } from '../src/mesh/evidence.js';
 
 interface Checkpoint { tick: number; water: string; sha256: string }
 interface WaterContract {
@@ -464,4 +466,20 @@ test('promotion gate: water rows are opt-in adapters and step() stays PLACEHOLDE
   assert.equal(HEXGOL_WATER_PROFILES.length, 2);
   for (const profile of HEXGOL_WATER_PROFILES) assert.equal(profile.support, 'opt-in-adapter');
   assert.equal(STEP_RULE, 'PLACEHOLDER-conway-b3s23');
+});
+
+test('committed water evidence is reproduced bit for bit and backs the documented numbers', () => {
+  const committed = JSON.parse(readFileSync(resolve(process.cwd(), WATER_EVIDENCE_PATH), 'utf8')) as ReturnType<typeof buildWaterEvidence>;
+  const fresh = buildWaterEvidence();
+  assert.deepEqual(evidenceDrift(committed, fresh, 0), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(fresh)), committed);
+  // docs/WATER.md quotes these; a change here must change the document too.
+  assert.deepEqual(committed.totals, { steps: 6400, exactlyConserved: 165, outsideBudget: 0, worstDriftPpmOfBudget: 54029 });
+  for (const c of committed.cases) {
+    assert.equal(c.outsideBudget, 0);
+    assert.equal(c.minValueBits, '00000000'); // +0
+    assert.equal(c.maxValueBits, '3f800000'); // 1
+    assert.ok(c.diagnostics.gravityTransfers > 0 && c.diagnostics.capacityBlocked > 0);
+    assert.equal(c.diagnostics.layerExchanges > 0, c.layers > 1);
+  }
 });

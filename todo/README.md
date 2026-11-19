@@ -6,7 +6,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 
 | Datum | Thema | Prio | Status |
 |-------|-------|------|--------|
-| <YYYY-MM-DD> | Scaffold mit projekt-spezifischem Inhalt fuellen | P0 | offen |
+| <YYYY-MM-DD> | Scaffold mit projekt-spezifischem Inhalt fuellen: ~~`inventar/`~~ (2026-11-19); offen `compliance/` (Threat-Model, Daten-Klassifikation = Einstufung Marco), `messungen/` | P0 | teilweise |
 | 2026-10-19 | ~~Tool3D-Print-Validator-Score fuer GLB-Export dokumentieren (ROADMAP-#13 DoD)~~ erledigt 2026-11-10 (`docs/PRINT_SCORE.md`) | P1 | erledigt |
 | 2026-10-19 | Geometrie-Fehlerzerlegung PR #24 (areaRelError + radiale Envelope) — Mesh-Metriken wiederverwenden | P1 | offen |
 | 2026-10-19 | `oracle`-Job als Required Check (Owner-Gate, Ruleset protect-main) | P1 | Marco |

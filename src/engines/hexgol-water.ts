@@ -84,9 +84,9 @@ export interface HexGolWaterDiagnostics {
   readonly capacityBlocked: number;
   /** Cells above the dry threshold without any lower neighbour (floor of the domain). */
   readonly restingOnFloor: number;
-  /** Directed row edges with a non-zero exchange. */
+  /** Row edges with a non-zero flux (the stored values may still be unchanged after rounding). */
   readonly rowExchanges: number;
-  /** Cells whose value was changed by the layer exchange (always 0 for the planar step). */
+  /** Cells with a non-zero layer flux (always 0 for the planar step). */
   readonly layerExchanges: number;
 }
 
