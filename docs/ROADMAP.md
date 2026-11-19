@@ -1,6 +1,6 @@
 # ROADMAP — golhex-3d (`ENG-06`)
 
-Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-11-10 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
+Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-11-19 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
 Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
 
 > **Nummerierungs-Hinweis:** `#1-#17` sind ROADMAP-Ticket-Nummern, KEINE GitHub-Issue-Nummern.
@@ -88,6 +88,19 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
   O(h) zum richtigen Grenzwert. Bewiesene Stabilitaet fuer jedes Teilgebiet.
 - **#9 rval-Wasser volumetrisch.** Masse-erhaltende Regel auf dem 3D-Gitter. DoD: 2D-Schnitt
   reproduziert die 2D-Engine (Paritaet), 3D-Masse erhalten.
+  - **Umgesetzt als opt-in-Adapter (2026-11-19, `docs/WATER.md`, `docs/ADR/ADR-005-wasser-modellwahl.md`):**
+    eigener Konsument der HexGol-Wasserregel (`src/engines/hexgol-water.ts`), **bitgleich** zum
+    Produktions-`stepWater` (Produzenten-Vektoren edge 8x7 und torus 6x6, je 13 Checkpoints mit
+    Gegenbeispiel; Differentialtest im CI-Job `producer`: 480 Trajektorien x 32 Ticks, 0 Abweichungen).
+    3D als geschichtete Erweiterung: jede Schicht nimmt den planaren Schritt, dazu ein paariger
+    Schichtausgleich (`c <= 1/8`). **Schnitt bitgleich zur 2D-Engine** (eine Schicht, `c = 0`,
+    schichtgleiches Volumen; zusaetzlich 120 Laeufe direkt gegen den Produzenten), Schichtspiegelung
+    bitgleich, Masse exakt gemessen gegen ein hergeleitetes float32-Rundungsbudget (36.000 Schritte,
+    groesste Drift 6,9 % des Budgets). Mutationsprobe 23/24.
+    **Offen:** Ratifizierung der Modellwahl (ADR-005: Schwerkraft im Blatt, nicht entlang der
+    Saeulenachse) = Marco; z-Schwerkraft-Modell (R02-Forschung) ist `NOT_EQUIVALENT` zur 2D-Engine und
+    braucht einen eigenen Vertrag; Generator nach HexGol bringen (Herkunftsstufe "gemergt");
+    Viewer-/Worker-Anbindung; Rundungsbudget maschinell pruefen. Keine Hydrodynamik-Aussage.
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
   identische Event-Liste -> identischer Hash; Ergebnis-Labels sensitive/unstable/stochastic
   (nicht "Chaos"-Behauptung).

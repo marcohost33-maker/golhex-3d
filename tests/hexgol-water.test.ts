@@ -1,0 +1,467 @@
+// ROADMAP-#9 / parity matrix row 6 (water part): HexGol's planar water rule and its
+// layered 3D extension.
+//   - Planar parity against vendored producer Golden Vectors (HexGol's production
+//     stepWater() at engine blob 631c07d, contracts/producer/generate-water-golden-v1.mjs);
+//     the CI job `producer` re-generates them and runs a random differential test.
+//   - Hand-computed dyadic cases that do not depend on the producer at all.
+//   - 3D: slice parity (bit-identical), layer-mirror symmetry (bit-identical), exact mass
+//     audit against a rounding budget, bounds.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import test from 'node:test';
+import { STEP_RULE } from '../src/core/simulation.js';
+import {
+  HEXGOL_WATER_PROFILES,
+  MAX_LAYER_EXCHANGE,
+  hexGolWaterProfile,
+  stepHexGolWater,
+  stepHexGolWaterVolume,
+  waterMassAudit,
+  type HexGolWaterDiagnostics,
+  type HexGolWaterState,
+  type HexGolWaterVolume,
+} from '../src/engines/hexgol-water.js';
+import { buildHexGolOddRNeighborTable, buildHexGolOddRTorusNeighborTable } from '../src/engines/hexgol-topology.js';
+
+interface Checkpoint { tick: number; water: string; sha256: string }
+interface WaterContract {
+  schema: string;
+  profileId: string;
+  profile: string;
+  source: { repo: string; pinCommit: string; engine: string; engineBlobSha: string; entryPoints: string[]; generator: string; provenanceLevel: string };
+  encoding: { state: string; checkpointSha256: string; seed: string; prng: null };
+  topology: { layout: string; rows: number; cols: number; boundary: 'edge' | 'torus'; neighborTable: number[] };
+  counterexample: { changes: string; boundary: 'edge' | 'torus'; firstDivergingTick: number; stateSha256AtFirstDivergingTick: string };
+  checkpoints: Checkpoint[];
+}
+
+/** Reviewed vendored bytes (whole-artifact SHA-256), as written by the producer run. */
+const VENDORED: Readonly<Record<string, string>> = Object.freeze({
+  'water-oddr-edge': '2240de0b1ed1089fcbdadcda85f5f70542595495494740c0650960c5446590be',
+  'water-oddr-torus': 'b95e6c004c9e43aead0942432f290567d1a84727f69c84f7d22d20328af437d6',
+});
+const ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
+const PIN_COMMIT = 'cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d';
+const EDGE = 'rval:water|odd-r|edge|float32';
+const TORUS = 'rval:water|odd-r|torus|float32';
+
+const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
+
+function hexOf(water: Float32Array): string {
+  const out = Buffer.alloc(water.length * 4);
+  for (let i = 0; i < water.length; i += 1) out.writeFloatLE(water[i]!, i * 4);
+  return out.toString('hex');
+}
+
+function fromHex(hex: string): Float32Array {
+  const bytes = Buffer.from(hex, 'hex');
+  const out = new Float32Array(bytes.length / 4);
+  for (let i = 0; i < out.length; i += 1) out[i] = bytes.readFloatLE(i * 4);
+  return out;
+}
+
+function load(tag: string): { bytes: Buffer; contract: WaterContract } {
+  const bytes = readFileSync(resolve(process.cwd(), `contracts/golhex-water-golden-v1/${tag}.json`));
+  return { bytes, contract: JSON.parse(bytes.toString('utf8')) as WaterContract };
+}
+
+const tableFor = (boundary: 'edge' | 'torus', rows: number, cols: number): Int32Array =>
+  (boundary === 'torus' ? buildHexGolOddRTorusNeighborTable(rows, cols) : buildHexGolOddRNeighborTable(rows, cols));
+const idFor = (boundary: 'edge' | 'torus'): string => (boundary === 'torus' ? TORUS : EDGE);
+
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Values that stress float32 rounding: exact ends, one ulp inside, the dry threshold, subnormals. */
+const EXTREMES = Float32Array.from([0, 1, 1 - 2 ** -24, 2 ** -149, 2 ** -126, 1e-6, 1.0000001e-6, 0.5, 0.25, 1 / 3]);
+
+function randomField(n: number, rand: () => number, extremeShare: number): Float32Array {
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const u = rand();
+    if (u < 0.2) out[i] = 0;
+    else if (u < 0.3) out[i] = 1;
+    else if (u < 0.3 + extremeShare) out[i] = EXTREMES[Math.floor(rand() * EXTREMES.length)]!;
+    else out[i] = rand();
+  }
+  return out;
+}
+
+const state = (rows: number, cols: number, water: Float32Array, tick = 0): HexGolWaterState => ({ rows, cols, tick, water });
+
+for (const profile of HEXGOL_WATER_PROFILES) {
+  const tag = profile.tag;
+
+  test(`${tag}: vendored producer vector is the reviewed artifact with pinned provenance`, () => {
+    const { bytes, contract } = load(tag);
+    assert.equal(sha256(bytes), VENDORED[tag]);
+    assert.equal(profile.evidence, `contracts/golhex-water-golden-v1/${tag}.json`);
+    assert.equal(contract.schema, 'golhex-water-golden-v1');
+    assert.equal(contract.profileId, profile.id);
+    assert.equal(contract.source.repo, 'marcohost33-maker/HexGol');
+    assert.equal(contract.source.engineBlobSha, ENGINE_BLOB);
+    assert.equal(contract.source.pinCommit, PIN_COMMIT);
+    assert.deepEqual(contract.source.entryPoints, ['buildNeighbors', 'stepWater']);
+    assert.equal(contract.encoding.prng, null);
+    assert.equal(contract.topology.boundary, profile.boundary);
+    assert.deepEqual(contract.checkpoints.map((c) => c.tick), Array.from({ length: 13 }, (_, i) => i));
+    for (const cp of contract.checkpoints) {
+      assert.equal(cp.water.length, contract.topology.rows * contract.topology.cols * 8);
+      assert.equal(sha256(cp.water), cp.sha256, `checkpoint hash at tick ${cp.tick}`);
+    }
+    // The trajectory must not be a fixed point: 13 distinct states.
+    assert.equal(new Set(contract.checkpoints.map((c) => c.sha256)).size, 13);
+  });
+
+  test(`${tag}: independently rebuilt topology equals the producer table`, () => {
+    const { contract } = load(tag);
+    const { rows, cols, boundary, neighborTable } = contract.topology;
+    assert.deepEqual(Array.from(tableFor(boundary, rows, cols)), neighborTable);
+  });
+
+  test(`${tag}: consumer reproduces every producer checkpoint bit for bit`, () => {
+    const { contract } = load(tag);
+    const { rows, cols, neighborTable } = contract.topology;
+    let current = state(rows, cols, fromHex(contract.checkpoints[0]!.water));
+    const seen: HexGolWaterDiagnostics[] = [];
+    for (const cp of contract.checkpoints.slice(1)) {
+      const out = stepHexGolWater(profile.id, current, neighborTable);
+      assert.equal(out.state.tick, cp.tick);
+      assert.equal(hexOf(out.state.water), cp.water, `state at tick ${cp.tick}`);
+      seen.push(out.diagnostics);
+      current = out.state;
+    }
+    // The vector exercises every branch the diagnostics name (else parity would be vacuous there).
+    const total = (key: keyof HexGolWaterDiagnostics): number => seen.reduce((s, d) => s + d[key], 0);
+    assert.ok(total('gravityTransfers') > 0, 'gravity moved water');
+    assert.ok(total('capacityBlocked') > 0, 'a full lower neighbour blocked a cell');
+    assert.ok(total('restingOnFloor') > 0, 'water rested on the floor');
+    assert.ok(total('rowExchanges') > 0, 'rows levelled');
+    assert.equal(total('layerExchanges'), 0);
+  });
+
+  test(`${tag}: producer counterexample is recomputed and lands on the producer's hash`, () => {
+    const { contract } = load(tag);
+    const { rows, cols } = contract.topology;
+    const other = contract.counterexample.boundary;
+    assert.notEqual(other, contract.topology.boundary);
+    let own = state(rows, cols, fromHex(contract.checkpoints[0]!.water));
+    let contrast = own;
+    let first = -1;
+    for (let tick = 1; tick <= 12 && first < 0; tick += 1) {
+      own = stepHexGolWater(profile.id, own, contract.topology.neighborTable).state;
+      contrast = stepHexGolWater(idFor(other), contrast, tableFor(other, rows, cols)).state;
+      if (hexOf(own.water) !== hexOf(contrast.water)) first = tick;
+    }
+    assert.equal(first, contract.counterexample.firstDivergingTick);
+    assert.equal(sha256(hexOf(contrast.water)), contract.counterexample.stateSha256AtFirstDivergingTick);
+  });
+
+  test(`${tag}: a table of the other boundary is refused, not stepped`, () => {
+    const { contract } = load(tag);
+    const { rows, cols } = contract.topology;
+    const other = contract.counterexample.boundary;
+    const s = state(rows, cols, fromHex(contract.checkpoints[0]!.water));
+    assert.throws(() => stepHexGolWater(profile.id, s, tableFor(other, rows, cols)), /requires exact odd-r/);
+  });
+}
+
+test('hand-computed dyadic cases (no producer involved)', () => {
+  // 2x1 column: cell 0 above cell 1. Half of min(amount, room) falls per step.
+  const column = buildHexGolOddRNeighborTable(2, 1);
+  let s = state(2, 1, Float32Array.from([1, 0]));
+  let out = stepHexGolWater(EDGE, s, column);
+  assert.deepEqual(Array.from(out.state.water), [0.5, 0.5]);
+  assert.deepEqual(out.diagnostics, { gravityTransfers: 1, capacityBlocked: 0, restingOnFloor: 0, rowExchanges: 0, layerExchanges: 0 });
+  s = out.state;
+  out = stepHexGolWater(EDGE, s, column);
+  assert.deepEqual(Array.from(out.state.water), [0.25, 0.75]);
+  assert.equal(out.state.tick, 2);
+
+  // Full below: the upper cell is blocked by capacity, the lower one rests on the floor.
+  out = stepHexGolWater(EDGE, state(2, 1, Float32Array.from([1, 1])), column);
+  assert.deepEqual(Array.from(out.state.water), [1, 1]);
+  assert.deepEqual(out.diagnostics, { gravityTransfers: 0, capacityBlocked: 1, restingOnFloor: 1, rowExchanges: 0, layerExchanges: 0 });
+
+  // One row: no gravity; next = w - (w - right)/4 + (left - w)/4 from the snapshot.
+  const row = buildHexGolOddRNeighborTable(1, 4);
+  out = stepHexGolWater(EDGE, state(1, 4, Float32Array.from([1, 0, 0, 0.5])), row);
+  assert.deepEqual(Array.from(out.state.water), [0.75, 0.25, 0.125, 0.375]);
+  assert.equal(out.diagnostics.rowExchanges, 2);
+  assert.equal(out.diagnostics.restingOnFloor, 2);
+
+  // The dry threshold is strict: exactly 1e-6 (as float32, slightly below 1e-6) does not fall.
+  const dry = Math.fround(1e-6);
+  assert.ok(dry <= 1e-6);
+  out = stepHexGolWater(EDGE, state(2, 1, Float32Array.from([dry, 0])), column);
+  assert.deepEqual(Array.from(out.state.water), [dry, 0]);
+  assert.equal(out.diagnostics.gravityTransfers, 0);
+  // ... and the next float32 above the threshold does fall (half of it, exactly).
+  const wet = Math.fround(2e-6);
+  out = stepHexGolWater(EDGE, state(2, 1, Float32Array.from([wet, 0])), column);
+  assert.deepEqual(Array.from(out.state.water), [wet / 2, wet / 2]);
+  assert.equal(out.diagnostics.gravityTransfers, 1);
+
+  // Two lower neighbours share in proportion to their room: rooms 1 and 0.5 -> 2/3 and 1/3 of the flow.
+  // 2x2 odd-r: cell 1 (row 0, col 1) sits above cells 2 and 3.
+  const quad = buildHexGolOddRNeighborTable(2, 2);
+  assert.deepEqual([quad[1 * 6 + 4], quad[1 * 6 + 5]], [2, 3]);
+  out = stepHexGolWater(EDGE, state(2, 2, Float32Array.from([0, 0.75, 0, 0.5])), quad);
+  // flow = min(0.75, 1.5)/2 = 0.375 -> +0.25 to cell 2, +0.125 to cell 3; then rows level.
+  // post-gravity: [0, 0.375, 0.25, 0.625]; row 0: diff(0,1) = -0.09375; row 1: diff(2,3) = -0.09375.
+  assert.deepEqual(Array.from(out.state.water), [0.09375, 0.28125, 0.34375, 0.53125]);
+});
+
+test('planar step: input is not modified and the result is a fresh buffer', () => {
+  const table = buildHexGolOddRNeighborTable(4, 5);
+  const water = randomField(20, mulberry32(7), 0.2);
+  const copy = water.slice();
+  const out = stepHexGolWater(EDGE, state(4, 5, water), table);
+  assert.deepEqual(water, copy);
+  assert.notEqual(out.state.water, water);
+});
+
+test('planar step: fail-closed validation', () => {
+  const table = buildHexGolOddRNeighborTable(2, 2);
+  const ok = Float32Array.from([0, 0.5, 1, 0]);
+  assert.throws(() => stepHexGolWater('rval:water|odd-r|edge|float64', state(2, 2, ok), table), /not in the evidenced HexGol water matrix/);
+  assert.throws(() => stepHexGolWater(EDGE, state(2, 2, new Float64Array(4) as unknown as Float32Array), table), /Float32Array/);
+  assert.throws(() => stepHexGolWater(EDGE, state(2, 2, new Float32Array(3)), table), /does not match the grid/);
+  for (const bad of [NaN, Infinity, -1e-9, 1 + 2 ** -23, -0]) {
+    const water = ok.slice();
+    water[1] = bad;
+    assert.throws(() => stepHexGolWater(EDGE, state(2, 2, water), table), /fill level in \[0, 1\]/, String(bad));
+  }
+  assert.throws(() => stepHexGolWater(EDGE, state(2, 2, ok, -1), table), /tick/);
+  assert.throws(() => stepHexGolWater(EDGE, state(0, 2, ok), table), /rows/);
+  assert.throws(() => stepHexGolWater(EDGE, state(2, 2, ok), Array.from(table).slice(1)), /six entries/);
+  const tampered = Array.from(table);
+  tampered[3] = 99;
+  assert.throws(() => stepHexGolWater(EDGE, state(2, 2, ok), tampered), /invalid neighbor index/);
+  // An odd-row "torus" is not a torus in HexGol (NR hexgol-torus-ungerade-zeilen).
+  assert.throws(() => stepHexGolWater(TORUS, state(3, 3, new Float32Array(9)), buildHexGolOddRTorusNeighborTable(3, 3)), /even row count/);
+  assert.throws(() => hexGolWaterProfile('nope'), RangeError);
+});
+
+test('planar step: range [0, 1] and exact mass audit within the rounding budget (random + extremes)', () => {
+  const rand = mulberry32(20261119);
+  let steps = 0;
+  let exact = 0;
+  let worst = 0;
+  for (const [boundary, rows, cols] of [['edge', 1, 1], ['edge', 3, 4], ['edge', 9, 7], ['torus', 4, 3], ['torus', 8, 9]] as const) {
+    const table = tableFor(boundary, rows, cols);
+    for (let run = 0; run < 40; run += 1) {
+      let s = state(rows, cols, randomField(rows * cols, rand, run % 2 === 0 ? 0.3 : 0));
+      for (let tick = 0; tick < 30; tick += 1) {
+        const out = stepHexGolWater(idFor(boundary), s, table); // throws if the range is left
+        const audit = waterMassAudit(s.water, out.state.water, table, rows, cols);
+        assert.ok(audit.withinBudget, `${boundary} ${rows}x${cols} run ${run} tick ${tick}: drift ${audit.driftUnits} > ${audit.budgetUnits}`);
+        steps += 1;
+        if (audit.exactlyConserved) exact += 1;
+        const drift = BigInt(audit.driftUnits);
+        worst = Math.max(worst, Number(((drift < 0n ? -drift : drift) * 1_000_000n) / BigInt(audit.budgetUnits)) / 1_000_000);
+        s = out.state;
+      }
+    }
+  }
+  assert.equal(steps, 6000);
+  // Float32 storage is NOT exactly mass conserving (GH-R03-05); the budget is what is claimed.
+  assert.ok(exact < steps, 'some steps round');
+  assert.ok(worst > 0 && worst < 0.5, `worst drift/budget ratio ${worst}`);
+});
+
+test('mass audit: negative control (a created drop is outside the budget) and argument checks', () => {
+  const table = buildHexGolOddRNeighborTable(3, 4);
+  const before = randomField(12, mulberry32(3), 0);
+  const after = stepHexGolWater(EDGE, state(3, 4, before), table).state.water.slice();
+  assert.ok(waterMassAudit(before, after, table, 3, 4).withinBudget);
+  // Create 2^-10 of water in one cell (kept inside [0, 1]): far above any rounding budget.
+  const created = after.slice();
+  created[5] = created[5]! <= 0.5 ? created[5]! + 2 ** -10 : created[5]! - 2 ** -10;
+  const tampered = waterMassAudit(before, created, table, 3, 4);
+  assert.equal(tampered.withinBudget, false);
+  assert.equal(tampered.exactlyConserved, false);
+  // The budget itself is pinned: 3x4 edge sheet = 12 cells, 9 row edges -> 3*12 + 2*9 = 54 stores,
+  // each worth 2^-25 + 2^-50 (in units of 2^-1074). Two layers add one store per cell and double.
+  const perStore = (1n << 1049n) + (1n << 1024n);
+  assert.equal(BigInt(tampered.budgetUnits), 54n * perStore);
+  const twoLayers = new Float32Array(24);
+  assert.equal(BigInt(waterMassAudit(twoLayers, twoLayers, table, 3, 4, 2).budgetUnits), 2n * 66n * perStore);
+  assert.throws(() => waterMassAudit(before, after.subarray(1), table, 3, 4), /do not match/);
+  assert.throws(() => waterMassAudit(before, after, table, 3, 5), /six entries/);
+});
+
+// --- layered 3D extension --------------------------------------------------------------
+
+const volume = (rows: number, cols: number, layers: number, water: Float32Array, tick = 0): HexGolWaterVolume =>
+  ({ rows, cols, layers, tick, water });
+
+function stack(sheets: readonly Float32Array[]): Float32Array {
+  const n = sheets[0]!.length;
+  const out = new Float32Array(n * sheets.length);
+  sheets.forEach((sheet, layer) => out.set(sheet, layer * n));
+  return out;
+}
+
+function reverseLayers(water: Float32Array, layers: number): Float32Array {
+  const n = water.length / layers;
+  const out = new Float32Array(water.length);
+  for (let layer = 0; layer < layers; layer += 1) out.set(water.subarray(layer * n, (layer + 1) * n), (layers - 1 - layer) * n);
+  return out;
+}
+
+test('3D slice parity: one layer is the planar rule, bit for bit (state and diagnostics)', () => {
+  const rand = mulberry32(11);
+  for (const [boundary, rows, cols] of [['edge', 5, 6], ['torus', 6, 5]] as const) {
+    const table = tableFor(boundary, rows, cols);
+    let planar = state(rows, cols, randomField(rows * cols, rand, 0.2));
+    let vol = volume(rows, cols, 1, planar.water.slice());
+    for (let tick = 0; tick < 25; tick += 1) {
+      const p = stepHexGolWater(idFor(boundary), planar, table);
+      const v = stepHexGolWaterVolume(idFor(boundary), vol, table, { layerExchange: MAX_LAYER_EXCHANGE });
+      assert.equal(hexOf(v.volume.water), hexOf(p.state.water));
+      assert.deepEqual(v.diagnostics, p.diagnostics);
+      planar = p.state;
+      vol = v.volume;
+    }
+  }
+});
+
+test('3D slice parity: a layer-uniform volume keeps every layer on the planar trajectory, bit for bit', () => {
+  // This is the ROADMAP-#9 DoD "2D-Schnitt reproduziert die 2D-Engine": the Golden Vector
+  // seeds are stacked, and every layer must hit every producer checkpoint.
+  for (const profile of HEXGOL_WATER_PROFILES) {
+    const { contract } = load(profile.tag);
+    const { rows, cols, neighborTable } = contract.topology;
+    for (const layers of [2, 5]) {
+      for (const layerExchange of [0, 0.0625, MAX_LAYER_EXCHANGE]) {
+        const seed = fromHex(contract.checkpoints[0]!.water);
+        let vol = volume(rows, cols, layers, stack(Array.from({ length: layers }, () => seed)));
+        for (const cp of contract.checkpoints.slice(1)) {
+          const out = stepHexGolWaterVolume(profile.id, vol, neighborTable, { layerExchange });
+          assert.equal(out.diagnostics.layerExchanges, 0);
+          for (let layer = 0; layer < layers; layer += 1) {
+            const slice = out.volume.water.subarray(layer * rows * cols, (layer + 1) * rows * cols);
+            assert.equal(hexOf(slice), cp.water, `${profile.tag} layers=${layers} c=${layerExchange} layer ${layer} tick ${cp.tick}`);
+          }
+          vol = out.volume;
+        }
+      }
+    }
+  }
+});
+
+test('3D: layerExchange 0 decouples the layers (each one is an independent planar run)', () => {
+  const rand = mulberry32(23);
+  const rows = 6; const cols = 4; const n = rows * cols;
+  const table = buildHexGolOddRTorusNeighborTable(rows, cols);
+  const sheets = [randomField(n, rand, 0.2), randomField(n, rand, 0), randomField(n, rand, 0.4)];
+  let vol = volume(rows, cols, 3, stack(sheets));
+  let planar = sheets.map((w) => state(rows, cols, w));
+  for (let tick = 0; tick < 20; tick += 1) {
+    vol = stepHexGolWaterVolume(TORUS, vol, table, { layerExchange: 0 }).volume;
+    planar = planar.map((s) => stepHexGolWater(TORUS, s, table).state);
+    assert.equal(hexOf(vol.water), hexOf(stack(planar.map((s) => s.water))));
+  }
+});
+
+test('3D: reversing the layer order commutes with the step, bit for bit', () => {
+  const rand = mulberry32(31);
+  for (const [boundary, rows, cols, layers] of [['edge', 4, 5, 2], ['edge', 5, 3, 7], ['torus', 4, 4, 4]] as const) {
+    const table = tableFor(boundary, rows, cols);
+    for (let run = 0; run < 10; run += 1) {
+      let a = volume(rows, cols, layers, randomField(rows * cols * layers, rand, 0.3));
+      let b = volume(rows, cols, layers, reverseLayers(a.water, layers));
+      for (let tick = 0; tick < 15; tick += 1) {
+        a = stepHexGolWaterVolume(idFor(boundary), a, table, { layerExchange: MAX_LAYER_EXCHANGE }).volume;
+        b = stepHexGolWaterVolume(idFor(boundary), b, table, { layerExchange: MAX_LAYER_EXCHANGE }).volume;
+        assert.equal(hexOf(reverseLayers(b.water, layers)), hexOf(a.water), `${boundary} ${rows}x${cols}x${layers} run ${run} tick ${tick}`);
+      }
+    }
+  }
+});
+
+test('3D: hand-computed layer exchange (one row, no gravity, uniform sheets)', () => {
+  const table = buildHexGolOddRNeighborTable(1, 2);
+  // Three layers at levels 1, 0, 0.5 with c = 1/8:
+  //   l0: 1 + (0 - 1)/8 = 0.875 ; l1: 0 + ((1 - 0) + (0.5 - 0))/8 = 0.1875 ; l2: 0.5 + (0 - 0.5)/8 = 0.4375
+  const out = stepHexGolWaterVolume(EDGE, volume(1, 2, 3, Float32Array.from([1, 1, 0, 0, 0.5, 0.5])), table, { layerExchange: 0.125 });
+  assert.deepEqual(Array.from(out.volume.water), [0.875, 0.875, 0.1875, 0.1875, 0.4375, 0.4375]);
+  assert.equal(out.diagnostics.layerExchanges, 6);
+  assert.equal(out.diagnostics.rowExchanges, 0);
+  assert.equal(out.volume.tick, 1);
+  // Repeated exchange levels the layers towards the common mean 0.5 (mass 3 over 6 cells).
+  let vol = out.volume;
+  for (let tick = 0; tick < 400; tick += 1) vol = stepHexGolWaterVolume(EDGE, vol, table, { layerExchange: 0.125 }).volume;
+  for (const value of vol.water) assert.ok(Math.abs(value - 0.5) < 1e-6, String(value));
+});
+
+test('3D: layer fluxes come from the post-gravity snapshot, not from the row-levelled state', () => {
+  const table = buildHexGolOddRNeighborTable(1, 2);
+  // Layer 0 = [1, 0], layer 1 = [0, 0], c = 1/8. Snapshot = input (one row, no gravity).
+  //   row phase:   l0 -> [0.75, 0.25], l1 -> [0, 0]
+  //   layer phase: l0c0 += (0 - 1)/8 -> 0.625 ; l1c0 += (1 - 0)/8 -> 0.125 ; column 1 unchanged
+  const out = stepHexGolWaterVolume(EDGE, volume(1, 2, 2, Float32Array.from([1, 0, 0, 0])), table, { layerExchange: 0.125 });
+  assert.deepEqual(Array.from(out.volume.water), [0.625, 0.25, 0.125, 0]);
+  assert.equal(out.diagnostics.layerExchanges, 2);
+  assert.equal(out.diagnostics.rowExchanges, 1);
+});
+
+test('3D: range, exact mass audit within budget, and the coupling really acts', () => {
+  const rand = mulberry32(20261120);
+  let steps = 0;
+  let coupled = 0;
+  for (const [boundary, rows, cols, layers] of [['edge', 3, 4, 2], ['edge', 6, 5, 6], ['torus', 4, 5, 3]] as const) {
+    const table = tableFor(boundary, rows, cols);
+    for (const layerExchange of [0.03125, 0.1, MAX_LAYER_EXCHANGE]) {
+      for (let run = 0; run < 12; run += 1) {
+        let vol = volume(rows, cols, layers, randomField(rows * cols * layers, rand, run % 2 === 0 ? 0.35 : 0));
+        const decoupled = stepHexGolWaterVolume(idFor(boundary), vol, table, { layerExchange: 0 }).volume;
+        for (let tick = 0; tick < 25; tick += 1) {
+          const out = stepHexGolWaterVolume(idFor(boundary), vol, table, { layerExchange }); // throws if the range is left
+          const audit = waterMassAudit(vol.water, out.volume.water, table, rows, cols, layers);
+          assert.ok(audit.withinBudget, `drift ${audit.driftUnits} > ${audit.budgetUnits}`);
+          if (tick === 0 && hexOf(out.volume.water) !== hexOf(decoupled.water)) {
+            coupled += 1;
+            assert.ok(out.diagnostics.layerExchanges > 0);
+          }
+          steps += 1;
+          vol = out.volume;
+        }
+      }
+    }
+  }
+  assert.equal(steps, 2700);
+  assert.equal(coupled, 108, 'every random volume differs from its decoupled step');
+});
+
+test('3D: fail-closed validation', () => {
+  const table = buildHexGolOddRNeighborTable(2, 2);
+  const ok = new Float32Array(8).fill(0.5);
+  for (const bad of [-0.01, 0.126, 0.25, NaN, Infinity]) {
+    assert.throws(() => stepHexGolWaterVolume(EDGE, volume(2, 2, 2, ok), table, { layerExchange: bad }), /layerExchange/, String(bad));
+  }
+  assert.throws(() => stepHexGolWaterVolume(EDGE, volume(2, 2, 2, ok), table, { layerExchange: '0.1' as unknown as number }), /layerExchange/);
+  assert.throws(() => stepHexGolWaterVolume(EDGE, volume(2, 2, 0, ok), table, { layerExchange: 0 }), /layers/);
+  assert.throws(() => stepHexGolWaterVolume(EDGE, volume(2, 2, 3, ok), table, { layerExchange: 0 }), /does not match the grid/);
+  const nan = ok.slice();
+  nan[7] = NaN;
+  assert.throws(() => stepHexGolWaterVolume(EDGE, volume(2, 2, 2, nan), table, { layerExchange: 0 }), /fill level/);
+  assert.throws(() => stepHexGolWaterVolume(EDGE, volume(2, 2, 2, ok), buildHexGolOddRNeighborTable(2, 3), { layerExchange: 0 }), /six entries/);
+  assert.equal(MAX_LAYER_EXCHANGE, 0.125);
+});
+
+test('promotion gate: water rows are opt-in adapters and step() stays PLACEHOLDER', () => {
+  assert.equal(HEXGOL_WATER_PROFILES.length, 2);
+  for (const profile of HEXGOL_WATER_PROFILES) assert.equal(profile.support, 'opt-in-adapter');
+  assert.equal(STEP_RULE, 'PLACEHOLDER-conway-b3s23');
+});

@@ -9,6 +9,18 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- ROADMAP-#9 Wasser (`docs/WATER.md`, `docs/ADR/ADR-005-wasser-modellwahl.md`): `src/engines/hexgol-water.ts`
+  mit `stepHexGolWater` (planar, bitgleich zum HexGol-Produktions-`stepWater`, Profile edge und torus,
+  nur registrierte Zeilen und exakte Topologie) und `stepHexGolWaterVolume` (geschichtete
+  3D-Erweiterung, Schichtausgleich `c <= 1/8`, 2D-Schnitt bitgleich, Schichtspiegelung bitgleich),
+  Diagnosen (`capacityBlocked` u.a.), exaktes Masse-Audit `waterMassAudit` gegen ein hergeleitetes
+  float32-Rundungsbudget. Produzenten-Vektoren `contracts/golhex-water-golden-v1/` aus
+  `contracts/producer/generate-water-golden-v1.mjs` (ruft nur `buildNeighbors` und `stepWater` der
+  Produktion). CI-Job `producer`: Vektoren mit `--check` neu erzeugt, Differentialtest
+  `tools/hexgol-water-differential.mjs` (480 Trajektorien x 32 Ticks, 120 Schnittlaeufe, 0 Abweichungen,
+  Detektionskontrolle 10/10). `tests/hexgol-water.test.ts` (24 Tests), Mutationsprobe 23/24.
+  `step()` bleibt PLACEHOLDER.
+
 - ROADMAP-#4/#6 Three.js-Renderer (`docs/VIEWER.md`): `src/view/instanced-frame.ts` (ein festes
   `InstancedMesh`, `applyFrame` kopiert je Tick nur Matrizen/Farben und rechnet die Bounding-Sphere
   neu; geschlossene, enge Startansicht fuer alle Ticks), `viewer/app.ts` (Worker-Tick-Loop mit

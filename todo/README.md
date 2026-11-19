@@ -29,5 +29,12 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-03 | ~~Rundungszuschlag A/B per exakter Arithmetik ersetzen~~ erledigt (exaktes Zertifikat, `src/replay/fvm-certificate.ts`) | P3 | erledigt |
 | 2026-11-03 | Budget-Herleitung `32 u M_i + (16 + 8 s)·2^-1074` maschinell pruefen (z.B. FloVer/Coq); Codex fand einen uebersehenen Pfad | P2 | offen |
 | 2026-11-03 | Differenzfeld-SVG mit CVD-Simulation pruefen (Optik = Marco) | P3 | Marco |
+| 2026-11-19 | ~~ROADMAP-#9 Wasser: planare Paritaet + geschichtete 3D-Erweiterung~~ erledigt als opt-in-Adapter (`docs/WATER.md`) | P1 | erledigt |
+| 2026-11-19 | ADR-005 ratifizieren: Wasser mit Schwerkraft im Blatt (2D-Schnitt bitgleich) statt entlang der Saeulenachse; Blickrichtung im Viewer | P1 | Marco |
+| 2026-11-19 | Wasser-Generator als PR nach HexGol bringen (Herkunftsstufe "Produzenten-PR gemergt" wie planar v2), danach CI auf den gemergten Generator umstellen | P2 | offen |
+| 2026-11-19 | Wasser im Viewer/Worker anbinden (Tick-Protokoll, Fuellstand -> Hoehe/Farbe); erst nach ADR-005 | P2 | offen |
+| 2026-11-19 | float32-Rundungsbudget des Wasserschritts und Erhalt von `[0, 1]` maschinell pruefen (heute hergeleitet bzw. gemessen) | P3 | offen |
+| 2026-11-19 | z-Schwerkraft-Wasser (R02/R03-Forschung, 007acc2): eigener Vertrag, Status `NOT_EQUIVALENT` zur 2D-Engine, Physikmodell benennen | P3 | offen |
+| 2026-11-19 | R03-Archiv-/Viewer-Pruefwerkzeuge (007acc2 `05_REVIEW_BUNDLE`) im echten Repo bewerten; Buendel-Bytes waren in der Cloud-Sitzung nicht uebertragbar | P3 | offen |
 
 <Erledigtes nach `archiv/` verschieben oder abhaken.>
