@@ -1,14 +1,17 @@
 // ROADMAP-#9 / parity matrix row 6 (water part): HexGol's planar water rule and its
 // layered 3D extension.
-//   - Planar parity against vendored producer Golden Vectors (HexGol's production
-//     stepWater() at engine blob 631c07d, contracts/producer/generate-water-golden-v1.mjs);
-//     the CI job `producer` re-generates them and runs a random differential test.
+//   - Planar parity against the CANONICAL HexGol water contract golhex-planar-water-golden-v1
+//     (HexGol PR #227, production stepWater() at engine blob 631c07d), vendored byte for byte
+//     under contracts/golhex-planar-water-golden-v1/ and pinned in
+//     contracts/golhex-planar-water-golden-v1.pin.json. golhex-3d has no water contract of its
+//     own. The CI job `producer` re-generates the fixtures with HexGol's generator at the pinned
+//     commit and runs a random differential test against the production engine.
 //   - Hand-computed dyadic cases that do not depend on the producer at all.
 //   - 3D: slice parity (bit-identical), layer-mirror symmetry (bit-identical), exact mass
 //     audit against a rounding budget, bounds.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { STEP_RULE } from '../src/core/simulation.js';
@@ -27,31 +30,35 @@ import { buildHexGolOddRNeighborTable, buildHexGolOddRTorusNeighborTable } from 
 import { WATER_EVIDENCE_PATH, buildWaterEvidence } from '../src/engines/water-evidence.js';
 import { evidenceDrift } from '../src/mesh/evidence.js';
 
-interface Checkpoint { tick: number; water: string; sha256: string }
+/** Checkpoint of the canonical contract: binary32 bit patterns, hash over uint32le(tick) || float32le cells. */
+interface Checkpoint { tick: number; wBits: number[]; massFloat64: number; stateSha256: string }
 interface WaterContract {
   schema: string;
   profileId: string;
   profile: string;
-  source: { repo: string; engine: string; engineCommit: string; engineBlobSha: string; entryPoints: string[]; generator: string };
-  encoding: { state: string; checkpointSha256: string; seed: string; prng: null };
+  source: { repo: string; commit: string; enginePath: string; engineBlobSha: string; engineFunction: string; neighborFunction: string; generator: string };
+  provenance: { seed: null; tickSequence: number[] };
   topology: { layout: string; rows: number; cols: number; boundary: 'edge' | 'torus'; neighborTable: number[] };
-  counterexample: { changes: string; boundary: 'edge' | 'torus'; firstDivergingTick: number; stateSha256AtFirstDivergingTick: string };
+  initial: { cells: [number, number, number][] };
+  counterexample: { changes: 'precision' | 'boundary'; description: string; firstDivergingTick: number; stateSha256AtFirstDivergingTick: string };
   checkpoints: Checkpoint[];
 }
+interface ContractPin {
+  contract: string;
+  canonical: boolean;
+  source: { repo: string; pullRequest: number; commit: string; directory: string; generator: string; engineBlobSha: string };
+  files: Record<string, { gitBlobSha1: string; sha256: string; bytes: number }>;
+}
 
-/** Reviewed vendored bytes (whole-artifact SHA-256), as written by the producer run. */
-const VENDORED: Readonly<Record<string, string>> = Object.freeze({
-  'water-oddr-edge': '3dcf472df6c2ca0089185a3a64a87eacee9d1aab2cf280400b61d2ef11b316e9',
-  'water-oddr-torus': '9afb28d2ab4ae3a3fccf2b5f1145fb06e1c59d20a7a6a974a27f11f6cba7f572',
-});
+/** The canonical water contract (HexGol #227) and where golhex-3d keeps its vendored copy. */
+const CONTRACT = 'golhex-planar-water-golden-v1';
+const CONTRACT_DIR = `contracts/${CONTRACT}`;
+const PIN_PATH = `contracts/${CONTRACT}.pin.json`;
+/** Producer commit the copy is taken from (HexGol PR #227 head, reviewed 2026-11-21). */
+const PRODUCER_COMMIT = '8729b549f69fe99b9a3b4307bc7f77bf1338c8af';
 const ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
 /** Commit that last changed the engine blob (verified against HexGol history 2026-11-19). */
 const ENGINE_COMMIT = '15a1be0396ac72f754d8804220bb3f25d7b4a1c1';
-/** Producer artefacts vendored for the HexGol PR: generator (byte-identical in both repos) and the `git am` patch. */
-const PRODUCER_SHA256 = Object.freeze({
-  'contracts/producer/generate-water-golden-v1.mjs': 'fb0c8548c9219f35aa16b68cf0f3fd33a68c0e9b9b6fcbb79c41d318f6186a1f',
-  'contracts/producer/hexgol-water-golden-v1.patch': '923051d0b6514a2bb4ee812edf725fbf5dbcfa581c75abe55071291698c1ec59',
-});
 const EDGE = 'rval:water|odd-r|edge|float32';
 const TORUS = 'rval:water|odd-r|torus|float32';
 
@@ -73,9 +80,34 @@ function fromHex(hex: string): Float32Array {
   return out;
 }
 
+/** Binary32 bit patterns of a field, as the canonical contract stores them. */
+const bitsOf = (water: Float32Array): number[] => Array.from(new Uint32Array(Float32Array.from(water).buffer));
+
+function fromBits(bits: readonly number[]): Float32Array {
+  return new Float32Array(Uint32Array.from(bits).buffer);
+}
+
+/** stateSha256 of the canonical contract: SHA-256 over uint32le(tick) || float32le(w[0]) || ... */
+function stateSha(tick: number, water: Float32Array): string {
+  const out = Buffer.alloc(4 + water.length * 4);
+  out.writeUInt32LE(tick, 0);
+  for (let i = 0; i < water.length; i += 1) out.writeFloatLE(water[i]!, 4 + i * 4);
+  return sha256(out);
+}
+
+const loadPin = (): ContractPin => JSON.parse(readFileSync(fromRoot(PIN_PATH), 'utf8')) as ContractPin;
+
 function load(tag: string): { bytes: Buffer; contract: WaterContract } {
-  const bytes = readFileSync(fromRoot(`contracts/golhex-water-golden-v1/${tag}.json`));
+  const bytes = readFileSync(fromRoot(`${CONTRACT_DIR}/${tag}.json`));
   return { bytes, contract: JSON.parse(bytes.toString('utf8')) as WaterContract };
+}
+
+/** Initial field of the contract: explicit [row, col, value] triples, stored as binary32. */
+function seedOf(contract: WaterContract): Float32Array {
+  const { rows, cols } = contract.topology;
+  const water = new Float32Array(rows * cols);
+  for (const [r, c, v] of contract.initial.cells) water[r * cols + c] = v;
+  return water;
 }
 
 const tableFor = (boundary: 'edge' | 'torus', rows: number, cols: number): Int32Array =>
@@ -112,26 +144,36 @@ const state = (rows: number, cols: number, water: Float32Array, tick = 0): HexGo
 for (const profile of HEXGOL_WATER_PROFILES) {
   const tag = profile.tag;
 
-  test(`${tag}: vendored producer vector is the reviewed artifact with pinned provenance`, () => {
+  test(`${tag}: vendored canonical contract bytes equal the pin (HexGol #227) and carry its provenance`, () => {
     const { bytes, contract } = load(tag);
-    assert.equal(sha256(bytes), VENDORED[tag]);
-    assert.equal(profile.evidence, `contracts/golhex-water-golden-v1/${tag}.json`);
-    assert.equal(contract.schema, 'golhex-water-golden-v1');
-    assert.equal(contract.profileId, profile.id);
+    const pin = loadPin();
+    const entry = pin.files[`${tag}.json`];
+    assert.ok(entry, `${tag}.json is pinned`);
+    // Changed fixture bytes without a pin update fail here (and so does a pin edited alone).
+    assert.equal(bytes.length, entry.bytes, `${tag}.json size`);
+    assert.equal(sha256(bytes), entry.sha256, `${tag}.json sha256 vs ${PIN_PATH}`);
+    assert.equal(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'), entry.gitBlobSha1);
+    assert.equal(profile.evidence, `${CONTRACT_DIR}/${tag}.json`);
+    assert.equal(contract.schema, CONTRACT);
+    assert.equal(contract.profileId, tag);
+    assert.equal(contract.profile, `${profile.id}|closed-system`);
     assert.equal(contract.source.repo, 'marcohost33-maker/HexGol');
     assert.equal(contract.source.engineBlobSha, ENGINE_BLOB);
-    assert.equal(contract.source.engineCommit, ENGINE_COMMIT);
-    assert.equal(contract.source.generator, 'scripts/generate-water-golden-v1.mjs');
-    assert.deepEqual(contract.source.entryPoints, ['buildNeighbors', 'stepWater']);
-    assert.equal(contract.encoding.prng, null);
+    assert.equal(contract.source.commit, ENGINE_COMMIT);
+    assert.equal(contract.source.engineFunction, 'stepWater');
+    assert.equal(contract.source.generator, pin.source.generator);
+    assert.equal(contract.provenance.seed, null);
     assert.equal(contract.topology.boundary, profile.boundary);
     assert.deepEqual(contract.checkpoints.map((c) => c.tick), Array.from({ length: 13 }, (_, i) => i));
+    assert.deepEqual(contract.provenance.tickSequence, contract.checkpoints.map((c) => c.tick));
+    const n = contract.topology.rows * contract.topology.cols;
     for (const cp of contract.checkpoints) {
-      assert.equal(cp.water.length, contract.topology.rows * contract.topology.cols * 8);
-      assert.equal(sha256(cp.water), cp.sha256, `checkpoint hash at tick ${cp.tick}`);
+      assert.equal(cp.wBits.length, n);
+      assert.equal(stateSha(cp.tick, fromBits(cp.wBits)), cp.stateSha256, `checkpoint hash at tick ${cp.tick}`);
     }
-    // The trajectory must not be a fixed point: 13 distinct states.
-    assert.equal(new Set(contract.checkpoints.map((c) => c.sha256)).size, 13);
+    assert.deepEqual(contract.checkpoints[0]!.wBits, bitsOf(seedOf(contract)), 'tick 0 is the explicit seed');
+    // The trajectory must not be a fixed point: 13 distinct field states.
+    assert.equal(new Set(contract.checkpoints.map((c) => c.wBits.join(','))).size, 13);
   });
 
   test(`${tag}: independently rebuilt topology equals the producer table`, () => {
@@ -143,30 +185,46 @@ for (const profile of HEXGOL_WATER_PROFILES) {
   test(`${tag}: consumer reproduces every producer checkpoint bit for bit`, () => {
     const { contract } = load(tag);
     const { rows, cols, neighborTable } = contract.topology;
-    let current = state(rows, cols, fromHex(contract.checkpoints[0]!.water));
+    let current = state(rows, cols, seedOf(contract));
     const seen: HexGolWaterDiagnostics[] = [];
     for (const cp of contract.checkpoints.slice(1)) {
       const out = stepHexGolWater(profile.id, current, neighborTable);
       assert.equal(out.state.tick, cp.tick);
-      assert.equal(hexOf(out.state.water), cp.water, `state at tick ${cp.tick}`);
+      assert.deepEqual(bitsOf(out.state.water), cp.wBits, `state at tick ${cp.tick}`);
+      assert.equal(stateSha(out.state.tick, out.state.water), cp.stateSha256, `state hash at tick ${cp.tick}`);
       seen.push(out.diagnostics);
       current = out.state;
     }
     // The vector exercises every branch the diagnostics name (else parity would be vacuous there).
     const total = (key: keyof HexGolWaterDiagnostics): number => seen.reduce((s, d) => s + d[key], 0);
     assert.ok(total('gravityTransfers') > 0, 'gravity moved water');
-    assert.ok(total('capacityBlocked') > 0, 'a full lower neighbour blocked a cell');
+    // Measured 2026-11-21: the canonical torus vector never blocks a cell on a full lower
+    // neighbour (edge: 2 times). That branch is evidenced against the producer by the edge
+    // vector here and by tools/hexgol-water-differential.mjs (torus sizes) in CI; if a refreshed
+    // torus vector starts to exercise it, this assertion fails and the gap note can go.
+    assert.equal(total('capacityBlocked') > 0, profile.boundary === 'edge', 'a full lower neighbour blocked a cell');
     assert.ok(total('restingOnFloor') > 0, 'water rested on the floor');
     assert.ok(total('rowExchanges') > 0, 'rows levelled');
     assert.equal(total('layerExchanges'), 0);
   });
 
-  test(`${tag}: producer counterexample is recomputed and lands on the producer's hash`, () => {
+  test(`${tag}: producer counterexample diverges where the producer says (recomputed where a float32 consumer can)`, () => {
     const { contract } = load(tag);
     const { rows, cols } = contract.topology;
-    const other = contract.counterexample.boundary;
-    assert.notEqual(other, contract.topology.boundary);
-    let own = state(rows, cols, fromHex(contract.checkpoints[0]!.water));
+    const ce = contract.counterexample;
+    const atDivergence = contract.checkpoints.find((c) => c.tick === ce.firstDivergingTick)!;
+    assert.notEqual(ce.stateSha256AtFirstDivergingTick, atDivergence.stateSha256);
+    if (ce.changes === 'precision') {
+      // Float64Array buffers (no binary32 store): this consumer only accepts Float32Array and
+      // refuses such a field, so the contrast cannot be recomputed here, only checked as distinct.
+      assert.equal(profile.boundary, 'edge');
+      assert.throws(() => stepHexGolWater(profile.id, state(rows, cols, Float64Array.from(seedOf(contract)) as unknown as Float32Array),
+        contract.topology.neighborTable), /Float32Array/);
+      return;
+    }
+    assert.equal(ce.changes, 'boundary');
+    const other = profile.boundary === 'torus' ? 'edge' : 'torus';
+    let own = state(rows, cols, seedOf(contract));
     let contrast = own;
     let first = -1;
     for (let tick = 1; tick <= 12 && first < 0; tick += 1) {
@@ -174,15 +232,15 @@ for (const profile of HEXGOL_WATER_PROFILES) {
       contrast = stepHexGolWater(idFor(other), contrast, tableFor(other, rows, cols)).state;
       if (hexOf(own.water) !== hexOf(contrast.water)) first = tick;
     }
-    assert.equal(first, contract.counterexample.firstDivergingTick);
-    assert.equal(sha256(hexOf(contrast.water)), contract.counterexample.stateSha256AtFirstDivergingTick);
+    assert.equal(first, ce.firstDivergingTick);
+    assert.equal(stateSha(first, contrast.water), ce.stateSha256AtFirstDivergingTick);
   });
 
   test(`${tag}: a table of the other boundary is refused, not stepped`, () => {
     const { contract } = load(tag);
     const { rows, cols } = contract.topology;
-    const other = contract.counterexample.boundary;
-    const s = state(rows, cols, fromHex(contract.checkpoints[0]!.water));
+    const other = profile.boundary === 'torus' ? 'edge' : 'torus';
+    const s = state(rows, cols, seedOf(contract));
     assert.throws(() => stepHexGolWater(profile.id, s, tableFor(other, rows, cols)), /requires exact odd-r/);
   });
 }
@@ -428,14 +486,14 @@ test('3D slice parity: a layer-uniform volume keeps every layer on the planar tr
     const { rows, cols, neighborTable } = contract.topology;
     for (const layers of [2, 5]) {
       for (const layerExchange of [0, 0.0625, MAX_LAYER_EXCHANGE]) {
-        const seed = fromHex(contract.checkpoints[0]!.water);
+        const seed = seedOf(contract);
         let vol = volume(rows, cols, layers, stack(Array.from({ length: layers }, () => seed)));
         for (const cp of contract.checkpoints.slice(1)) {
           const out = stepHexGolWaterVolume(profile.id, vol, neighborTable, { layerExchange });
           assert.equal(out.diagnostics.layerExchanges, 0);
           for (let layer = 0; layer < layers; layer += 1) {
             const slice = out.volume.water.subarray(layer * rows * cols, (layer + 1) * rows * cols);
-            assert.equal(hexOf(slice), cp.water, `${profile.tag} layers=${layers} c=${layerExchange} layer ${layer} tick ${cp.tick}`);
+            assert.deepEqual(bitsOf(slice), cp.wBits, `${profile.tag} layers=${layers} c=${layerExchange} layer ${layer} tick ${cp.tick}`);
           }
           vol = out.volume;
         }
@@ -574,33 +632,21 @@ test('committed water evidence is reproduced bit for bit and backs the documente
   }
 });
 
-test('producer artefacts for the HexGol PR are the reviewed bytes and consistent with each other', () => {
-  for (const [file, expected] of Object.entries(PRODUCER_SHA256)) {
-    assert.equal(sha256(readFileSync(fromRoot(file))), expected, file);
-  }
-  // The patch adds exactly the vendored generator and fixtures (as "+" lines of new files).
-  const patch = readFileSync(fromRoot('contracts/producer/hexgol-water-golden-v1.patch'), 'utf8');
-  const added = (path: string): string => {
-    const start = patch.indexOf(`diff --git a/${path} b/${path}`);
-    assert.ok(start >= 0, `${path} is in the patch`);
-    const next = patch.indexOf('\ndiff --git ', start + 1);
-    const body = patch.slice(start, next < 0 ? patch.lastIndexOf('\n-- \n') : next);
-    assert.match(body, /\nnew file mode 100644\n/);
-    return `${body.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1)).join('\n')}\n`;
-  };
-  assert.equal(added('scripts/generate-water-golden-v1.mjs'), readFileSync(fromRoot('contracts/producer/generate-water-golden-v1.mjs'), 'utf8'));
-  for (const tag of Object.keys(VENDORED)) {
-    assert.equal(sha256(added(`contracts/golhex-water-golden-v1/${tag}.json`)), VENDORED[tag], tag);
-  }
-  // It touches nothing but the contract: no engine, no app code.
-  const touched = [...patch.matchAll(/^diff --git a\/(\S+) /gm)].map((m) => m[1]).sort();
-  assert.deepEqual(touched, [
-    'contracts/README.md',
-    'contracts/golhex-water-golden-v1/water-oddr-edge.json',
-    'contracts/golhex-water-golden-v1/water-oddr-torus.json',
-    'scripts/generate-water-golden-v1.mjs',
-    'tests/unit/water-golden-v1-contract.test.js',
-  ]);
+test('one water contract: the pin names HexGol #227 as canonical and covers exactly the vendored files', () => {
+  const pin = loadPin();
+  assert.equal(pin.contract, CONTRACT);
+  assert.equal(pin.canonical, true);
+  assert.equal(pin.source.repo, 'marcohost33-maker/HexGol');
+  assert.equal(pin.source.pullRequest, 227);
+  assert.equal(pin.source.commit, PRODUCER_COMMIT);
+  assert.equal(pin.source.directory, CONTRACT_DIR);
+  assert.equal(pin.source.engineBlobSha, ENGINE_BLOB);
+  // Every vendored file is pinned and every pinned file is vendored; the profiles use exactly these.
+  const vendored = readdirSync(fromRoot(CONTRACT_DIR)).sort();
+  assert.deepEqual(Object.keys(pin.files).sort(), vendored);
+  assert.deepEqual(HEXGOL_WATER_PROFILES.map((p) => p.evidence).sort(), vendored.map((f) => `${CONTRACT_DIR}/${f}`));
+  // The former golhex-3d-only contract of the same version name must not come back.
+  assert.ok(!existsSync(fromRoot('contracts/golhex-water-golden-v1')), 'no second water contract "v1"');
 });
 
 test('exhaustive float32 lattices: range, -0 and mass budget at the two ends of [0, 1]', () => {

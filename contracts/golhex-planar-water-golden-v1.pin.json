@@ -1,0 +1,25 @@
+{
+  "contract": "golhex-planar-water-golden-v1",
+  "canonical": true,
+  "note": "Vendored copy of the canonical HexGol water contract (HexGol PR #227). golhex-3d consumes it as its parity oracle and does not define a water contract of its own. Do not edit these files: refresh them from the producer and update this pin.",
+  "source": {
+    "repo": "marcohost33-maker/HexGol",
+    "pullRequest": 227,
+    "commit": "8729b549f69fe99b9a3b4307bc7f77bf1338c8af",
+    "directory": "contracts/golhex-planar-water-golden-v1",
+    "generator": "scripts/generate-planar-water-golden.mjs",
+    "engineBlobSha": "631c07d4713922ad0f433ba408e36609dc148517"
+  },
+  "files": {
+    "water-oddr-edge.json": {
+      "gitBlobSha1": "edcf6ea672d3bc9e9489a2d537b9fdbed296e683",
+      "sha256": "13d3acb58c04a6d01cd159999b8f5c633627e4565dc81373fc1fbfd2a022332b",
+      "bytes": 16841
+    },
+    "water-oddr-torus.json": {
+      "gitBlobSha1": "ab23f5fb8b8fe1482f460e9576634102f47e278e",
+      "sha256": "4cc31435fbc46dec0e4d74606335e5b552e99ced9e4dc458df9c02b5f44e2867",
+      "bytes": 16381
+    }
+  }
+}

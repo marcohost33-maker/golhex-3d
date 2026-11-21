@@ -6,9 +6,11 @@
 // levelling inside a row) on float32 storage. This file is an independent TypeScript
 // consumer; "independent" means own code, own validation, own topology, NOT an own
 // algorithm: bit parity fixes the operation order. The gates that make the claim are
-//   - the vendored producer Golden Vectors (contracts/golhex-water-golden-v1/),
-//   - the CI job `producer`, which re-generates them with HexGol's production
-//     stepWater() and runs tools/hexgol-water-differential.mjs against it.
+//   - the canonical HexGol water contract golhex-planar-water-golden-v1 (HexGol PR #227),
+//     vendored byte for byte under contracts/golhex-planar-water-golden-v1/ with the
+//     provenance pin contracts/golhex-planar-water-golden-v1.pin.json,
+//   - the CI job `producer`, which re-generates it with HexGol's own generator and
+//     production stepWater() and runs tools/hexgol-water-differential.mjs against it.
 //
 // Claim boundary: not hydrodynamics, no units, no calibration (docs/WATER.md,
 // docs/ADR/ADR-005-wasser-modellwahl.md).
@@ -30,9 +32,9 @@ export interface HexGolWaterProfile {
 
 export const HEXGOL_WATER_PROFILES: readonly HexGolWaterProfile[] = Object.freeze([
   Object.freeze({ id: 'rval:water|odd-r|edge|float32', tag: 'water-oddr-edge', boundary: 'edge',
-    evidence: 'contracts/golhex-water-golden-v1/water-oddr-edge.json', support: 'opt-in-adapter' } as const),
+    evidence: 'contracts/golhex-planar-water-golden-v1/water-oddr-edge.json', support: 'opt-in-adapter' } as const),
   Object.freeze({ id: 'rval:water|odd-r|torus|float32', tag: 'water-oddr-torus', boundary: 'torus',
-    evidence: 'contracts/golhex-water-golden-v1/water-oddr-torus.json', support: 'opt-in-adapter' } as const),
+    evidence: 'contracts/golhex-planar-water-golden-v1/water-oddr-torus.json', support: 'opt-in-adapter' } as const),
 ]);
 
 export function hexGolWaterProfile(id: string): HexGolWaterProfile {
