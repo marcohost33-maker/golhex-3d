@@ -9,6 +9,37 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- ROADMAP-#9 Wasser (`docs/WATER.md`, `docs/ADR/ADR-005-wasser-modellwahl.md`): `src/engines/hexgol-water.ts`
+  mit `stepHexGolWater` (planar, bitgleich zum HexGol-Produktions-`stepWater`, Profile edge und torus,
+  nur registrierte Zeilen und exakte Topologie) und `stepHexGolWaterVolume` (geschichtete
+  3D-Erweiterung, Schichtausgleich `c <= 1/8`, 2D-Schnitt bitgleich, Schichtspiegelung bitgleich),
+  Diagnosen (`capacityBlocked` u.a.), exaktes Masse-Audit `waterMassAudit` gegen ein hergeleitetes
+  float32-Rundungsbudget. Produzenten-Vektoren `contracts/golhex-water-golden-v1/` aus
+  `contracts/producer/generate-water-golden-v1.mjs` (ruft nur `buildNeighbors` und `stepWater` der
+  Produktion). CI-Job `producer`: Vektoren mit `--check` neu erzeugt, Differentialtest
+  `tools/hexgol-water-differential.mjs` (480 Trajektorien x 32 Ticks, 120 Schnittlaeufe, 0 Abweichungen,
+  Detektionskontrolle 10/10). `tests/hexgol-water.test.ts` (26 Tests). Gepinnte Evidenz
+  `evidence/water/water-audit-v1.json` (`npm run evidence:water[:check]`, im Test nachgerechnet),
+  Mutationsprobe als Werkzeug `tools/water-mutation-probe.mjs` (26/28, arbeitet auf einer Kopie).
+  Haertung nach unabhaengiger Zweitlesung: Aufruferobjekte einmal gelesen (Kopie vor der Pruefung, Kern
+  rechnet auf der intern nachgebauten Tabelle), `-0` in der Ausgabe abgelehnt, `waterMassAudit` nimmt
+  Profil statt Tabelle und nur float32-Fuellstaende, Detektionskontrolle verlangt 10/10, Differentialtest
+  prueft den Engine-Blob, Generator importierbar und meldet fremde Dateien, Tests unabhaengig vom
+  Arbeitsverzeichnis, Driftangabe je Gittergroesse (bis 33 % des Budgets auf 2x1).
+  Zweite Runde: **Produzenten-Patch fuer HexGol** (`contracts/producer/hexgol-water-golden-v1.patch`,
+  Generator bytegleich in beiden Repos, HexGol-Suite mit Patch 794/794, CI wendet ihn auf den Pin an),
+  erschoepfende float32-Gittertests an beiden Enden von `[0, 1]` (131.072 Schritte), Vektoren ohne
+  konsumentenseitige Herkunftsfelder neu erzeugt, `tests/hexgol-water.test.ts` jetzt 28 Tests.
+  **Vertrag A (2026-11-21):** Es gibt nur einen Wasser-Vertrag. Kanonisch ist HexGols
+  `golhex-planar-water-golden-v1` (HexGol #227); er ist bytegleich vendort
+  (`contracts/golhex-planar-water-golden-v1/`, Pin `contracts/golhex-planar-water-golden-v1.pin.json` mit
+  Repo, PR, Merge-Commit `420c7e0` (Blobs gleich dem geprueften Kopf `8729b549`), Git-Blob, sha256 und Groesse je Datei) und ist das Paritaets-Orakel. Der
+  eigene `contracts/golhex-water-golden-v1/`, sein Generator und der Produzenten-Patch sind entfernt;
+  CI-Job `producer` vergleicht die Kopie mit HexGol #227 und laesst HexGols Generator `--check` laufen.
+- `compliance/` als Entwurf gefuellt (Threat-Model, Daten-Klassifikation Vorschlag T1, Audit-Log);
+  CI: `persist-credentials: false` auch in den Jobs `test` und `oracle`.
+  `inventar/README.md` ausgefuellt. `step()` bleibt PLACEHOLDER.
+
 - ROADMAP-#4/#6 Three.js-Renderer (`docs/VIEWER.md`): `src/view/instanced-frame.ts` (ein festes
   `InstancedMesh`, `applyFrame` kopiert je Tick nur Matrizen/Farben und rechnet die Bounding-Sphere
   neu; geschlossene, enge Startansicht fuer alle Ticks), `viewer/app.ts` (Worker-Tick-Loop mit

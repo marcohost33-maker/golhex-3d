@@ -17,7 +17,7 @@ Fassung liefert die Stufen 1 (zweite Totalistik-Regel) und 2 (Box-Torus).
 | 3 | INT (Callahan o/m/p) | - | - | - | offen |
 | 4 | Farbsemantik (QuadLife, Modifier) | - | - | - | offen |
 | 5 | A1-A5 / Watzlawick / System | - | - | - | offen |
-| 6 | rval (Reiter/Wasser) | - | - | - | offen, eigene numerische Vertraege |
+| 6 | rval (Reiter/Wasser) | Wasser: `contracts/golhex-planar-water-golden-v1/` (kanonisch HexGol #227, vendort) | 6x6, 0..12 | Genauigkeit/Rand: Tick 1 | **Wasser belegt** (2026-11-19, float32-Vertrag von HexGol, `docs/WATER.md`); Reiter/Schnee offen |
 
 `src/engines/hexgol-planar.ts` fuehrt die Zeilen als festes Register (`HEXGOL_PLANAR_PROFILES`). Der
 Schritt ist generisch-totalistisch, akzeptiert aber **nur** registrierte Zeilen. Regel, Label,
@@ -117,7 +117,7 @@ gegen das Profil geprueft, Geburtenzaehlung ohne Zelle 0. Jeder Mutant macht min
 
 ## Was das nicht belegt
 
-- INT, Farbsemantik, Modifier, rval, andere Rahmenformen (Kreis, Hexagon, ...), Torus mit Masken.
+- INT, Farbsemantik, Modifier, rval ausser Wasser (`docs/WATER.md`), andere Rahmenformen (Kreis, Hexagon, ...), Torus mit Masken.
 - Keine 3D-Dynamik. `step()` bleibt PLACEHOLDER, bis die Matrix ausdruecklich benennt, welche Zeilen
   produktiv unterstuetzt sind und das CI jede davon belegt (Issue #22, Promotion-Schwelle).
 - Gegenbeispiele sind je ein Seed. Das ist ein Diskriminierungs-, kein Vollstaendigkeitsnachweis.

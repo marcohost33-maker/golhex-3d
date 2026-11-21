@@ -32,7 +32,7 @@ auditieren / verbessern). Siehe `00_landkarte/README.md`.
 - **Google Drive** `G:/Meine Ablage/Vero/` = kanonische Wissens-/Evidenz-Ablage (Rückverweis).
 
 ## Status
-Stand 2026-11-10 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
+Stand 2026-11-19 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 
 - **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004, FVM-Operator, Roadmap).
 - **M1:** Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2, `docs/HEXGOL_PLANAR_PARITY_V1.md`);
@@ -43,6 +43,10 @@ Stand 2026-11-10 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
   GitHub-Issue-Nummer. Offen: Sicht-Gate des Viewers (Optik = Marco).
 - **M2 (#8):** FVM mit exaktem CFL-/Maximumprinzip-Praedikat, exakten binary64-Masse-/Energie-Audits,
   Isotropie- und Neumann-Rand-V&V (`docs/FVM_operator.md`, `docs/FVM_neumann_VV.md`).
+- **M2 (ROADMAP-#9):** Wasser als opt-in-Adapter: HexGol-`stepWater` bitgleich nachgebaut (Produzenten-Vektoren +
+  Differentialtest im CI), geschichtete 3D-Erweiterung mit bitgleichem 2D-Schnitt und exaktem
+  Masse-Audit gegen ein float32-Rundungsbudget (`docs/WATER.md`, Modellwahl `docs/ADR/ADR-005-wasser-modellwahl.md`).
+  Kein Hydrodynamik-Claim.
 - **M2 (#10):** Event-Sourcing + A/B-Replay der FVM: kanonischer Event-Log, Hash je Checkpoint,
   erster divergenter Checkpoint, Differenzfeld-Ansicht (SVG), Labels; exaktes Kontraktions-Zertifikat (`docs/EVENT_REPLAY.md`).
 - **M3 (#11-#13):** Surface Nets auf dem Prismen-Dual, kombinatorisches Manifold-Gate, exaktes
@@ -57,7 +61,8 @@ Stand 2026-11-10 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 `npm run evidence:mesh`, Drift pruefen: `npm run evidence:mesh:check`. L1-Objekt-Evidenz
 (Zahlenfeld -> Hexsaeulen -> GLB): `npm run evidence:object` / `npm run evidence:object:check`. A/B-Replay-Evidenz: `npm run evidence:replay` /
 `npm run evidence:replay:check`. Instanz-/Tick-Evidenz (Viewer-Datenvertrag): `npm run evidence:instances` /
-`npm run evidence:instances:check`. Browser-Worker-Gate (lokal, braucht Chromium fuer das gepinnte Playwright):
+`npm run evidence:instances:check`. Wasser-Evidenz (Masse-Audit): `npm run evidence:water` /
+`npm run evidence:water:check`. Browser-Worker-Gate (lokal, braucht Chromium fuer das gepinnte Playwright):
 `npm run verify:browser-worker`. Viewer (Offline-Einzeldatei): `npm run build:viewer`, oeffnen
 `build/viewer/golhex-3d-viewer.html`; Browser-Gate `npm run verify:viewer`. Druck-Score (Tool3D-Print,
 lokal, gepinnt): `npm run export:print`, dann `research/tool3d_print_score.py` (`docs/PRINT_SCORE.md`).
@@ -72,6 +77,8 @@ lokal, gepinnt): `npm run export:print`, dann `research/tool3d_print_score.py` (
 - `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze, Falsifikations-Lineage.
 - `L1_FIELD_OBJECT.md` — Zahlenfeld `v2(3n+1)` (ROADMAP-#7) + Hoehenfeld -> geschlossenes Saeulen-Netz (ROADMAP-#6 Backend).
 - `HEXGOL_PLANAR_PARITY_V2.md` — Profilmatrix Stufe 1+2 (H:B2/S35 edge, H:B2/S34 Torus), Produzenten-Patch, CI-Nachbau (Issue #22).
+- `WATER.md` — HexGol-Wasser: planare Paritaet, geschichtete 3D-Erweiterung, Schranken (ROADMAP-#9).
+- `ADR/ADR-005-wasser-modellwahl.md` — Wasser-Modellwahl und Schnittvertrag (PROPOSED).
 - `HEXGOL_PLANAR_PARITY_V1.md` — Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2).
 - `PRINT_SCORE.md` — Tool3D-Print-Validator-Score der GLB-Exporte (ROADMAP-#13 DoD).
 - `VIEWER.md` — Three.js-Renderer: ein `InstancedMesh`, Offline-Einzeldatei mit Hash-CSP, Browser-Gates (ROADMAP-#4/#6).
