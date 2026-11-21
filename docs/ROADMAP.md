@@ -90,8 +90,8 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
   reproduziert die 2D-Engine (Paritaet), 3D-Masse erhalten.
   - **Umgesetzt als opt-in-Adapter (2026-11-19, `docs/WATER.md`, `docs/ADR/ADR-005-wasser-modellwahl.md`):**
     eigener Konsument der HexGol-Wasserregel (`src/engines/hexgol-water.ts`), **bitgleich** zum
-    Produktions-`stepWater` (Produzenten-Vektoren edge 8x7 und torus 6x6, je 13 Checkpoints mit
-    Gegenbeispiel; Differentialtest im CI-Job `producer`: 480 Trajektorien x 32 Ticks, 0 Abweichungen).
+    Produktions-`stepWater` (kanonischer HexGol-Vertrag `golhex-planar-water-golden-v1` aus HexGol #227,
+    edge und torus 6x6, je 13 Checkpoints mit Gegenbeispiel, vendort mit Herkunfts-Pin; Differentialtest im CI-Job `producer`: 480 Trajektorien x 32 Ticks, 0 Abweichungen).
     3D als geschichtete Erweiterung: jede Schicht nimmt den planaren Schritt, dazu ein paariger
     Schichtausgleich (`c <= 1/8`). **Schnitt bitgleich zur 2D-Engine** (eine Schicht, `c = 0`,
     schichtgleiches Volumen; zusaetzlich 120 Laeufe direkt gegen den Produzenten), Schichtspiegelung
@@ -101,8 +101,7 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Zweitlesung 2026-11-19: kein Paritaets-, Bereichs- oder Budgetfehler, 11 Befunde behoben (`docs/WATER.md`).
     **Offen:** Ratifizierung der Modellwahl (ADR-005: Schwerkraft im Blatt, nicht entlang der
     Saeulenachse) = Marco; z-Schwerkraft-Modell (R02-Forschung) ist `NOT_EQUIVALENT` zur 2D-Engine und
-    braucht einen eigenen Vertrag; Produzenten-Patch `contracts/producer/hexgol-water-golden-v1.patch` in
-    HexGol anwenden (`git am`, bereit: volle HexGol-Suite mit Patch 794/794), danach Pin verschieben;
+    braucht einen eigenen Vertrag; nach dem Merge von HexGol #227 beide Vertrags-Pins auf den Merge-Commit;
     Viewer-/Worker-Anbindung; Rundungsbudget maschinell pruefen. Keine Hydrodynamik-Aussage.
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
   identische Event-Liste -> identischer Hash; Ergebnis-Labels sensitive/unstable/stochastic

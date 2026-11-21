@@ -11,8 +11,10 @@ Liefert zwei Dinge:
 2. **3D:** eine geschichtete Erweiterung, deren Schnitt die 2D-Engine **bitgleich** reproduziert und deren
    Masse bis auf ein hergeleitetes float32-Rundungsbudget erhalten bleibt. Das ist das DoD von ROADMAP-#9.
 
-Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (28 Tests). Vertraege:
-`contracts/golhex-water-golden-v1/`. Produzentenlauf: `contracts/producer/generate-water-golden-v1.mjs`.
+Code: `src/engines/hexgol-water.ts`. Tests: `tests/hexgol-water.test.ts` (28 Tests). Vertrag: der
+**kanonische HexGol-Vertrag** `golhex-planar-water-golden-v1` aus HexGol #227, hier bytegleich vendort unter
+`contracts/golhex-planar-water-golden-v1/` mit Herkunfts-Pin `contracts/golhex-planar-water-golden-v1.pin.json`.
+golhex-3d fuehrt **keinen eigenen** Wasser-Vertrag (Entscheid Vertrag A, 2026-11-21).
 Differentialtest: `tools/hexgol-water-differential.mjs`. Evidenz: `evidence/water/water-audit-v1.json`
 (`npm run evidence:water` / `evidence:water:check`, im Test bytegleich nachgerechnet). Mutationsprobe:
 `tools/water-mutation-probe.mjs`.
@@ -39,40 +41,41 @@ Speichern.
 
 | Profil | Golden Vector | Gitter, Ticks | Gegenbeispiel (erster abweichender Tick) |
 |---|---|---|---|
-| `rval:water\|odd-r\|edge\|float32` | `water-oddr-edge.json` (sha256 `3dcf472d...`) | 8x7, 0..12 | Rand torus: Tick 1 |
-| `rval:water\|odd-r\|torus\|float32` | `water-oddr-torus.json` (sha256 `9afb28d2...`) | 6x6, 0..12 | Rand edge: Tick 1 |
+| `rval:water\|odd-r\|edge\|float32` | `water-oddr-edge.json` (sha256 `13d3acb5...`) | 6x6, 0..12 | Genauigkeit (`Float64Array`-Puffer): Tick 1 |
+| `rval:water\|odd-r\|torus\|float32` | `water-oddr-torus.json` (sha256 `4cc31435...`) | 6x6, 0..12 | Rand edge: Tick 1 |
 
-- Der Generator ruft nur `buildNeighbors()` und `stepWater()` der Produktion auf (mit dem
-  Doppelpuffer-Protokoll der App) und enthaelt keine Wasserlogik. Er prueft den Engine-Blob und verweigert
-  bei einem anderen Blob ("v2 schneiden, nicht v1 auffrischen").
-- Zustaende stehen als float32-Bitmuster (little-endian, hex) in der Datei, jeder Checkpoint mit sha256.
-- Seed ohne PRNG: `w = 1` in den zwei untersten Zeilen, sonst `((7*i + 3*row) mod 9) / 8`. Der Konsumententest
-  verlangt, dass der Vektor Schwerkraft, Kapazitaetssperre, Bodenlage und Zeilenausgleich wirklich durchlaeuft.
-- **Herkunftsstufe:** "Produktions-Engine am gepinnten Blob, CI-Nachlauf, **Produzenten-Patch bereit**". Das
-  ist noch eine Stufe unter den planaren v2-Vektoren ("Produzenten-PR gemergt"); der fehlende Schritt ist
-  ein `git am` in HexGol (Marco). Schreibzugriff auf HexGol gab es in der Bausitzung nicht.
-- **Produzenten-Patch (Muster `producer-patch-und-ci-nachbau`):** `contracts/producer/hexgol-water-golden-v1.patch`
-  (sha256 `923051d0...`, im Test gepinnt). Er fuegt in HexGol den Generator (`scripts/`), beide Vektoren,
-  einen Vitest-Vertragstest und einen README-Abschnitt hinzu und beruehrt **keinen** Engine- oder
-  App-Code (der Test laesst nur diese fuenf Dateien zu). Der Generator ist **eine** Datei, bytegleich in
-  beiden Repos (sha256 `fb0c8548...`): in HexGol nimmt er die eigene Engine, hier `--hexgol <Checkout>`.
-  Mit Patch laeuft **HexGols volle Suite: 50 Dateien, 794/794** (783 + 11 neue; lokal 2026-11-19 mit HexGols
-  eigener Toolchain inkl. Typecheck). Der CI-Job `producer` wendet den Patch bei jedem Lauf auf den Pin an
-  und verlangt Generator und Vektoren bytegleich. Nach dem Merge in HexGol: Pin verschieben, `git apply`
-  durch `cmp` ersetzen (wie bei v2).
-- Der Engine-Commit `15a1be0` (letzte Aenderung des Blobs) ist gegen die HexGol-Historie nachgeprueft, und
-  HexGols `main` stand am 2026-11-19 weiter auf dem Pin `cc49444`.
+- **Ein Vertrag, nicht zwei.** Bis 2026-11-21 fuehrte dieser PR einen eigenen Vertrag gleicher Version
+  (`golhex-water-golden-v1`, edge 8x7 / torus 6x6) samt Produzenten-Patch fuer HexGol. Fuer denselben
+  Engine-Blob `631c07d` waere das ein zweiter "v1" gewesen. Er ist entfernt; die einzige Abdeckung, die
+  #227 nicht hat (edge 8x7: nicht quadratisch, ungerade Zeilenzahl), pruefen gegen die Produktion weiter der
+  Differentialtest im CI (edge bis 12x12, darunter 8x7) und die Zufallstests ohne Produzenten.
+- Generator und Rezept gehoeren HexGol (`scripts/generate-planar-water-golden.mjs`, Beschreibung im
+  HexGol-`contracts/README.md`): nur `buildNeighbors()` und `stepWater()` der Produktion, Engine-Blob gepinnt.
+- Zustaende als binary32-Bitmuster (`wBits`, uint32 je Zelle), `stateSha256` ueber `uint32le(tick)` und die
+  Zellen als float32le; Seed als explizite `[row, col, value]`-Tripel, kein PRNG.
+- **Pin:** `contracts/golhex-planar-water-golden-v1.pin.json` nennt Repo, PR #227, Commit `8729b549`, Git-Blob,
+  sha256 und Groesse je Datei. Der Test vergleicht die vendorten Bytes damit; geaenderte Bytes ohne
+  Pin-Update fallen. **Herkunftsstufe:** "Produzenten-PR offen (HexGol #227), CI-Nachlauf am PR-Kopf".
+  Nach dem Merge von #227: beide Pins (Datei und `HEXGOL_WATER_COMMIT` im CI) auf den Merge-Commit setzen;
+  bei unveraendertem Engine-Blob duerfen sich die Fixtures nicht aendern.
+- **Abdeckungsluecke (gemessen 2026-11-21):** Der kanonische Torus-Vektor loest die Kapazitaetssperre nie aus
+  (edge: 2-mal). Der Test haelt das als Erwartung fest; belegt ist der Zweig durch den edge-Vektor und den
+  Differentialtest.
+- Das edge-Gegenbeispiel (`Float64Array`-Puffer) kann dieser Konsument nicht nachrechnen, er nimmt nur
+  `Float32Array` an; der Test prueft, dass er es ablehnt und dass der Hash vom Checkpoint abweicht. Das
+  Torus-Gegenbeispiel (edge-Tabelle) rechnet er nach und trifft den Hash des Produzenten.
+- Der Engine-Commit `15a1be0` (letzte Aenderung des Blobs) ist gegen die HexGol-Historie nachgeprueft.
 
 ## Gates
 
 Im Job `test` (`tests/hexgol-water.test.ts`):
 
-1. Vendorte Bytes = gepruefter sha256, Schema, Produzent, Blob, Pin; Checkpoint-Hashes nachgerechnet; 13
-   verschiedene Zustaende.
+1. Vendorte Bytes = Pin-Datei (sha256, Git-Blob, Groesse), Schema, Produzent, Blob; Checkpoint-Hashes
+   nachgerechnet; Tick 0 = Seed; 13 verschiedene Zustaende.
 2. Topologie unabhaengig nachgebaut und gleich der Produzententabelle.
 3. Jeder Checkpoint bitgleich reproduziert.
-4. Positivkontrolle des Gegenbeispiels: Der Konsument rechnet den Kontrastrand selbst, weicht am notierten
-   Tick ab und trifft den Hash des Produzenten.
+4. Gegenbeispiele: Torus - der Konsument rechnet den Kontrastrand selbst, weicht am notierten Tick ab und
+   trifft den Hash des Produzenten; edge (`Float64Array`) - abgelehnt, Hash verschieden.
 5. Negativkontrollen: fremde Tabelle, Profil ausserhalb der Matrix, kein `Float32Array`, Laenge, `NaN`,
    `Infinity`, Werte ausserhalb `[0, 1]`, `-0`, nicht ganzzahlige Tabelleneintraege, Tick. Torus nur im
    wohlgeformten Bereich: ungerade Zeilenzahl, weniger als 4 Zeilen und weniger als 3 Spalten werden
@@ -84,12 +87,13 @@ Im Job `test` (`tests/hexgol-water.test.ts`):
    zwei Schichtnachbarn ueber alle Werte `k * 2^-149` und `1 - k * 2^-24` (`k = 0..7`), `c` = 1/8 und 0,1:
    131.072 Schritte, keine Bereichsverletzung, kein `-0`, Budget gehalten. Das deckt den Subnormalbereich
    ab, den das Argument ueber relative Fehler nicht erfasst.
-8. Produzenten-Artefakte (Generator, Patch) per sha256 gepinnt und untereinander konsistent.
+8. Genau ein Wasser-Vertrag: Pin nennt HexGol #227 als kanonisch, deckt genau die vendorten Dateien, die
+   Profile zeigen genau darauf; ein Verzeichnis `contracts/golhex-water-golden-v1` laesst den Test fallen.
 
-Im Job `producer` (gegen HexGol @ `cc49444`):
+Im Job `producer` (Engine gegen HexGol @ `cc49444`, Vertrag gegen HexGol #227 @ `8729b549`, gleicher Blob):
 
-9. Der Generator erzeugt beide Vektoren mit `--check` bytegleich neu; der Produzenten-Patch laesst sich
-   anwenden und liefert denselben Generator und dieselben Vektoren.
+9. Die vendorten Fixtures sind gleich denen in HexGol #227 (`diff -r`), und HexGols Generator erzeugt sie mit
+   `--check` bytegleich neu.
 10. **Differentialtest:** 480 Trajektorien zu je 32 Ticks (edge 1x1..12x12, torus 4x3..10x12, fester
    PRNG-Seed 20261119, die Haelfte mit Rundungs-Stresswerten wie `1 - 2^-24`, `2^-149`, Schwellennachbarn),
    Produzent und Konsument nebeneinander, Vergleich der float32-Bitmuster je Tick: **0 Abweichungen**.
@@ -170,6 +174,9 @@ Schichtausgleich zaehlen **Fluesse ungleich null**, nicht geaenderte Werte: Ein 
 halbes ulp sein und den gespeicherten Wert unveraendert lassen. Diagnosen wirken nie auf den Zustand.
 
 ## Mutationsprobe (2026-11-19): 26/28
+
+Wiederholt 2026-11-21 nach dem Wechsel auf den kanonischen Vertrag (HexGol #227): wieder 26/28, kein Mutant
+nur vom Produzenten-Gate gefunden (`caughtOnlyByProducerGate: []`).
 
 `node tools/water-mutation-probe.mjs --hexgol <HexGol-Checkout>` arbeitet auf einer Kopie der Quellen,
 prueft zuerst, dass die unveraenderte Kopie gruen ist, und weist beide Gates getrennt aus.

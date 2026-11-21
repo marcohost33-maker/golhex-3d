@@ -30,6 +30,12 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   Generator bytegleich in beiden Repos, HexGol-Suite mit Patch 794/794, CI wendet ihn auf den Pin an),
   erschoepfende float32-Gittertests an beiden Enden von `[0, 1]` (131.072 Schritte), Vektoren ohne
   konsumentenseitige Herkunftsfelder neu erzeugt, `tests/hexgol-water.test.ts` jetzt 28 Tests.
+  **Vertrag A (2026-11-21):** Es gibt nur einen Wasser-Vertrag. Kanonisch ist HexGols
+  `golhex-planar-water-golden-v1` (HexGol #227); er ist bytegleich vendort
+  (`contracts/golhex-planar-water-golden-v1/`, Pin `contracts/golhex-planar-water-golden-v1.pin.json` mit
+  Repo, PR, Commit `8729b549`, Git-Blob, sha256 und Groesse je Datei) und ist das Paritaets-Orakel. Der
+  eigene `contracts/golhex-water-golden-v1/`, sein Generator und der Produzenten-Patch sind entfernt;
+  CI-Job `producer` vergleicht die Kopie mit HexGol #227 und laesst HexGols Generator `--check` laufen.
 - `compliance/` als Entwurf gefuellt (Threat-Model, Daten-Klassifikation Vorschlag T1, Audit-Log);
   CI: `persist-credentials: false` auch in den Jobs `test` und `oracle`.
   `inventar/README.md` ausgefuellt. `step()` bleibt PLACEHOLDER.

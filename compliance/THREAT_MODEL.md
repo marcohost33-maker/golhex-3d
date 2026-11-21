@@ -17,7 +17,7 @@ Konto, keine Telemetrie im Laufzeitpfad.
 | Hauptthread <-> Web Worker | Tick-Protokoll `golhex-tick-protocol-v1` | Validierung, Anfrage-IDs, Recycle-Besitz | `docs/L1_FIELD_OBJECT.md`, `tests/tick-worker.test.ts` |
 | Viewer-HTML -> Browser | Offline-Einzeldatei | reine Hash-CSP (`default-src 'none'`, `connect-src 'none'`), Trusted Types, Live-Proben | `docs/VIEWER.md` |
 | Repo -> vendorte Vertraege | Produzenten-Vektoren (JSON) | sha256 je Datei im Test gepinnt, Generator im CI nachgerechnet | `contracts/`, CI-Job `producer` |
-| CI -> fremder Code | HexGol-Checkout am gepinnten Commit; **Node-Code daraus wird ausgefuehrt** (Engine, Generatoren), ein vendorter Patch wird angewandt | Pin per Commit-SHA, Engine-Blob-Pruefung, `permissions: contents: read`, `persist-credentials: false`, Actions per SHA gepinnt | `.github/workflows/ci.yml` |
+| CI -> fremder Code | HexGol-Checkout am gepinnten Commit; **Node-Code daraus wird ausgefuehrt** (Engine, Generatoren); zweiter Checkout am Kopf von HexGol #227 fuer den Wasser-Vertrag | Pin per Commit-SHA, Engine-Blob-Pruefung, `permissions: contents: read`, `persist-credentials: false`, Actions per SHA gepinnt | `.github/workflows/ci.yml` |
 | CI -> Paketquellen | npm, PyPI | `npm ci --ignore-scripts` mit Lockfile; `pip --require-hashes --only-binary` | `.github/workflows/ci.yml`, `research/requirements.txt` |
 
 ## Untrusted Inputs
@@ -25,8 +25,8 @@ Konto, keine Telemetrie im Laufzeitpfad.
 - Zustaende, Tabellen und Optionen an den Adaptern und am Tick-Protokoll (siehe oben).
 - Der HexGol-Checkout im CI: gleicher Owner, aber anderes Repo. Ein kompromittierter Pin wuerde im
   CI-Job `producer` Code mit Lesezugriff auf dieses Repo ausfuehren. Der Pin ist ein Commit-SHA, kein Branch.
-- Vendorte Patches (`contracts/producer/*.patch`): Der Wasser-Patch ist im Test per sha256 gepinnt und
-  darf laut Test nur fuenf Vertragsdateien beruehren.
+- Vendorter Wasser-Vertrag (`contracts/golhex-planar-water-golden-v1/`): Bytes per Pin-Datei (sha256,
+  Git-Blob) im Test gepinnt, im CI gegen HexGol #227 per `diff -r` und Generator `--check` nachgeprueft.
 - Dependabot-PRs (Toolchain, Actions): Review vor Merge, `--ignore-scripts`.
 
 ## Assets & Credentials
