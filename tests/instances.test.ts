@@ -168,3 +168,18 @@ test('P1: a layout whose prism extent overflows float32 is refused (no silent In
   const m = writeInstanceMatrices(new Float64Array(16).fill(1), layout, new Float32Array(16 * MATRIX_STRIDE));
   assert.ok(m.every(Number.isFinite));
 });
+
+test('Issue #39 F3: a height > 0 that rounds to 0 in float32 collapses like an exact 0', () => {
+  const layout = createInstanceLayout({ width: 2, height: 1, depth: 1 }, 1);
+  const out = new Float32Array(2 * MATRIX_STRIDE);
+  writeInstanceMatrices(Float64Array.from([1e-46, 0]), layout, out);
+  assert.equal(Math.fround(1e-46), 0, 'premise: 1e-46 is below the smallest float32 subnormal');
+  for (let i = 0; i < 2; i += 1) {
+    const o = i * MATRIX_STRIDE;
+    assert.deepEqual([out[o], out[o + 5], out[o + 10]], [0, 0, 0], `instance ${i}: zero linear part`);
+    assert.equal(out[o + 15], 1);
+  }
+  // The smallest positive float32 height still renders: scale a, height 2^-149.
+  writeInstanceMatrices(Float64Array.from([2 ** -149, 0]), layout, out);
+  assert.deepEqual([out[0], out[5], out[10]], [1, 2 ** -149, 1]);
+});

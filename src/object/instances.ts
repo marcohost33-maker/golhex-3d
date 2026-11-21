@@ -122,7 +122,8 @@ function assertBuffer(name: string, buffer: Float32Array, length: number): void 
  * Writes one column-major 4x4 matrix per cell into `out`:
  *   [a 0 0 0 | 0 h 0 0 | 0 0 a 0 | cx 0 cz 1]
  * i.e. scale (a, h, a) then translate to the cell centre. A cell with height 0
- * gets a zero linear part (collapsed to its centre, nothing rasterised), so the
+ * (exactly 0, or > 0 but 0 after float32 rounding) gets a zero linear part
+ * (collapsed to its centre, nothing rasterised), so the
  * instance count stays fixed and no z-fighting flat cap appears.
  * Fails closed on negative, non-finite or float32-overflowing heights.
  */
@@ -138,7 +139,10 @@ export function writeInstanceMatrices(heights: Float64Array, layout: InstanceLay
     if (!Number.isFinite(h) || h < 0) throw new RangeError(`height ${i} must be finite and >= 0`);
     const hf = Math.fround(h);
     if (!Number.isFinite(hf)) throw new RangeError(`height ${i} is not representable as float32`);
-    const s = h === 0 ? 0 : a;
+    // Decided on the float32 value (Issue #39 F3): a height > 0 that rounds to
+    // 0 in float32 (e.g. 1e-46) collapses like an exact 0 instead of leaving a
+    // flat, z-fighting cap scaled (a, 0, a).
+    const s = hf === 0 ? 0 : a;
     const o = i * MATRIX_STRIDE;
     out.fill(0, o, o + MATRIX_STRIDE);
     out[o] = s;

@@ -41,5 +41,6 @@ contradicts its colour (age 0 exactly for empty cells), and a surviving cell at 
 
 1. v1 transition parity (implemented);
 2. explicit odd-r <-> axial masked topology parity (implemented for edge rectangle);
-3. broader rule/profile and boundary/shape vector matrix;
+3. broader rule/profile and boundary/shape vector matrix (stages 1+2 done 2026-11-10: H:B2/S35 edge and
+   H:B2/S34 torus, `docs/HEXGOL_PLANAR_PARITY_V2.md`; INT, colour, modifiers, rval open);
 4. only then wire a production adapter into the 3D simulation entry point.

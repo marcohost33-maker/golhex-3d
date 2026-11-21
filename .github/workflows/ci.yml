@@ -20,6 +20,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run ci
+      # The offline viewer HTML is byte-reproducible from the commit (pin: evidence/view/viewer-build.json).
+      - run: npm run build:viewer:check
       # Committed exact-oracle fixture == fresh run of its generator (ENG06 R11).
       - run: python3 -I evidence/fvm-exact/exact_oracle.py --check evidence/fvm-exact/exact-oracle-vectors.json
 
@@ -36,3 +38,43 @@ jobs:
           python-version: '3.12'
       - run: 'python -m pip install --require-hashes --only-binary=:all: -r research/requirements.txt'
       - run: python -I research/fvm_neumann_oracle.py --check
+
+  producer:
+    # Independent producer re-run (Issue #22): the HexGol Golden Vectors are recomputed
+    # by HexGol's own production engine at a pinned public commit. v1 with the
+    # unmodified producer script; v2 with the producer generator merged in HexGol #222
+    # (cc49444), which must equal the vendored generator copy and fixtures byte for byte.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HEXGOL_COMMIT: cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: marcohost33-maker/HexGol
+          ref: ${{ env.HEXGOL_COMMIT }}
+          path: hexgol
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Producer pin
+        run: test "$(git -C hexgol rev-parse HEAD)" = "$HEXGOL_COMMIT"
+      - name: v1 producer re-run is byte-identical to the vendored contract
+        run: |
+          node hexgol/scripts/generate-planar-golden.mjs > "$RUNNER_TEMP/v1.json"
+          cmp "$RUNNER_TEMP/v1.json" contracts/golhex-planar-golden-v1.json
+      - name: merged v2 producer equals the vendored generator and fixtures
+        run: |
+          cmp hexgol/scripts/generate-planar-golden-v2.mjs contracts/producer/generate-planar-golden-v2.mjs
+          diff -r hexgol/contracts/golhex-planar-golden-v2 contracts/golhex-planar-golden-v2
+      - name: v2 producer re-run reproduces every vendored profile
+        run: node hexgol/scripts/generate-planar-golden-v2.mjs --check contracts/golhex-planar-golden-v2
+      - name: Build the consumer for the differential test
+        run: npm ci --ignore-scripts && npm run build
+      - name: Differential test consumer vs producer (random seeds, all matrix rows, table sweep)
+        run: node tools/hexgol-differential.mjs --hexgol hexgol

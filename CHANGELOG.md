@@ -9,6 +9,62 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- ROADMAP-#4/#6 Three.js-Renderer (`docs/VIEWER.md`): `src/view/instanced-frame.ts` (ein festes
+  `InstancedMesh`, `applyFrame` kopiert je Tick nur Matrizen/Farben und rechnet die Bounding-Sphere
+  neu; geschlossene, enge Startansicht fuer alle Ticks), `viewer/app.ts` (Worker-Tick-Loop mit
+  Recycling, Drag/Zoom/Reset, Zurueck, Schliessen), Offline-Einzeldatei `tools/build-viewer.mjs`
+  mit reiner Hash-CSP (kein `'unsafe-inline'`, schliesst GHEX-17-01) und bytegleich gepinntem Build
+  (CI), Browser-Gate `tools/viewer-check.mjs` (G1-G10 + N1, Mutationsprobe 6/6), Node-Gates
+  `tests/viewer-frame.test.ts` (Mutationsprobe 3/3). Referenzszene nach
+  `src/object/reference-scene.ts` (browser-tauglich). devDependencies `esbuild` 0.28.2 und
+  `playwright` 1.63.0 exakt gepinnt.
+
+- ROADMAP-#13 DoD: Tool3D-Print-Validator-Score (`docs/PRINT_SCORE.md`): `tools/export-print-glbs.mjs`
+  (deterministische Pruef-GLBs), `research/tool3d_print_score.py` (echte Tool3D-Gates `mesh_ok` und
+  `printability_ok`, Tool3Ds eigene Zusammensetzung und strikte Release-Entscheidung, 4 Profile, Pin
+  `tool3d-print@1811a7b` fail-closed, deklarierter Rahmen/Massstab, 3 Negativkontrollen), Evidenz
+  `evidence/print/tool3d-print-score.json`.
+- Viewer nach GPT-6-Adjudikation 2026-11-10: Vollbild des ganzen Viewers auf Nutzeraktion
+  (feature-detektiert, `webkit`-Fallback, auf iPhone verborgen), Pause im Hintergrund
+  (`visibilitychange`) mit Fortsetzen, Safe-Area (`viewport-fit=cover`, `env(safe-area-inset-*)`,
+  `100dvh`). Browser-Gate v3 mit G15 Vollbild, G16 Lebenszyklus (Ereignis simuliert), G17 Safe-Area
+  (CDP-Insets); Mutationsprobe 3/3.
+
+- Issue #22 Stufe 1+2 (`docs/HEXGOL_PLANAR_PARITY_V2.md`): Profilmatrix `HEXGOL_PLANAR_PROFILES` mit
+  `H:B2/S35` edge und `H:B2/S34` Box-Torus neben v1; `stepHexGolPlanar` generisch-totalistisch, aber nur
+  fuer registrierte Zeilen; unabhaengiger Torus-Nachbau `buildHexGolOddRTorusNeighborTable` (288 Tabellen
+  gegen den Produzenten gleich); vendorte Produzenten-Vektoren v2 je Profil mit Gegenbeispiel;
+  Produzenten-Generator + `git am`-Patch fuer HexGol; Tests mit Positiv- und Negativkontrollen
+  (Mutationsprobe 6/6); CI-Job `producer` rechnet v1 und v2 mit HexGol @ `cc49444` (Merge von HexGol #222) nach.
+  Haertung nach Selbstpruefung: Torus nur im wohlgeformten Bereich (gerade Zeilen >= 4, Spalten >= 3,
+  strukturelle Symmetriepruefung; Produzenten-Torus ist bei ungerader Zeilenzahl asymmetrisch),
+  `support`-Feld je Zeile mit Gate gegen `step()`, differentieller Test Konsument vs Produzent im CI
+  (1050 Trajektorien, 354 Tabellen, Detektionskontrolle), Produzenten-Patch mit README-Abschnitt,
+  volle HexGol-Suite mit Patch 783/783.
+
+### Fixed
+
+- Codex-Review #40 (2026-11-19): Profilabgleich ueberspringt keine Luecken duennbesetzter Regel-Arrays mehr
+  (vorher passte `birth: new Array(1)` auf `[2]`); ein Worker-Fehler nach der ersten Antwort schaltet den Viewer
+  fail-closed (Anfragen weisen sofort ab, Simulationsknoepfe gesperrt) statt neue Anfragen haengen zu lassen;
+  Browser-Gate v4 mit G18. Je ein Regressionstest bzw. Gate, beide Mutanten rot.
+- Viewer-Haertung nach kritischer Selbstpruefung (2026-11-10, `docs/VIEWER.md` Entscheidungen 7-10):
+  Fehlerantworten und `Schliessen` beenden wartende Anfragen (vorher blieb ein Promise bei einer
+  Fehlerantwort offen); ein Worker, der asynchron beim Laden scheitert, faellt auf den Hauptthread
+  zurueck (vorher leerer Viewer); nach WebGL-Kontextverlust wird neu gezeichnet; Trusted Types
+  erzwungen (`require-trusted-types-for 'script'`, eine einmalige Blob-URL-Richtlinie), `img-src`
+  entfernt; Tastatur (Pfeiltasten), Rolle/Beschreibung der Flaeche, `aria-pressed`, Live-Region nur
+  fuer diskrete Ereignisse; Umlaute in der Oberflaeche; Build-Kennung sichtbar. Browser-Gate v2: G3
+  mit **GPU-Readback** (`getBufferSubData`), neu G11 Kontextverlust, G12 Worker-Ladefehler, G13
+  Telefon/Touch/dunkel inkl. 24-px-Ziele, G14 axe-core 4.14.0 (devDependency, gepinnt), feste
+  Zeitgrenzen statt Haengern. Korrigierte Behauptung: G3 hatte vorher nur die CPU-Kopie gemessen
+  (NR `viewer-gpu-claim-ohne-readback`).
+- Issue #39 (Review von #38): F1 ein nach `recycle` abgetrennter Puffer blockierte die Engine im
+  Hauptthread dauerhaft; F2 Protokollfehler spiegelten die Anfrage-`id` nicht; F3 eine Hoehe > 0, die
+  in float32 zu 0 rundet, ergab einen flachen Deckel statt einer kollabierten Instanz; F4
+  `browser-worker-check.mjs` nutzt `fileURLToPath` (Windows), Playwright ist gepinnt, die
+  Negativkontrolle laeuft bei jedem Lauf. Je ein Regressionstest, Mutationsprobe 3/3.
+
 - ROADMAP-#6 Viewer-Datenvertrag + Web-Worker-Tick-Loop (renderer-frei, browser-tauglich):
   - `src/object/instances.ts`: ein festes `InstancedMesh` mit einer Prismen-Geometrie
     (`prismTemplate()`), je Tick nur spaltenweise Matrizen und linear-sRGB-Farben (feste

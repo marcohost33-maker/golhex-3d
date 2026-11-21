@@ -170,7 +170,11 @@ Hypothesen gegen die eigene erste Fassung, jede per Probe bestaetigt oder verwor
 **Befund (NR, eigener Lauf):** `lo + 1 * (hi - lo)` ist in binary64 nicht immer `hi`
 (`0.0185 -> 0.018500000000000003`); das obere Palettenende wird deshalb exakt zurueckgegeben.
 
-**Claim-Grenzen.** Datenvertrag und Tick-Loop, **kein** Renderer und kein Sicht-Gate (Marco).
+**Claim-Grenzen.** Datenvertrag und Tick-Loop. Der Renderer folgt in `docs/VIEWER.md` (2026-11-10);
+das Sicht-Gate bleibt bei Marco. *Nachtrag 2026-11-10 (Issue #39):* ein gescheitert recycelter
+(abgetrennter) Puffer blockiert die Engine nicht mehr, Protokollfehler spiegeln die `id`, eine Hoehe
+> 0, die in float32 zu 0 rundet, kollabiert wie 0, und das Browser-Gate nutzt `fileURLToPath`, pinnt
+Playwright und fuehrt die Negativkontrolle bei jedem Lauf aus.
 Bitgleichheit ist fuer V8 belegt (Node Haupt- vs. Worker-Thread, Chromium-Web-Worker);
 Cross-Browser-R3 bleibt an ROADMAP-#14 (WASM) gebunden, auch wenn die verwendeten Operationen
 (`+ - * /`, `sqrt`, `Math.fround`) in ECMA-262 korrekt gerundet spezifiziert sind.

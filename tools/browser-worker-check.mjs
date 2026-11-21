@@ -4,23 +4,27 @@
 // with the same functions as the committed evidence. Every checkpoint must be
 // bit-identical to evidence/object/instances-number-field-12x12.json.
 //
-// Not part of `npm run ci` (needs a Chromium + Playwright install). Usage:
+// Not part of `npm run ci` (needs a Chromium build for the pinned playwright
+// devDependency). Usage:
 //   npm run build && node tools/browser-worker-check.mjs [--write]
 // Without --write the committed browser evidence is checked (hashes only; the
 // browser version is recorded but not compared, it changes with the host).
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const root = resolve(new URL('..', import.meta.url).pathname);
+// fileURLToPath, not URL.pathname: the latter yields '/C:/...' on Windows (Issue #39 F4).
+const root = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
 const OUT = 'evidence/object/browser-worker-chromium.json';
 const INSTANCE_EVIDENCE = 'evidence/object/instances-number-field-12x12.json';
 
-const { referenceTickInit, instanceFrameHash, INSTANCE_CHECKPOINTS } = await import(join(root, 'dist/src/object/instance-evidence.js'));
-const { fvmStateHash } = await import(join(root, 'dist/src/replay/event-log.js'));
-const { TICK_PROTOCOL } = await import(join(root, 'dist/src/worker/tick-engine.js'));
+const load = (path) => import(pathToFileURL(join(root, path)).href);
+const { referenceTickInit, instanceFrameHash, INSTANCE_CHECKPOINTS } = await load('dist/src/object/instance-evidence.js');
+const { fvmStateHash } = await load('dist/src/replay/event-log.js');
+const { TICK_PROTOCOL } = await load('dist/src/worker/tick-engine.js');
 
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.map': 'application/json' };
 const PAGE = '<!doctype html><meta charset="utf-8"><title>tick worker gate</title>';
@@ -28,7 +32,7 @@ const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (path === '/') { res.writeHead(200, { 'content-type': 'text/html' }).end(PAGE); return; }
   const file = normalize(join(root, path));
-  if (!file.startsWith(join(root, 'dist')) || !existsSync(file)) { res.writeHead(404).end(); return; }
+  if (!file.startsWith(join(root, 'dist') + sep) || !existsSync(file)) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
@@ -81,6 +85,15 @@ try {
     const frameHash = instanceFrameHash(frame, shape.width * shape.height);
     return { tick: f.tick, stateHash, frameHash, matchesNodeEvidence: stateHash === expected[k].stateHash && frameHash === expected[k].frameHash && f.tick === expected[k].tick };
   });
+  // Negative control (Issue #39 F4: described in #38, now executed every run):
+  // one flipped matrix bit in the browser frame of the last checkpoint must
+  // change its frame hash, otherwise the comparison above proves nothing.
+  const last = frames.frames.at(-1);
+  const tampered = Float32Array.from(last.matrices);
+  new Uint32Array(tampered.buffer)[5] ^= 1; // instance 0, height element, lowest mantissa bit
+  const tamperedHash = instanceFrameHash({ matrices: tampered, colors: Float32Array.from(last.colors) }, shape.width * shape.height);
+  const negativeControl = { mutation: 'flip bit 0 of matrices[5] at the last checkpoint', detected: tamperedHash !== expected.at(-1).frameHash };
+  if (!negativeControl.detected) throw new Error('negative control failed: a flipped bit was not detected');
   const result = {
     schema: 'golhex-browser-worker-gate-v1',
     protocol: TICK_PROTOCOL,
@@ -89,6 +102,7 @@ try {
     initHeightsTransferred: frames.frames[0].transferredInit,
     checkpoints,
     allMatchNodeEvidence: checkpoints.every((c) => c.matchesNodeEvidence),
+    negativeControl,
     claimBoundary: 'One Chromium build vs Node, both V8: proves the browser entry works and matches bit for bit here. Not a cross-engine (Firefox/Safari) R3 claim (ROADMAP-#14).',
   };
   if (!result.allMatchNodeEvidence || !result.initHeightsTransferred) {

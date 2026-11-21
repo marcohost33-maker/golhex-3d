@@ -1,6 +1,6 @@
 # ROADMAP — golhex-3d (`ENG-06`)
 
-Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-11-09 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
+Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-11-10 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
 Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
 
 > **Nummerierungs-Hinweis:** `#1-#17` sind ROADMAP-Ticket-Nummern, KEINE GitHub-Issue-Nummern.
@@ -24,6 +24,11 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
 
 - **#4 L0 Hex-Prisma-Viewer.** Eine Zelle -> extrudiertes Prisma, Three.js offline (Viewer-Muster
   von Nigin-3D: Drag/Zoom/Reset, Zurueck+Schliessen). DoD: Screenshot-Gate = Marco (Optik = Marco).
+  - **Umgesetzt (2026-11-10, `docs/VIEWER.md`) zusammen mit dem #6-Renderer:** Offline-Einzeldatei
+    (`npm run build:viewer`), Drag/Zoom/Reset, Zurueck (Tick 0), Schliessen; reine Hash-CSP ohne
+    `'unsafe-inline'`; Build bytegleich gepinnt (CI). Browser-Gate G1-G10 + N1, Mutationsprobe 6/6.
+    Nachgezogen 2026-11-10 (GPT-6-Adjudikation): Vollbild auf Nutzeraktion, Lebenszyklus (Pause im
+    Hintergrund), Safe-Area (G15-G17). **Offen:** nur das Screenshot-Gate (Optik = Marco).
 - **#5 Engine-Adapter CA/rval (KEIN Neubau).** `src/engines/` adaptiert die produktive
   HexGol-Logik ueber versionierte Golden-Vector-Vertraege.
   - **Phase 1 auf `main` gemergt (PR #21, `03dba1d`):** `golhex-planar-golden-v1` fuer H:B2/S34,
@@ -36,8 +41,11 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Bounding-Gitter eingebettet; Roundtrip + Producer-Nachbartabelle sind bytegleich. Der
     Adapter verlangt die eigene rekonstruierte Tabelle, Transition und Topologie sind damit
     gemeinsam gegatet (nicht mehr isoliert).
-  - **Noch offen fuer DoD (Issue #22):** breitere Rule-/Color-/INT-/Watzlawick-/rval-Profile sowie weitere
-    Boundaries/Shapes. Erst nach diesen Gates den PLACEHOLDER-Einstieg
+  - **Matrix Stufe 1+2 (2026-11-10, `docs/HEXGOL_PLANAR_PARITY_V2.md`):** `H:B2/S35` (Bays) edge 7x8 und
+    `H:B2/S34` Box-Torus 6x6, je eigene Produzenten-Vektoren (HexGol-Produktionsengine @ Blob `631c07d`)
+    mit Gegenbeispiel, unabhaengiger Torus-Nachbau, CI-Job `producer` rechnet sie bei jedem Lauf nach.
+    Produzenten-Patch fuer HexGol liegt bei (Merge = Marco).
+  - **Noch offen fuer DoD (Issue #22):** INT-/Color-/Watzlawick-/rval-Profile sowie weitere Shapes. Erst nach diesen Gates den PLACEHOLDER-Einstieg
     `src/core/simulation.ts::step()` ersetzen.
   - **DoD bleibt:** 2D-Feldzustand nach N Schritten **bitgleich** zur gepinnten HexGol-Referenz;
   keine Dynamik-Promotion aus nur einem Teilprofil.
@@ -56,7 +64,12 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     Evidenz `evidence/object/instances-number-field-12x12.json`, Mutationsprobe 16/16; Haertung nach
     Selbst-Review (float32-Ausdehnung, atomare Zustellung, Recycle-Besitz, TOCTOU, Anfrage-IDs; 8/8),
     gegen echtes three@0.186.1 und einen echten Chromium-Web-Worker bitgleich gegatet. Dynamik = FVM
-    (ROADMAP-#8), nicht CA/rval. **Offen:** nur der Three.js-Renderer und sein Screenshot-Gate (Optik = Marco).
+    (ROADMAP-#8), nicht CA/rval.
+  - **Three.js-Renderer umgesetzt (2026-11-10, `docs/VIEWER.md`):** ein festes `InstancedMesh`,
+    `applyFrame` kopiert je Tick nur Matrizen/Farben und rechnet die Bounding-Sphere neu (three
+    cacht sie sonst einmalig, Frustum-Culling waere veraltet); Instanzpuffer im Browser bitgleich zur
+    Node-Evidenz (Ticks 0..1000); geschlossene enge Startansicht, gueltig fuer alle Ticks
+    (Maximumprinzip). Issue #39 F1-F4 behoben. **Offen:** Screenshot-Gate (Optik = Marco).
 - **#7 Number-Field (Collatz).** `v_2(3n+1)` exakt (disjunkte Klassen) -> Hoehe/Farbe.
   DoD: Tests gegen direkt berechnete Referenz.
   - **Umgesetzt (2026-10-30):** `src/fields/number-field.ts`, BigInt-exakt (R3). Division,
@@ -106,7 +119,11 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
 > `checkedBake` auf float32). Befund: 64/400 Fuzz-Netze und die feinste Kugelstufe beruehrten sich an
 > koinzidenten Vertices (Schnittpunkte auf geteilten Gitterecken bei Samples auf `iso`); behoben mit
 > `CROSSING_INSET` (0/400, 0 Null-Flaechen-Dreiecke, Ordnungen und Golden-Hash unveraendert).
-> Khronos-Validator laeuft im CI. **Offen:** Tool3D-Print-Validator-Score (#13-DoD), Independent Review, Merge = Marco.
+> Khronos-Validator laeuft im CI. **2026-11-10 #13-DoD erfuellt:** Tool3D-Print-Validator-Score dokumentiert
+> (`docs/PRINT_SCORE.md`, echte Tool3D-Gates @ `1811a7b`, gepinnt): `mesh_ok` PASS fuer Saeulenobjekt, Kugel und
+> Torus; `printability_ok` Saeulen PASS in allen 4 Profilen, Kugel/Torus FDM/SLA FAIL (Ueberhang, Stuetzen noetig),
+> SLS/MJF PASS; strikte Freigabe FAIL (7 Gates NOT_RUN, korrekt: Score, keine Freigabe). **Offen:** Independent
+> Review, Merge = Marco.
 
 ## Milestone M4 — Kern-Haertung (danach, bei Bedarf)
 

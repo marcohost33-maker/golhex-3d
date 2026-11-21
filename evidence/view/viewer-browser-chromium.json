@@ -1,0 +1,147 @@
+{
+  "schema": "golhex-viewer-browser-gate-v4",
+  "browser": "chromium 153.0.8010.12 (SwiftShader WebGL, headless)",
+  "build": {
+    "sha256": "d280b04777b32949d103eb84850d57d8b3b572b8b148defb0281bb5169c05496",
+    "csp": "default-src 'none'; script-src 'sha256-9b7mqn5KaYXZ/oxm/yBUSD1/zuJkKi0Y6d3CHGvh310='; style-src 'sha256-QOZx9fJAOuL5IQLMmnCGDmB4BpPId8iHxTcAaz1DlBs='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  },
+  "mode": "worker",
+  "checkpoints": [
+    {
+      "tick": 0,
+      "frameHash": "ed39eeaf0c01f146b67e6660d0b668d6c74408b93d029f227bf81752457d24a4",
+      "gpuReadback": true,
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 1,
+      "frameHash": "d7a2df8de568a18d48b1dc987eab35d524412852bf89c062bc97aca8fd236a74",
+      "gpuReadback": true,
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 10,
+      "frameHash": "c3ca6d3036d8bd333047785fbbf3af42964f97fad8b486356423c540c4097220",
+      "gpuReadback": true,
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 100,
+      "frameHash": "7559e12c3f832adefd28abb30380c3151a25ac9a80ed12afc4fd7abfd5823254",
+      "gpuReadback": true,
+      "matchesNodeEvidence": true
+    },
+    {
+      "tick": 1000,
+      "frameHash": "4798297298b189976e44a85bdc0279aa6208ba7d10dabdfd53e23cffe49bb9e1",
+      "gpuReadback": true,
+      "matchesNodeEvidence": true
+    }
+  ],
+  "noRebuild": {
+    "meshId": "constant",
+    "geometryId": "constant",
+    "count": 144,
+    "gpuGeometries": 1
+  },
+  "backToTick0": {
+    "tick": 0,
+    "frameHash": "ed39eeaf0c01f146b67e6660d0b668d6c74408b93d029f227bf81752457d24a4"
+  },
+  "interactions": {
+    "dragChangedImage": true,
+    "zoomChangedImage": true,
+    "resetRestoredImage": true
+  },
+  "contextRestore": {
+    "duringLoss": true,
+    "after": false,
+    "redrawn": true,
+    "gpuBuffersHoldTick0": true
+  },
+  "fullscreen": {
+    "entered": true,
+    "ariaPressed": true,
+    "controlsInsideFullscreen": true,
+    "canvasFillsWidth": true,
+    "drawn": true,
+    "exitRestoresLayout": true
+  },
+  "lifecycle": {
+    "simulated": true,
+    "pausedWhenHidden": true,
+    "noTicksWhileHidden": true,
+    "resumedWhenVisible": true
+  },
+  "workerLoadFailure": {
+    "mode": "main-thread",
+    "tick0": true,
+    "tick10": true
+  },
+  "workerCrashAfterFirstReply": {
+    "reported": true,
+    "laterRequestRejected": true,
+    "outcome": "rejected: tick port failed: worker error: simulated crash",
+    "nothingPending": true,
+    "simulationControlsDisabled": true,
+    "viewControlsEnabled": true,
+    "tickKept": true
+  },
+  "safeArea": {
+    "insets": {
+      "top": 47,
+      "right": 0,
+      "bottom": 34,
+      "left": 0
+    },
+    "paddingTop": "47px",
+    "paddingBottom": "34px",
+    "clearsTop": true,
+    "contentEndsAboveBottomInset": true
+  },
+  "phoneDark": {
+    "viewport": 390,
+    "horizontalScroll": false,
+    "buttonsInside": true,
+    "minTargetAtLeast24": true,
+    "drawn": true,
+    "darkBackground": true
+  },
+  "accessibility": {
+    "engine": "axe-core 4.14.0",
+    "tags": "wcag2a wcag2aa wcag21a wcag21aa",
+    "seriousOrCritical": 0,
+    "other": []
+  },
+  "cspViolationsDuringRun": 0,
+  "cspProbes": {
+    "inlineStyleApplied": false,
+    "inlineScript": "blocked (trusted types)",
+    "stringScriptUrl": "blocked: TypeError",
+    "stringWorkerUrl": "blocked: TypeError",
+    "foreignPolicy": "blocked: TypeError",
+    "network": "blocked",
+    "reported": [
+      "connect-src",
+      "require-trusted-types-for",
+      "style-src-elem",
+      "trusted-types"
+    ]
+  },
+  "closed": {
+    "closed": true,
+    "gpuGeometries": 0,
+    "canvasRemoved": true,
+    "pendingRequest": "settled"
+  },
+  "negativeControl": {
+    "mutation": "flip bit 0 of matrices[5] at the last checkpoint",
+    "detected": true
+  },
+  "screenshots": [
+    "evidence/view/viewer-home-tick0.png",
+    "evidence/view/viewer-tick100.png",
+    "evidence/view/viewer-phone-dark.png"
+  ],
+  "claimBoundary": "One Chromium build with SwiftShader WebGL. G3 compares the bytes read back from the WebGL instance buffers, not rasterised pixels (GPU-dependent); pixel hashes are compared only within one run. axe covers automatable WCAG rules only, not a manual audit. The look itself is the visual gate (Marco). Not a cross-engine claim (ROADMAP-#14)."
+}
