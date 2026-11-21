@@ -73,12 +73,6 @@ function hexOf(water: Float32Array): string {
   return out.toString('hex');
 }
 
-function fromHex(hex: string): Float32Array {
-  const bytes = Buffer.from(hex, 'hex');
-  const out = new Float32Array(bytes.length / 4);
-  for (let i = 0; i < out.length; i += 1) out[i] = bytes.readFloatLE(i * 4);
-  return out;
-}
 
 /** Binary32 bit patterns of a field, as the canonical contract stores them. */
 const bitsOf = (water: Float32Array): number[] => Array.from(new Uint32Array(Float32Array.from(water).buffer));
