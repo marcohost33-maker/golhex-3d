@@ -33,7 +33,7 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   **Vertrag A (2026-11-21):** Es gibt nur einen Wasser-Vertrag. Kanonisch ist HexGols
   `golhex-planar-water-golden-v1` (HexGol #227); er ist bytegleich vendort
   (`contracts/golhex-planar-water-golden-v1/`, Pin `contracts/golhex-planar-water-golden-v1.pin.json` mit
-  Repo, PR, Commit `8729b549`, Git-Blob, sha256 und Groesse je Datei) und ist das Paritaets-Orakel. Der
+  Repo, PR, Merge-Commit `420c7e0` (Blobs gleich dem geprueften Kopf `8729b549`), Git-Blob, sha256 und Groesse je Datei) und ist das Paritaets-Orakel. Der
   eigene `contracts/golhex-water-golden-v1/`, sein Generator und der Produzenten-Patch sind entfernt;
   CI-Job `producer` vergleicht die Kopie mit HexGol #227 und laesst HexGols Generator `--check` laufen.
 - `compliance/` als Entwurf gefuellt (Threat-Model, Daten-Klassifikation Vorschlag T1, Audit-Log);

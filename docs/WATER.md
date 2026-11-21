@@ -53,11 +53,11 @@ Speichern.
   HexGol-`contracts/README.md`): nur `buildNeighbors()` und `stepWater()` der Produktion, Engine-Blob gepinnt.
 - Zustaende als binary32-Bitmuster (`wBits`, uint32 je Zelle), `stateSha256` ueber `uint32le(tick)` und die
   Zellen als float32le; Seed als explizite `[row, col, value]`-Tripel, kein PRNG.
-- **Pin:** `contracts/golhex-planar-water-golden-v1.pin.json` nennt Repo, PR #227, Commit `8729b549`, Git-Blob,
+- **Pin:** `contracts/golhex-planar-water-golden-v1.pin.json` nennt Repo, PR #227, Merge-Commit `420c7e0`, Git-Blob,
   sha256 und Groesse je Datei. Der Test vergleicht die vendorten Bytes damit; geaenderte Bytes ohne
-  Pin-Update fallen. **Herkunftsstufe:** "Produzenten-PR offen (HexGol #227), CI-Nachlauf am PR-Kopf".
-  Nach dem Merge von #227: beide Pins (Datei und `HEXGOL_WATER_COMMIT` im CI) auf den Merge-Commit setzen;
-  bei unveraendertem Engine-Blob duerfen sich die Fixtures nicht aendern.
+  Pin-Update fallen. **Herkunftsstufe:** "Produzent gemergt (HexGol #227, Merge-Commit `420c7e0`), CI-Nachlauf am Merge-Commit".
+  Vertrags- und Generator-Blobs sind am Merge-Commit identisch mit dem geprueften Kopf `8729b549`; die
+  Fixtures blieben unveraendert.
 - **Abdeckungsluecke (gemessen 2026-11-21):** Der kanonische Torus-Vektor loest die Kapazitaetssperre nie aus
   (edge: 2-mal). Der Test haelt das als Erwartung fest; belegt ist der Zweig durch den edge-Vektor und den
   Differentialtest.
@@ -90,7 +90,7 @@ Im Job `test` (`tests/hexgol-water.test.ts`):
 8. Genau ein Wasser-Vertrag: Pin nennt HexGol #227 als kanonisch, deckt genau die vendorten Dateien, die
    Profile zeigen genau darauf; ein Verzeichnis `contracts/golhex-water-golden-v1` laesst den Test fallen.
 
-Im Job `producer` (Engine gegen HexGol @ `cc49444`, Vertrag gegen HexGol #227 @ `8729b549`, gleicher Blob):
+Im Job `producer` (Engine gegen HexGol @ `cc49444`, Vertrag gegen HexGol #227 @ Merge-Commit `420c7e0`, gleicher Blob):
 
 9. Die vendorten Fixtures sind gleich denen in HexGol #227 (`diff -r`), und HexGols Generator erzeugt sie mit
    `--check` bytegleich neu.

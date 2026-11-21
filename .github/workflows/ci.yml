@@ -52,7 +52,7 @@ jobs:
     timeout-minutes: 10
     env:
       HEXGOL_COMMIT: cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d
-      HEXGOL_WATER_COMMIT: 8729b549f69fe99b9a3b4307bc7f77bf1338c8af
+      HEXGOL_WATER_COMMIT: 420c7e0ea8a29df7e5f7e8ec0c198d3676b7af0c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,9 +86,9 @@ jobs:
       - name: Water differential test consumer vs producer (random float32 fields, 3D slice contract)
         run: node tools/hexgol-water-differential.mjs --hexgol hexgol
       # Canonical water contract golhex-planar-water-golden-v1 (ROADMAP-#9) is HexGol's own, from
-      # HexGol #227. Until #227 is merged, its head is pinned here and in
-      # contracts/golhex-planar-water-golden-v1.pin.json; after the merge, move both pins to the
-      # merge commit (same engine blob 631c07d, so the fixtures must not change).
+      # HexGol #227, pinned here and in contracts/golhex-planar-water-golden-v1.pin.json to the
+      # #227 merge commit 420c7e0 (contract and generator blobs identical to the reviewed head
+      # 8729b549, same engine blob 631c07d).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: marcohost33-maker/HexGol

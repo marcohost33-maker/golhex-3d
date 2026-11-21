@@ -54,8 +54,8 @@ interface ContractPin {
 const CONTRACT = 'golhex-planar-water-golden-v1';
 const CONTRACT_DIR = `contracts/${CONTRACT}`;
 const PIN_PATH = `contracts/${CONTRACT}.pin.json`;
-/** Producer commit the copy is taken from (HexGol PR #227 head, reviewed 2026-11-21). */
-const PRODUCER_COMMIT = '8729b549f69fe99b9a3b4307bc7f77bf1338c8af';
+/** Producer commit the copy is taken from (HexGol #227 merge commit; same blobs as the reviewed head 8729b549). */
+const PRODUCER_COMMIT = '420c7e0ea8a29df7e5f7e8ec0c198d3676b7af0c';
 const ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
 /** Commit that last changed the engine blob (verified against HexGol history 2026-11-19). */
 const ENGINE_COMMIT = '15a1be0396ac72f754d8804220bb3f25d7b4a1c1';

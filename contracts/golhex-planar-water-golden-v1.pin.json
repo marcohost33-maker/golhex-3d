@@ -5,7 +5,7 @@
   "source": {
     "repo": "marcohost33-maker/HexGol",
     "pullRequest": 227,
-    "commit": "8729b549f69fe99b9a3b4307bc7f77bf1338c8af",
+    "commit": "420c7e0ea8a29df7e5f7e8ec0c198d3676b7af0c",
     "directory": "contracts/golhex-planar-water-golden-v1",
     "generator": "scripts/generate-planar-water-golden.mjs",
     "engineBlobSha": "631c07d4713922ad0f433ba408e36609dc148517"

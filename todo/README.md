@@ -32,7 +32,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-19 | ~~ROADMAP-#9 Wasser: planare Paritaet + geschichtete 3D-Erweiterung~~ erledigt als opt-in-Adapter (`docs/WATER.md`) | P1 | erledigt |
 | 2026-11-19 | ADR-005 ratifizieren: Wasser mit Schwerkraft im Blatt (2D-Schnitt bitgleich) statt entlang der Saeulenachse; Blickrichtung im Viewer | P1 | Marco |
 | 2026-11-19 | ~~Wasser-Produzenten-Patch in HexGol anwenden~~ ersetzt 2026-11-21 (Vertrag A): kanonisch ist HexGol #227 `golhex-planar-water-golden-v1`, eigener Vertrag und Patch entfernt | P2 | erledigt |
-| 2026-11-21 | Nach Merge von HexGol #227: `contracts/golhex-planar-water-golden-v1.pin.json` (`source.commit`) und `HEXGOL_WATER_COMMIT` im CI auf den Merge-Commit setzen | P2 | offen |
+| 2026-11-21 | ~~Nach Merge von HexGol #227: `contracts/golhex-planar-water-golden-v1.pin.json` (`source.commit`) und `HEXGOL_WATER_COMMIT` im CI auf den Merge-Commit setzen~~ erledigt 2026-11-21: Pin `420c7e0` | P2 | erledigt |
 | 2026-11-19 | Wasser im Viewer/Worker anbinden (Tick-Protokoll, Fuellstand -> Hoehe/Farbe); erst nach ADR-005 | P2 | offen |
 | 2026-11-19 | float32-Rundungsbudget des Wasserschritts und Erhalt von `[0, 1]` maschinell pruefen (heute hergeleitet bzw. gemessen) | P3 | offen |
 | 2026-11-19 | z-Schwerkraft-Wasser (R02/R03-Forschung, 007acc2): eigener Vertrag, Status `NOT_EQUIVALENT` zur 2D-Engine, Physikmodell benennen | P3 | offen |
