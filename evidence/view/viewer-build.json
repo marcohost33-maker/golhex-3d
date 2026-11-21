@@ -1,12 +1,12 @@
 {
   "schema": "golhex-viewer-build-v1",
   "file": "build/viewer/golhex-3d-viewer.html",
-  "sha256": "95b5c0ccdbb5e450c3f31bff229b8f7656cb43c057b855b56c099438460c26bd",
-  "bytes": 598982,
+  "sha256": "d280b04777b32949d103eb84850d57d8b3b572b8b148defb0281bb5169c05496",
+  "bytes": 599221,
   "three": "0.186.1",
   "esbuild": "0.28.2",
-  "csp": "default-src 'none'; script-src 'sha256-N+gfch/ZprvrFFd7YL4njWulQD2CVdlhCYiV47XAvis='; style-src 'sha256-QOZx9fJAOuL5IQLMmnCGDmB4BpPId8iHxTcAaz1DlBs='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'",
-  "scriptSha256": "'sha256-N+gfch/ZprvrFFd7YL4njWulQD2CVdlhCYiV47XAvis='",
+  "csp": "default-src 'none'; script-src 'sha256-9b7mqn5KaYXZ/oxm/yBUSD1/zuJkKi0Y6d3CHGvh310='; style-src 'sha256-QOZx9fJAOuL5IQLMmnCGDmB4BpPId8iHxTcAaz1DlBs='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'",
+  "scriptSha256": "'sha256-9b7mqn5KaYXZ/oxm/yBUSD1/zuJkKi0Y6d3CHGvh310='",
   "styleSha256": "'sha256-QOZx9fJAOuL5IQLMmnCGDmB4BpPId8iHxTcAaz1DlBs='",
   "workerBytes": 12051,
   "claimBoundary": "Byte-reproducible from this commit with the pinned esbuild/three. The hash-only CSP is enforced by the browser gate (tools/viewer-check.mjs), not by this build."

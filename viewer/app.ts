@@ -173,6 +173,9 @@ function setHome(): void {
 
 // ---------------------------------------------------------------- tick port
 let mode: Mode = 'worker';
+// Set once the tick port is unusable (worker error AFTER its first reply): from then on
+// every request rejects at once instead of waiting on a terminated worker (Codex review of #40).
+let portFailed: string | null = null;
 let modeNote = 'Web Worker';
 let port: Port;
 
@@ -216,6 +219,22 @@ function fallBack(reason: string): void {
   if (!closed) void start().catch(() => undefined);
 }
 
+/**
+ * The simulation state lived in the worker and is gone: fail closed instead of silently
+ * restarting at tick 0. Simulation controls are disabled; view controls (reset, fullscreen,
+ * close) keep working. Reloading the page starts a fresh viewer.
+ */
+function failPort(reason: string): void {
+  if (closed) return;
+  portFailed = reason;
+  lastError = reason;
+  setPlaying(false);
+  rejectAll(reason);
+  for (const button of [buttons.play, buttons.step, buttons.back]) button.disabled = true;
+  modeLabel.textContent = `Fehler: ${reason} (Seite neu laden, um neu zu starten)`;
+  announce(`Fehler: ${reason}`);
+}
+
 function workerPort(): Port {
   const url = URL.createObjectURL(new Blob([__GOLHEX_WORKER_SOURCE__], { type: 'text/javascript' }));
   admittedWorkerUrl = url;
@@ -237,17 +256,12 @@ function workerPort(): Port {
     if (!heard) {
       fallBack(`Worker-Start fehlgeschlagen: ${event.message || 'unbekannt'}`);
     } else {
-      lastError = `worker error: ${event.message}`;
-      setPlaying(false);
-      rejectAll(lastError);
-      modeLabel.textContent = `Fehler: ${lastError}`;
-      announce(`Fehler: ${lastError}`);
+      failPort(`worker error: ${event.message || 'unbekannt'}`);
     }
   });
   worker.addEventListener('messageerror', () => {
-    lastError = 'worker message could not be deserialised';
-    setPlaying(false);
-    rejectAll(lastError);
+    worker.terminate();
+    failPort('worker message could not be deserialised');
   });
   return { post: (message, transfer = []) => worker.postMessage(message, transfer), close: () => worker.terminate() };
 }
@@ -263,6 +277,7 @@ modeLabel.textContent = modeNote;
 
 function request(message: Record<string, unknown>, transfer: Transferable[] = []): Promise<TickFrame> {
   if (closed) return Promise.reject(new Error('viewer closed'));
+  if (portFailed !== null) return Promise.reject(new Error(`tick port failed: ${portFailed}`));
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
@@ -279,7 +294,7 @@ const quiet = (promise: Promise<unknown>): void => { promise.catch(() => undefin
 
 function loop(): void {
   if (closed) return;
-  if (playing && !busy()) quiet(request({ type: 'advance', steps: 1 }));
+  if (playing && !busy() && portFailed === null) quiet(request({ type: 'advance', steps: 1 }));
   requestAnimationFrame(loop);
 }
 
@@ -392,7 +407,7 @@ Object.defineProperty(window, 'golhexViewer', {
     advance: (steps: number) => request({ type: 'advance', steps }).then(() => undefined),
     back: () => start().then(() => undefined),
     snapshot: () => ({
-      tick, mode, modeNote, closed, contextLost, lastError, pending: pending.size, playing,
+      tick, mode, modeNote, closed, contextLost, lastError, pending: pending.size, playing, portFailed,
       fullscreen: fullscreenElement() === root, pausedByVisibility,
       meshId: mesh.uuid,
       geometryId: mesh.geometry.uuid,

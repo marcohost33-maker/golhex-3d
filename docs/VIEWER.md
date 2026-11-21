@@ -168,6 +168,7 @@ Endlichkeitspruefung fehlt).
 |---|---|---|
 | G15 | Vollbild per Knopf: `main` ist Vollbild-Element, alle Knoepfe liegen darin, Flaeche ueber die Breite, Bild gezeichnet; nach dem Verlassen ist das Layout pixelgleich | ok |
 | G16 | Lebenszyklus: im Hintergrund pausiert, keine Ticks, bei Rueckkehr fortgesetzt. **Ereignis simuliert**: headless Chromium haelt Hintergrund-Tabs `visible` | ok |
+| G18 | Worker-Absturz **nach** der ersten Antwort (Codex-Review #40): Fehler gemeldet, spaetere Anfrage weist sofort ab statt zu haengen, nichts offen, Start/Schritt/Zurueck gesperrt, Ansicht/Schliessen bleiben, Tick erhalten (kein stiller Neustart bei 0) | ok; Mutant ohne Fix: Anfrage haengt, G18 rot |
 | G17 | Safe-Area mit echtem CDP-Override `Emulation.setSafeAreaInsetsOverride` (oben 47, unten 34 px, 390-px-Telefon): Polsterung = Insets, erster Knopf unter der Notch, Inhalt endet ueber dem Home-Indikator | ok |
 
 Mutationsprobe 3/3: Vollbild nur der Zeichenflaeche (G15: Knoepfe ausserhalb), keine Pause im
@@ -191,6 +192,7 @@ geschlossen:
 | H6 | Keine Tastaturbedienung der Flaeche, kein zugaenglicher Name, kein Zustand am Start-Knopf | Barrierefreiheit | `tabIndex`, Rolle `img` + Beschreibung, Pfeiltasten, `aria-pressed`, Live-Region | G14 |
 | H7 | Nur ein Viewport und helles Schema geprueft | Testluecke | Telefon/Touch/dunkel | G13 |
 | H8 | Zoom-Pruefung wartete 50 ms statt auf das Ereignis; Haenger statt Fehler moeglich | Testrobustheit | Warten auf die Kamera, feste Zeitgrenzen | G6 |
+| H10 | (Codex-Review #40, 2026-11-19) Worker-Fehler nach der ersten Antwort liess `port` auf den beendeten Worker zeigen; neue Anfragen blieben fuer immer offen | Fehler | `failPort`: Port als ausgefallen markiert, Anfragen weisen sofort ab, Simulationsknoepfe gesperrt | G18 |
 | H9 | Oberflaeche ohne Umlaute, Build-Kennung unsichtbar | Qualitaet | Umlaute in der UI, Kennung im Fuss | - |
 
 **Mutationsprobe der neuen Gates 6/6**, jeder Mutant faellt am erwarteten Gate:

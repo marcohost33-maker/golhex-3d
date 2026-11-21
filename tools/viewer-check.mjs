@@ -23,6 +23,8 @@
 //   G14 axe-core (WCAG 2.0/2.1 A+AA rules): no serious or critical violation
 //   G15 fullscreen on a user gesture (whole viewer incl. buttons), exit restores the layout bit for bit
 //   G16 page lifecycle: hidden pauses, visible resumes (event SIMULATED: headless tabs stay visible)
+//   G18 a worker error after the first reply fails closed: later requests reject at once,
+//       simulation controls disabled, view controls kept, nothing left pending
 //   G17 safe area: with CDP-emulated notch insets the content clears them (viewport-fit=cover + env())
 //   N1  negative control: one flipped matrix bit changes the frame hash
 // Screenshots for the visual gate (Marco) go to evidence/view/*.png.
@@ -56,7 +58,7 @@ gate('G1', createHash('sha256').update(readFileSync(htmlPath)).digest('hex') ===
 // Runs before any page script: records CSP/TT violations, and remembers which
 // WebGL2 buffers received the instance matrices (16*144 floats) and colours
 // (3*144 floats) so the gate can read the GPU copies back.
-function instrument({ matrixLength, colorLength, failWorkerLoad }) {
+function instrument({ matrixLength, colorLength, failWorkerLoad, captureWorker }) {
   window.__csp = [];
   document.addEventListener('securitypolicyviolation', (e) => window.__csp.push({ directive: e.effectiveDirective, blocked: e.blockedURI }));
   window.__glBuffers = {};
@@ -80,6 +82,13 @@ function instrument({ matrixLength, colorLength, failWorkerLoad }) {
     gl.bindBuffer(gl.ARRAY_BUFFER, previous);
     return Array.from(out);
   };
+  if (captureWorker) {
+    // Keeps a handle on the viewer's worker so the gate can crash it after its first reply (G18).
+    const RealWorker = window.Worker;
+    window.Worker = class extends RealWorker {
+      constructor(url, options) { super(url, options); window.__worker = this; }
+    };
+  }
   if (failWorkerLoad) {
     // Simulates a worker that is constructed but whose script fails to load:
     // the real worker is stopped and an async 'error' event is delivered.
@@ -100,7 +109,7 @@ async function openViewer(browser, options = {}) {
   const problems = [];
   page.on('pageerror', (e) => problems.push(`pageerror: ${e}`));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
-  await page.addInitScript(instrument, { matrixLength: CELLS * 16, colorLength: CELLS * 3, failWorkerLoad: Boolean(options.failWorkerLoad) });
+  await page.addInitScript(instrument, { matrixLength: CELLS * 16, colorLength: CELLS * 3, failWorkerLoad: Boolean(options.failWorkerLoad), captureWorker: Boolean(options.captureWorker) });
   if (options.safeAreaInsets) {
     // Experimental CDP override of env(safe-area-inset-*) (Emulation domain); the page opts in with viewport-fit=cover.
     const cdp = await context.newCDPSession(page);
@@ -364,6 +373,32 @@ try {
   gate('G12', fallback.mode === 'main-thread' && /simulated load failure/.test(fallback.note) && fallback.tick0 && fallback.tick10 && fallback.errors === 0, JSON.stringify(fallback));
   await fb.context.close();
 
+  // ---------------------------------------------------------------- G18 worker crash after first reply
+  // Codex review of #40: a fatal worker error after the first frame must fail closed.
+  const crash = await openViewer(browser, { captureWorker: true });
+  await crash.page.evaluate(() => window.golhexViewer.advance(3));
+  const crashResult = await crash.page.evaluate(async () => {
+    window.__worker.dispatchEvent(new ErrorEvent('error', { message: 'simulated crash' }));
+    const outcome = await Promise.race([
+      window.golhexViewer.advance(1).then(() => 'resolved', (e) => `rejected: ${e.message}`),
+      new Promise((ok) => setTimeout(() => ok('hung (no settle within 1 s)'), 1000)),
+    ]);
+    const s = window.golhexViewer.snapshot();
+    const disabled = (a) => document.querySelector(`button[data-action=${a}]`).disabled;
+    return {
+      reported: /simulated crash/.test(s.lastError ?? '') && s.portFailed !== null,
+      laterRequestRejected: outcome.startsWith('rejected'),
+      outcome,
+      nothingPending: s.pending === 0,
+      simulationControlsDisabled: disabled('play') && disabled('step') && disabled('back'),
+      viewControlsEnabled: !disabled('reset') && !disabled('close'),
+      tickKept: s.tick === 3,
+    };
+  });
+  gate('G18', crashResult.reported && crashResult.laterRequestRejected && crashResult.nothingPending
+    && crashResult.simulationControlsDisabled && crashResult.viewControlsEnabled && crashResult.tickKept, JSON.stringify(crashResult));
+  await crash.context.close();
+
   // ---------------------------------------------------------------- G13 phone, touch, dark
   const INSETS = { top: 47, right: 0, bottom: 34, left: 0 }; // notch phone in portrait
   const phone = await openViewer(browser, { safeAreaInsets: INSETS, context: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' } });
@@ -408,7 +443,7 @@ try {
   gate('N1', negativeControl.detected, 'a flipped bit was not detected');
 
   const result = {
-    schema: 'golhex-viewer-browser-gate-v3',
+    schema: 'golhex-viewer-browser-gate-v4',
     browser: `chromium ${browser.version()} (SwiftShader WebGL, headless)`,
     build: { sha256: pin.sha256, csp: pin.csp },
     mode: first.mode,
@@ -420,6 +455,7 @@ try {
     fullscreen,
     lifecycle,
     workerLoadFailure: { mode: fallback.mode, tick0: fallback.tick0, tick10: fallback.tick10 },
+    workerCrashAfterFirstReply: crashResult,
     safeArea: { insets: INSETS, paddingTop: safeArea.paddingTop, paddingBottom: safeArea.paddingBottom, clearsTop: safeArea.clearsTop, contentEndsAboveBottomInset: safeArea.contentEndsAboveBottomInset },
     phoneDark: { viewport: layout.viewport, horizontalScroll: layout.horizontalScroll, buttonsInside: layout.buttonsInside, minTargetAtLeast24: layout.minTarget >= 24, drawn: phoneResult.foreground, darkBackground: phoneResult.darkBackground },
     accessibility: { engine: `axe-core ${axeVersion}`, tags: 'wcag2a wcag2aa wcag21a wcag21aa', seriousOrCritical: seriousA11y.length, other: axe.violations.filter((v) => !seriousA11y.includes(v)) },

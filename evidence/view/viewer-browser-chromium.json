@@ -1,9 +1,9 @@
 {
-  "schema": "golhex-viewer-browser-gate-v3",
+  "schema": "golhex-viewer-browser-gate-v4",
   "browser": "chromium 153.0.8010.12 (SwiftShader WebGL, headless)",
   "build": {
-    "sha256": "95b5c0ccdbb5e450c3f31bff229b8f7656cb43c057b855b56c099438460c26bd",
-    "csp": "default-src 'none'; script-src 'sha256-N+gfch/ZprvrFFd7YL4njWulQD2CVdlhCYiV47XAvis='; style-src 'sha256-QOZx9fJAOuL5IQLMmnCGDmB4BpPId8iHxTcAaz1DlBs='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    "sha256": "d280b04777b32949d103eb84850d57d8b3b572b8b148defb0281bb5169c05496",
+    "csp": "default-src 'none'; script-src 'sha256-9b7mqn5KaYXZ/oxm/yBUSD1/zuJkKi0Y6d3CHGvh310='; style-src 'sha256-QOZx9fJAOuL5IQLMmnCGDmB4BpPId8iHxTcAaz1DlBs='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'"
   },
   "mode": "worker",
   "checkpoints": [
@@ -77,6 +77,15 @@
     "mode": "main-thread",
     "tick0": true,
     "tick10": true
+  },
+  "workerCrashAfterFirstReply": {
+    "reported": true,
+    "laterRequestRejected": true,
+    "outcome": "rejected: tick port failed: worker error: simulated crash",
+    "nothingPending": true,
+    "simulationControlsDisabled": true,
+    "viewControlsEnabled": true,
+    "tickKept": true
   },
   "safeArea": {
     "insets": {
