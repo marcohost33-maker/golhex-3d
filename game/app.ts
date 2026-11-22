@@ -523,11 +523,11 @@ function cellAt(clientX: number, clientY: number): number {
 function edit(cells: number[], value: 0 | 1): void {
   if (cells.length > 0) quiet(ca({ type: 'edit', cells, value }));
 }
-interface Stroke { id: number; x: number; y: number; t: number; value: 0 | 1 | null; seen: Set<number>; moved: boolean }
+interface Stroke { id: number; x: number; y: number; value: 0 | 1 | null; seen: Set<number>; moved: boolean }
 let stroke: Stroke | null = null;
 canvas.addEventListener('pointerdown', (e) => {
   if (gameMode !== 'ca' || (e.pointerType === 'mouse' && e.button !== 0) || stroke !== null) return;
-  stroke = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), value: null, seen: new Set(), moved: false };
+  stroke = { id: e.pointerId, x: e.clientX, y: e.clientY, value: null, seen: new Set(), moved: false };
   if (paint) {
     const i = cellAt(e.clientX, e.clientY);
     if (i >= 0 && caFrame) {
@@ -560,8 +560,9 @@ function endStroke(e: PointerEvent, cancelled: boolean): void {
     if (s.seen.size > 0) announce(`${s.seen.size} Zellen ${s.value === 1 ? 'gesetzt' : 'gelöscht'}`);
     return;
   }
-  // View mode: a short, still tap toggles one cell; anything else was a rotation.
-  if (!s.moved && performance.now() - s.t < 600) {
+  // View mode: a still tap toggles one cell; a moved pointer was a rotation. No time limit:
+  // a busy main thread (slow device) must not turn a tap into nothing (first gate run, G4).
+  if (!s.moved) {
     const i = cellAt(e.clientX, e.clientY);
     if (i >= 0 && caFrame) {
       const value = caFrame.col[i] !== 0 ? 0 : 1;
@@ -695,6 +696,11 @@ Object.defineProperty(window, 'golhexGame', {
       const rect = canvas.getBoundingClientRect();
       return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
     },
+    /** Light copy of the automaton state only (for per-tick parity checks). */
+    state: () => (caFrame
+      ? { tick: caFrame.tick, profileId: caFrame.profileId, population: caFrame.population, births: caFrame.births, deaths: caFrame.deaths,
+        col: Array.from(caFrame.col), age: Array.from(caFrame.age) }
+      : null),
     snapshot: () => ({
       version: VERSION, mode: gameMode, workerMode, modeNote, tick, playing, tempo, heightMode, paint, reducedMotion,
       lastError, portFailed, pending: pending.size, contextLost, cursor: cursorIndex, randomSeed,

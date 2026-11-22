@@ -1,0 +1,340 @@
+// Real-browser gate for the playable offline file (tools/build-game.mjs). Opens the pinned
+// single file over file:// in headless Chromium (SwiftShader WebGL) and checks, fail-closed:
+//   G1  built bytes = the pin in evidence/game/game-build.json
+//   G2  the automaton runs in a Web Worker (Blob URL under worker-src blob: + Trusted Types)
+//   G3  parity IN THE BROWSER: for all 32 evidenced profiles, the 24x24 play-scale start of the
+//       v3 Golden Vector is loaded and advanced tick by tick; after EVERY tick the canonical state
+//       hash equals HexGol's production stepLife (64 ticks x 32 profiles)
+//   G4  a mouse click on a cell toggles exactly that cell (several cells, on and off again)
+//   G5  a touch tap toggles a cell (touch context)
+//   G6  "Malen" + drag sets a stroke of cells
+//   G7  keyboard: arrows move the cell cursor, Enter toggles, N steps, Space starts/pauses
+//   G8  Zufall / Leeren / Regel / Rand / Grösse change the state as labelled
+//   G9  height mode: 'Alter' gives several column heights for different ages, 'Zustand' one
+//   G10 FVM mode: diffusion advances; back to Spiel restores the board untouched
+//   G11 zero CSP/Trusted-Types violations, page errors or console errors in the main run;
+//       the CSP is live: injected inline script and fetch are blocked and reported
+//   G12 the scene is drawn (foreground share, colour count)
+//   G13 phone 390 px, touch, dark: no horizontal scroll, every control inside the viewport
+//       with a target >= 24x24 px (WCAG 2.2 SC 2.5.8), scene drawn on a dark background
+//   G14 axe-core (WCAG 2.0/2.1 A+AA): no serious or critical violation (desktop and phone)
+//   G15 prefers-reduced-motion: default tempo 2/s instead of 10/s, nothing auto-starts
+//   G16 version visible: title, heading and footer carry v<package.json version>
+//   N1  negative control: the same G3 comparison run against a NEIGHBOURING rule's vector
+//       must mismatch (the parity check can fail), and one flipped cell changes the hash
+// Screenshots for the visual gate (Marco): evidence/game/*.png.
+//   node tools/build-game.mjs && node tools/game-check.mjs [--write]
+import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const require = createRequire(import.meta.url);
+const OUT = 'evidence/game/game-browser-chromium.json';
+const pin = JSON.parse(readFileSync(join(root, 'evidence/game/game-build.json'), 'utf8'));
+const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const axeVersion = JSON.parse(readFileSync(join(root, 'node_modules/axe-core/package.json'), 'utf8')).version;
+const htmlPath = join(root, pin.file);
+const htmlUrl = pathToFileURL(htmlPath).href;
+const V3 = join(root, 'contracts/golhex-planar-golden-v3');
+const contracts = readdirSync(V3).filter((f) => f !== 'index.json').sort()
+  .map((f) => JSON.parse(readFileSync(join(V3, f), 'utf8')));
+const failures = [];
+const results = {};
+const gate = (id, ok, detail) => { results[id] = ok ? 'ok' : `FAIL: ${detail}`; if (!ok) failures.push(`${id}: ${detail}`); return ok; };
+const sha = (t) => createHash('sha256').update(t, 'utf8').digest('hex');
+const canonical = (s) => JSON.stringify({ tick: s.tick, col: s.col, age: s.age, ghost: new Array(s.col.length).fill(0) });
+mkdirSync(join(root, 'evidence/game'), { recursive: true });
+
+gate('G1', createHash('sha256').update(readFileSync(htmlPath)).digest('hex') === pin.sha256, 'built HTML differs from the pin; run tools/build-game.mjs first');
+
+function instrument() {
+  window.__csp = [];
+  document.addEventListener('securitypolicyviolation', (e) => window.__csp.push({ directive: e.effectiveDirective, blocked: e.blockedURI }));
+}
+
+async function open(browser, context = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1, ...context });
+  const page = await ctx.newPage();
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e}`));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+  await page.addInitScript(instrument);
+  await page.goto(htmlUrl);
+  page.setDefaultTimeout(30000);
+  await page.waitForFunction(() => window.golhexGame !== undefined);
+  const ready = await page.evaluate(() => Promise.race([
+    window.golhexGame.ready().then(() => 'ok', (e) => `rejected: ${e.message}`),
+    new Promise((ok) => setTimeout(() => ok('timeout'), 20000)),
+  ]));
+  if (ready !== 'ok') throw new Error(`game did not start: ${ready}`);
+  await page.waitForFunction(() => window.golhexGame.snapshot().population > 0); // initial random board arrived
+  return { ctx, page, problems };
+}
+
+const snap = (page) => page.evaluate(() => window.golhexGame.snapshot());
+const state = (page) => page.evaluate(() => window.golhexGame.state());
+const image = (page) => page.evaluate(() => {
+  const gl = document.querySelector('.stage canvas');
+  const c = document.createElement('canvas');
+  c.width = gl.width; c.height = gl.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(gl, 0, 0);
+  const data = ctx.getImageData(0, 0, c.width, c.height).data;
+  const bg = [data[0], data[1], data[2]];
+  let fg = 0;
+  const colours = new Set();
+  for (let i = 0; i < data.length; i += 4) {
+    if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > 12) fg += 1;
+    colours.add((data[i] >> 3) << 10 | (data[i + 1] >> 3) << 5 | (data[i + 2] >> 3));
+  }
+  return { foreground: fg / (data.length / 4), colours: colours.size, background: bg };
+});
+const liveOf = (play) => { const a = new Array(play.rows * play.cols).fill(0); for (const [r, c] of play.liveCoordinates) a[r * play.cols + c] = 1; return a; };
+const waitCell = (page, i, v) => page.waitForFunction(([i, v]) => window.golhexGame.state()?.col[i] === v, [i, v], { timeout: 5000 }).then(() => true, () => false);
+
+/** Loads a play-scale start and compares every tick with `expected`; returns mismatching ticks. */
+async function parityRun(page, profileId, play, expected) {
+  await page.evaluate(([p, r, c, l]) => window.golhexGame.load(p, r, c, l), [profileId, play.rows, play.cols, liveOf(play)]);
+  const bad = [];
+  for (const exp of expected) {
+    if (exp.tick > 0) await page.evaluate(() => window.golhexGame.advance(1));
+    const s = await state(page);
+    if (s.tick !== exp.tick || sha(canonical(s)) !== exp.sha256 || s.population !== exp.population) bad.push(exp.tick);
+  }
+  return bad;
+}
+
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+const record = { schema: 'golhex-game-browser-gate-v1', version: pin.version, file: pin.file, sha256: pin.sha256 };
+try {
+  const { page, problems } = await open(browser);
+  const s0 = await snap(page);
+  gate('G2', s0.workerMode === 'worker', `mode ${s0.workerMode} (${s0.modeNote})`);
+  gate('G15a', s0.tempo === 10 && s0.playing === false, `tempo ${s0.tempo}, playing ${s0.playing}`);
+  const title = await page.title();
+  const heading = await page.textContent('h1');
+  const footer = await page.textContent('.build');
+  gate('G16', title === `GolHex 3D v${pin.version}` && heading.includes(`v${pin.version}`) && footer.includes(`v${pin.version}`), `${title} | ${heading} | ${footer}`);
+  await page.waitForTimeout(300);
+  const img0 = await image(page);
+  gate('G12', img0.foreground > 0.05 && img0.colours > 20, JSON.stringify(img0));
+  await page.screenshot({ path: join(root, 'evidence/game/game-desktop.png') });
+
+  // G3 parity in the browser, all profiles, every tick.
+  const parity = [];
+  for (const c of contracts) {
+    const bad = await parityRun(page, c.profile, c.playScale, c.playScale.ticks);
+    parity.push({ profile: c.profileId, ticks: c.playScale.ticks.length, mismatches: bad.length });
+  }
+  const parityBad = parity.filter((p) => p.mismatches > 0);
+  gate('G3', parityBad.length === 0 && parity.length === 32, JSON.stringify(parityBad));
+  record.parity = { profiles: parity.length, ticksPerProfile: 65, mismatching: parityBad };
+
+  // N1: the same comparison against the neighbouring rule's expectation must fail.
+  const a = contracts.find((c) => c.profileId === 'b2s34-oddr-torus');
+  const b = contracts.find((c) => c.profileId === 'b2s35-oddr-torus');
+  const crossed = await parityRun(page, b.profile, a.playScale, a.playScale.ticks);
+  const flipped = await (async () => { const s = await state(page); const h = sha(canonical(s)); s.col[0] ^= 1; return h !== sha(canonical(s)); })();
+  gate('N1', crossed.length > 0 && flipped, `crossed mismatches ${crossed.length}, flip detected ${flipped}`);
+  record.negativeControl = { b2s35RunAgainstB2s34Vector: { firstMismatchTick: crossed[0] ?? null, mismatches: crossed.length }, flippedCellChangesHash: flipped };
+
+  // G4 clicks on an empty board.
+  const torus = contracts.find((c) => c.profileId === 'b2s34-oddr-torus').profile;
+  await page.evaluate(([p]) => window.golhexGame.load(p, 24, 24, new Array(576).fill(0)), [torus]);
+  await page.evaluate(() => window.golhexGame.advance(1)); // also lets the home view settle
+  const targets = [12 * 24 + 12, 3 * 24 + 4, 20 * 24 + 18, 11 * 24 + 1, 0 * 24 + 23];
+  let clicks = 0;
+  const clickLog = [];
+  for (const i of targets) {
+    const p = await page.evaluate((i) => window.golhexGame.cellClientPoint(i), i);
+    await page.mouse.click(p.x, p.y);
+    const on = await waitCell(page, i, 1);
+    const pop1 = (await state(page)).population;
+    await page.mouse.click(p.x, p.y);
+    const off = await waitCell(page, i, 0);
+    if (on && off && pop1 === 1) clicks += 1;
+    clickLog.push({ i, p, on, off, pop1 });
+  }
+  gate('G4', clicks === targets.length, `${clicks}/${targets.length} clicks toggled exactly their cell ${JSON.stringify(clickLog)}`);
+
+  // G6 paint stroke along one row.
+  await page.keyboard.press('m');
+  const paintOn = (await snap(page)).paint;
+  const row = 10;
+  const pts = [];
+  for (let c = 4; c <= 14; c += 1) pts.push(await page.evaluate((i) => window.golhexGame.cellClientPoint(i), row * 24 + c));
+  await page.mouse.move(pts[0].x, pts[0].y);
+  await page.mouse.down();
+  for (const p of pts.slice(1)) await page.mouse.move(p.x, p.y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const painted = (await state(page)).col.slice(row * 24 + 4, row * 24 + 15).filter((v) => v === 1).length;
+  await page.keyboard.press('m');
+  gate('G6', paintOn && painted === 11 && (await snap(page)).paint === false, `paint ${paintOn}, painted ${painted}/11`);
+
+  // G7 keyboard.
+  await page.evaluate(([p]) => window.golhexGame.load(p, 24, 24, new Array(576).fill(0)), [torus]);
+  await page.focus('.stage canvas');
+  const c0 = (await snap(page)).cursor;
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  const c1 = (await snap(page)).cursor;
+  await page.keyboard.press('Enter');
+  const keyToggled = await waitCell(page, c1, 1);
+  await page.focus('[data-action="random"]');
+  await page.evaluate(() => document.activeElement.blur());
+  const t0 = (await state(page)).tick;
+  await page.keyboard.press('n');
+  await page.waitForFunction((t) => window.golhexGame.state().tick === t + 1, t0, { timeout: 5000 }).catch(() => undefined);
+  const t1 = (await state(page)).tick;
+  await page.keyboard.press(' ');
+  const playingOn = (await snap(page)).playing && (await page.getAttribute('[data-action="play"]', 'aria-pressed')) === 'true';
+  await page.keyboard.press(' ');
+  const playingOff = !(await snap(page)).playing;
+  // Arrow moves are clamped at the board edge (the cursor may start on the last clicked cell).
+  const expectedC1 = Math.min(23, Math.floor(c0 / 24) + 1) * 24 + Math.min(23, (c0 % 24) + 1);
+  gate('G7', c1 === expectedC1 && c1 !== c0 && keyToggled && t1 === t0 + 1 && playingOn && playingOff,
+    JSON.stringify({ c0, c1, keyToggled, t0, t1, playingOn, playingOff }));
+
+  // G8 controls.
+  const seedBefore = (await snap(page)).randomSeed;
+  await page.click('[data-action="random"]');
+  await page.waitForFunction(() => window.golhexGame.snapshot().population > 50);
+  const rnd = await snap(page);
+  await page.click('[data-action="clear"]');
+  await page.waitForFunction(() => window.golhexGame.snapshot().population === 0);
+  await page.selectOption('[data-action="rule"]', '1');
+  await page.waitForFunction(() => window.golhexGame.snapshot().profileId.startsWith('H:B2/S35|odd-r|torus'));
+  await page.selectOption('[data-action="boundary"]', 'edge');
+  await page.waitForFunction(() => window.golhexGame.snapshot().profileId === 'H:B2/S35|odd-r|edge|single-color|no-modifiers');
+  await page.selectOption('[data-action="size"]', '16x16');
+  await page.waitForFunction(() => window.golhexGame.snapshot().rows === 16 && window.golhexGame.snapshot().population > 0);
+  const sized = await snap(page);
+  gate('G8', rnd.randomSeed === seedBefore + 1 && sized.cols === 16 && sized.profileId.includes('edge'), JSON.stringify({ seedBefore, seed: rnd.randomSeed, rows: sized.rows }));
+
+  // G9 height modes.
+  await page.selectOption('[data-action="rule"]', '0');
+  await page.waitForFunction(() => window.golhexGame.snapshot().profileId.startsWith('H:B2/S34|'));
+  await page.evaluate(() => window.golhexGame.advance(6));
+  const heights = async () => {
+    const s = await snap(page);
+    const hs = new Set();
+    s.col.forEach((v, i) => { if (v) hs.add(s.columnMatrices[i * 16 + 5]); });
+    return { distinct: hs.size, ages: new Set(s.age.filter((x) => x > 0)).size };
+  };
+  const hAge = await heights();
+  await page.keyboard.press('h');
+  const hState = await heights();
+  await page.keyboard.press('h');
+  gate('G9', hAge.ages > 1 && hAge.distinct === hAge.ages && hState.distinct === 1, JSON.stringify({ hAge, hState }));
+
+  // G10 FVM mode and back.
+  const before = await state(page);
+  await page.selectOption('[data-action="mode"]', 'fvm');
+  await page.waitForFunction(() => window.golhexGame.snapshot().mode === 'fvm' && window.golhexGame.snapshot().fvmMatrices.some((v) => v !== 0));
+  const f0 = (await snap(page)).fvmMatrices;
+  await page.click('[data-action="step"]');
+  await page.waitForFunction(() => window.golhexGame.snapshot().tick === 1);
+  const f1 = await snap(page);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: join(root, 'evidence/game/game-fvm.png') });
+  const fvmDisabled = await page.isDisabled('[data-action="random"]');
+  await page.selectOption('[data-action="mode"]', 'ca');
+  const after = await state(page);
+  gate('G10', f1.mode === 'fvm' && f1.fvmMatrices.some((v, i) => v !== f0[i]) && fvmDisabled
+    && after.tick === before.tick && sha(canonical(after)) === sha(canonical(before)), 'fvm step or restore failed');
+
+  // G11 CSP live + clean run.
+  const cleanProblems = [...problems];
+  const cleanCsp = await page.evaluate(() => window.__csp.slice());
+  const probes = await page.evaluate(async () => {
+    const out = {};
+    try {
+      const s = document.createElement('script');
+      s.textContent = 'window.__injected = true'; // Trusted Types sink: must throw
+      document.body.append(s);
+    } catch { out.trustedTypesThrew = true; }
+    out.inlineScriptBlocked = window.__injected !== true;
+    try { await fetch('https://example.org/'); out.fetchBlocked = false; } catch { out.fetchBlocked = true; }
+    await new Promise((r) => setTimeout(r, 100));
+    return out;
+  });
+  const csp = await page.evaluate(() => window.__csp);
+  const directives = csp.map((c) => c.directive);
+  gate('G11', cleanProblems.length === 0 && cleanCsp.length === 0
+    && probes.inlineScriptBlocked && probes.fetchBlocked && probes.trustedTypesThrew === true
+    && directives.includes('connect-src') && directives.includes('require-trusted-types-for'),
+    JSON.stringify({ cleanProblems, cleanCsp, probes, csp }));
+  record.csp = { probes, violationsFromProbesOnly: csp };
+
+  // G14 axe desktop.
+  await page.evaluate(axeSource);
+  const axe = await page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+  });
+  const seriousDesktop = axe.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+
+  // G5 + G13 phone, touch, dark.
+  const phone = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark', deviceScaleFactor: 2 });
+  await phone.page.evaluate(([p]) => window.golhexGame.load(p, 24, 24, new Array(576).fill(0)), [torus]);
+  await phone.page.evaluate(() => window.golhexGame.advance(1));
+  const tapCell = 12 * 24 + 10;
+  const tp = await phone.page.evaluate((i) => window.golhexGame.cellClientPoint(i), tapCell);
+  await phone.page.touchscreen.tap(tp.x, tp.y);
+  const tapped = await waitCell(phone.page, tapCell, 1);
+  gate('G5', tapped, `touch tap at ${JSON.stringify(tp)} did not toggle cell ${tapCell}`);
+  await phone.page.evaluate(() => window.golhexGame.load('H:B2/S34|odd-r|torus|single-color|no-modifiers', 24, 24, Array.from({ length: 576 }, (_, i) => (i * 7919) % 10 < 3 ? 1 : 0)));
+  const layout = await phone.page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const controls = [...document.querySelectorAll('button:not([hidden]), select, summary')].map((e) => {
+      const r = e.getBoundingClientRect();
+      return { name: e.textContent.trim().slice(0, 20), w: r.width, h: r.height, left: r.left, right: r.right };
+    });
+    return { scrollW: document.documentElement.scrollWidth, vw, controls };
+  });
+  await phone.page.waitForTimeout(300);
+  const phoneImg = await image(phone.page);
+  const smallOrOut = layout.controls.filter((c) => c.w < 24 || c.h < 24 || c.left < 0 || c.right > layout.vw + 0.5);
+  const darkBg = phoneImg.background.every((v) => v < 60);
+  gate('G13', layout.scrollW <= layout.vw && smallOrOut.length === 0 && phoneImg.foreground > 0.03 && darkBg,
+    JSON.stringify({ scrollW: layout.scrollW, vw: layout.vw, smallOrOut, phoneImg }));
+  await phone.page.screenshot({ path: join(root, 'evidence/game/game-phone-dark.png') });
+  await phone.page.evaluate(axeSource);
+  const axePhone = await phone.page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+  });
+  const seriousPhone = axePhone.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  gate('G14', seriousDesktop.length === 0 && seriousPhone.length === 0, JSON.stringify({ axe, axePhone }));
+  record.accessibility = { engine: `axe-core ${axeVersion}`, desktop: axe, phone: axePhone };
+  const phoneProblems = phone.problems.length;
+  await phone.ctx.close();
+
+  // G15 reduced motion.
+  const rm = await open(browser, { reducedMotion: 'reduce' });
+  const rms = await snap(rm.page);
+  gate('G15', rms.reducedMotion === true && rms.tempo === 2 && rms.playing === false && results.G15a === 'ok', JSON.stringify({ tempo: rms.tempo, reducedMotion: rms.reducedMotion }));
+  await rm.ctx.close();
+  delete results.G15a;
+  record.phoneProblems = phoneProblems;
+} finally {
+  await browser.close();
+}
+
+record.browser = `chromium (playwright ${JSON.parse(readFileSync(join(root, 'node_modules/playwright/package.json'), 'utf8')).version}), SwiftShader WebGL, headless`;
+record.gates = results;
+record.screenshots = ['evidence/game/game-desktop.png', 'evidence/game/game-phone-dark.png', 'evidence/game/game-fvm.png'];
+record.claimBoundary = 'One Chromium build with SwiftShader WebGL. G3 compares automaton state hashes (col/age) after every tick with HexGol production vectors, not rasterised pixels. axe covers automatable WCAG rules only. Touch is emulated (CDP), not a device test. The look is the visual gate (Marco). Not a cross-engine claim.';
+console.log(JSON.stringify(results, null, 2));
+if (failures.length) {
+  console.error(`game gate FAILED:\n${failures.join('\n')}`);
+  process.exitCode = 1;
+} else {
+  console.log('game gate: all gates ok');
+  if (process.argv.includes('--write')) writeFileSync(join(root, OUT), `${JSON.stringify(record, null, 2)}\n`);
+}

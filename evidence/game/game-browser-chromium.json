@@ -1,0 +1,67 @@
+{
+  "schema": "golhex-game-browser-gate-v1",
+  "version": "0.1.0",
+  "file": "build/game/golhex-3d-v0.1.0.html",
+  "sha256": "c9021e81a26a47414456248a1d51a40a9f3ab5807e373b4d0e8af25de63ab769",
+  "parity": {
+    "profiles": 32,
+    "ticksPerProfile": 65,
+    "mismatching": []
+  },
+  "negativeControl": {
+    "b2s35RunAgainstB2s34Vector": {
+      "firstMismatchTick": 1,
+      "mismatches": 64
+    },
+    "flippedCellChangesHash": true
+  },
+  "csp": {
+    "probes": {
+      "trustedTypesThrew": true,
+      "inlineScriptBlocked": true,
+      "fetchBlocked": true
+    },
+    "violationsFromProbesOnly": [
+      {
+        "directive": "require-trusted-types-for",
+        "blocked": "trusted-types-sink"
+      },
+      {
+        "directive": "connect-src",
+        "blocked": "https://example.org/"
+      }
+    ]
+  },
+  "accessibility": {
+    "engine": "axe-core 4.14.0",
+    "desktop": [],
+    "phone": []
+  },
+  "phoneProblems": 0,
+  "browser": "chromium (playwright 1.63.0), SwiftShader WebGL, headless",
+  "gates": {
+    "G1": "ok",
+    "G2": "ok",
+    "G16": "ok",
+    "G12": "ok",
+    "G3": "ok",
+    "N1": "ok",
+    "G4": "ok",
+    "G6": "ok",
+    "G7": "ok",
+    "G8": "ok",
+    "G9": "ok",
+    "G10": "ok",
+    "G11": "ok",
+    "G5": "ok",
+    "G13": "ok",
+    "G14": "ok",
+    "G15": "ok"
+  },
+  "screenshots": [
+    "evidence/game/game-desktop.png",
+    "evidence/game/game-phone-dark.png",
+    "evidence/game/game-fvm.png"
+  ],
+  "claimBoundary": "One Chromium build with SwiftShader WebGL. G3 compares automaton state hashes (col/age) after every tick with HexGol production vectors, not rasterised pixels. axe covers automatable WCAG rules only. Touch is emulated (CDP), not a device test. The look is the visual gate (Marco). Not a cross-engine claim."
+}
