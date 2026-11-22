@@ -19,6 +19,7 @@ import { createGameHandler, type GameReply } from '../src/worker/game-handler.js
 import { TICK_PROTOCOL, type TickFrame } from '../src/worker/tick-engine.js';
 import { boardLayout, pickCell, writeCaInstances, writeFloorInstances, type BoardLayout, type HeightMode } from '../src/view/ca-frame.js';
 import { applyFrame, createInstancedPrisms, createPrismGeometry, framePoints, homeView } from '../src/view/instanced-frame.js';
+import { createPointerGate, createTempoClock } from '../src/view/game-input.js';
 
 type WorkerMode = 'worker' | 'main-thread';
 type GameMode = 'ca' | 'fvm';
@@ -184,6 +185,9 @@ function buildBoard(rows: number, cols: number): void {
   floor.instanceMatrix.needsUpdate = true;
   floor.computeBoundingSphere();
   columns = createInstancedPrisms(n);
+  // A CA reply still in flight when the user switched to Diffusion must not bring the CA
+  // meshes back (Codex P2 on #45): new meshes take the visibility of the current mode.
+  floor.visible = columns.visible = gameMode === 'ca';
   scene.add(floor, columns);
   setCursor(Math.min(cursorIndex, n - 1));
   updateAria();
@@ -413,12 +417,14 @@ function advance(steps: number): Promise<GameReply> {
 }
 
 // ---------------------------------------------------------------- loop with tempo
-let lastTickAt = 0;
+// Steps are counted against a fixed anchor (src/view/game-input.ts): resetting a "last tick"
+// timestamp on every tick lost the remainder and ran 30/s and 60/s at ~2/3 speed (Codex P2).
+const tempoClock = createTempoClock();
 function loop(now: number): void {
-  if (playing && !busy() && portFailed === null && now - lastTickAt >= 1000 / tempo) {
-    const steps = tempo > 60 ? Math.ceil(tempo / 60) : 1;
-    lastTickAt = now;
-    quiet(advance(steps));
+  if (!playing || portFailed !== null) tempoClock.reset();
+  else if (!busy()) {
+    const steps = tempoClock.take(now, tempo);
+    if (steps > 0) quiet(advance(steps));
   }
   requestAnimationFrame(loop);
 }
@@ -525,7 +531,14 @@ function edit(cells: number[], value: 0 | 1): void {
 }
 interface Stroke { id: number; x: number; y: number; value: 0 | 1 | null; seen: Set<number>; moved: boolean }
 let stroke: Stroke | null = null;
+// A second pointer (pinch zoom) ends tap/paint eligibility until every pointer is up, so
+// lifting the still first finger cannot toggle a cell (Codex P2 on #45). Released on window:
+// a pointer let go outside the canvas must not keep the gate shut.
+const pointerGate = createPointerGate();
+window.addEventListener('pointerup', (e) => pointerGate.up(e.pointerId));
+window.addEventListener('pointercancel', (e) => pointerGate.up(e.pointerId));
 canvas.addEventListener('pointerdown', (e) => {
+  if (!pointerGate.down(e.pointerId)) { stroke = null; return; }
   if (gameMode !== 'ca' || (e.pointerType === 'mouse' && e.button !== 0) || stroke !== null) return;
   stroke = { id: e.pointerId, x: e.clientX, y: e.clientY, value: null, seen: new Set(), moved: false };
   if (paint) {
