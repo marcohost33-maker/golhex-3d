@@ -70,7 +70,7 @@ export function pickCell(layout: BoardLayout, x: number, z: number): number {
   const row = rr;
   const col = rq + (rr - (rr & 1)) / 2;
   if (row < 0 || row >= rows || col < 0 || col >= cols) return -1;
-  return row * cols + col;
+  return (row * cols + col) | 0; // | 0: Math.round can yield -0
 }
 
 export function columnHeight(alive: boolean, age: number, mode: HeightMode, maxHeight: number): number {

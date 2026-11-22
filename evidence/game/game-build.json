@@ -1,0 +1,14 @@
+{
+  "schema": "golhex-game-build-v1",
+  "version": "0.1.0",
+  "file": "build/game/golhex-3d-v0.1.0.html",
+  "sha256": "f1b91fcb23defa649d30b04818ce3fc8a1c842e321a69126094cd5ea8998e15e",
+  "bytes": 632903,
+  "three": "0.186.1",
+  "esbuild": "0.28.2",
+  "csp": "default-src 'none'; script-src 'sha256-7yTo50k3loEeicuq15LlBj+PIKlcK6U4XG83Jv/pI9Q='; style-src 'sha256-N3rgw1xDtd4PY1xvLGlcwc0cCNwtoRU6vCqoyfjogCM='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'",
+  "scriptSha256": "'sha256-7yTo50k3loEeicuq15LlBj+PIKlcK6U4XG83Jv/pI9Q='",
+  "styleSha256": "'sha256-N3rgw1xDtd4PY1xvLGlcwc0cCNwtoRU6vCqoyfjogCM='",
+  "workerBytes": 22552,
+  "claimBoundary": "Byte-reproducible from this commit with the pinned esbuild/three. CSP, worker mode, parity in the browser and the controls are checked by tools/game-check.mjs, not by this build."
+}
