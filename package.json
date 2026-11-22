@@ -9,7 +9,7 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit && tsc -p viewer/tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p viewer/tsconfig.json && tsc -p game/tsconfig.json",
     "test": "npm run clean && npm run build && node --test \"dist/tests/**/*.test.js\"",
     "ci": "npm run check && npm test",
     "evidence:mesh": "npm run build && node dist/src/mesh/evidence-cli.js --write",
@@ -26,6 +26,9 @@
     "build:viewer": "node tools/build-viewer.mjs --write",
     "build:viewer:check": "node tools/build-viewer.mjs",
     "verify:viewer": "npm run build && node tools/build-viewer.mjs && node tools/viewer-check.mjs",
+    "build:game": "node tools/build-game.mjs --write",
+    "build:game:check": "node tools/build-game.mjs",
+    "verify:game": "npm run build && node tools/build-game.mjs && node tools/game-check.mjs",
     "export:print": "node tools/export-print-glbs.mjs"
   },
   "devDependencies": {
