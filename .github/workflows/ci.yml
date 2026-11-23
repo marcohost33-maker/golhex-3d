@@ -24,6 +24,7 @@ jobs:
       - run: npm run ci
       # The offline viewer HTML is byte-reproducible from the commit (pin: evidence/view/viewer-build.json).
       - run: npm run build:viewer:check
+      - run: npm run build:game:check
       # Committed exact-oracle fixture == fresh run of its generator (ENG06 R11).
       - run: python3 -I evidence/fvm-exact/exact_oracle.py --check evidence/fvm-exact/exact-oracle-vectors.json
 
@@ -79,6 +80,8 @@ jobs:
           diff -r hexgol/contracts/golhex-planar-golden-v2 contracts/golhex-planar-golden-v2
       - name: v2 producer re-run reproduces every vendored profile
         run: node hexgol/scripts/generate-planar-golden-v2.mjs --check contracts/golhex-planar-golden-v2
+      - name: v3 producer re-run (16 HexGol rules x edge/torus) reproduces every vendored profile
+        run: node contracts/producer/generate-planar-golden-v3.mjs --hexgol hexgol --check
       - name: Build the consumer for the differential test
         run: npm ci --ignore-scripts && npm run build
       - name: Differential test consumer vs producer (random seeds, all matrix rows, table sweep)

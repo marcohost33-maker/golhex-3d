@@ -151,9 +151,14 @@ for (const id of Object.keys(VENDORED) as (keyof typeof VENDORED)[]) {
 }
 
 test('the matrix holds exactly the evidenced rows, each with an existing Golden Vector', () => {
-  assert.deepEqual(HEXGOL_PLANAR_PROFILES.map((p) => p.tag), ['v1', 'b2s35-oddr-edge', 'b2s34-oddr-torus']);
+  // v1/v2 rows keep their tags; v3 (tests/hexgol-planar-v3-parity.test.ts) adds the other
+  // 29 rule x boundary rows of HexGol's 16 totalistic rules.
+  const tags = HEXGOL_PLANAR_PROFILES.map((p) => p.tag);
+  assert.equal(tags.length, 32);
+  for (const legacy of ['v1', 'b2s35-oddr-edge', 'b2s34-oddr-torus']) assert.ok(tags.includes(legacy), legacy);
   for (const row of HEXGOL_PLANAR_PROFILES) {
     assert.ok(readFileSync(resolve(process.cwd(), row.evidence)).length > 0, row.evidence);
+    assert.ok(row.v3Evidence !== null && readFileSync(resolve(process.cwd(), row.v3Evidence)).length > 0, row.id);
   }
 });
 

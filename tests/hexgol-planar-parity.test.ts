@@ -249,13 +249,15 @@ test('v1 fails closed on producer modifiers and states it has no evidence for', 
   liveWithoutAge.age[liveIndex] = 0;
   assert.throws(() => stepHexGolPlanarV1(liveWithoutAge, table, contract.rule), /age 0 exactly for empty/);
 
-  // A surviving cell at the Uint16 ceiling: no vector says what HexGol does next.
+  // A surviving cell at the Uint16 ceiling: since the v3 vector of this row
+  // (contracts/golhex-planar-golden-v3/b2s34-oddr-edge.json, ageSaturation) shows it,
+  // the producer saturates at 0xffff and so does the consumer.
   const first = stepHexGolPlanarV1(base, table, contract.rule).state;
   const survivor = first.col.findIndex((value, i) => value !== 0 && (base.col[i] ?? 0) !== 0);
   assert.ok(survivor >= 0, 'vector must contain a surviving cell for this control');
   const saturated = { ...base, age: base.age.slice() };
   saturated.age[survivor] = 0xffff;
-  assert.throws(() => stepHexGolPlanarV1(saturated, table, contract.rule), /no evidence for age beyond 65535/);
+  assert.equal(stepHexGolPlanarV1(saturated, table, contract.rule).state.age[survivor], 0xffff);
   saturated.age[survivor] = 0xfffe;
   assert.equal(stepHexGolPlanarV1(saturated, table, contract.rule).state.age[survivor], 0xffff);
 });

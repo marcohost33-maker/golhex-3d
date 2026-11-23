@@ -9,6 +9,37 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Spielbare Datei v0.1.1** (Codex-Runde auf #45 @ `0fa0976`): Klick/Tipp/Malen trifft die Zelle,
+  deren sichtbare Saeule der Sichtstrahl zuerst trifft (`pickRay` in `src/view/ca-frame.ts`, exaktes
+  Prisma wie gezeichnet), die Ebene y = 0 nur noch fuer leere Zellen; vorher waehlte ein Klick auf eine
+  Saeule oberhalb der Basis die Zelle dahinter. Feldstart und Zufallsfuellung reisen in EINER
+  `init`-Nachricht (`init.random`, atomar im Worker; `startCaBoard` in `src/view/game-input.ts`): ein
+  "Leeren" oder Malen zwischen Groessenwechsel und Antwort wird nicht mehr vom Zufallsfeld
+  ueberschrieben; Zellen-Edits waehrend eines laufenden Starts werden verworfen (alte Indizes). Tests
+  `tests/game-pick-start.test.ts` mit Positivkontrollen, Diskriminierung `DK-20261123T093746-e034dd8a1e0f`
+  (4/4). Browser-Gate nicht neu gefahren (Evidenz `game-browser-chromium.json` beschreibt v0.1.0).
+- **Spielbare Offline-Einzeldatei `golhex-3d-v0.1.0.html`** (`npm run build:game`, Pin
+  `evidence/game/game-build.json`, Doku `docs/VIEWER.md` Abschnitt "Spielbare Datei"). Modus Spiel: die
+  16 totalistischen HexGol-Regeln (B/S, Standard H:B2/S34) auf einem odd-r-Feld 16/24/32, Torus oder
+  Rand, als 3D-Saeulen (Hoehe = Alter oder Zustand, Farbe = Alter); Zellen per Klick/Tipp setzen und
+  loeschen, "Malen" fuer Striche, Zufall/Leeren, Start/Pause/Schritt/Tempo, Tastatur (Leertaste, N, R,
+  C, M, H, +/-, Pfeiltasten + Eingabe auf dem Feld), Kurzhilfe, `prefers-reduced-motion` (Tempo 2/s).
+  Modus Diffusion: die unveraenderte FVM-Diffusion des Viewers. Jeder Tick laeuft im Web Worker durch
+  `stepHexGolPlanar()` (`src/worker/ca-engine.ts`). Gleiche Hash-CSP wie der Viewer (`connect-src 'none'`,
+  Trusted Types). Browser-Gate `tools/game-check.mjs` G1-G16 + N1 (Paritaet IM Browser: 32 Profile x
+  65 Zustaende bitgleich zu HexGol), Evidenz `evidence/game/game-browser-chromium.json`, Screenshots.
+- **HexGol-Paritaetsmatrix v3** (Issue #22 Stufe 1 verbreitert): `contracts/golhex-planar-golden-v3/`
+  fuer alle 16 HexGol-Regeln x {edge, torus}, erzeugt von `contracts/producer/generate-planar-golden-v3.mjs`
+  aus der HexGol-Produktionsengine (`stepLife` @ Blob `631c07d`), je Datei Vollcheckpoints,
+  Spielgroessen-Lauf 24x24 mit Hash nach jedem Tick, Alters-Saettigungssegment und zwei
+  Gegenbeispiele; CI-Job `producer` erzeugt sie mit `--check` neu. Die Matrix hat 32 Zeilen (alle
+  `opt-in-adapter`); `simulation.ts::step()` bleibt PLACEHOLDER (Promotion-Schwelle unberuehrt).
+
+### Changed
+
+- `stepHexGolPlanar`: eine ueberlebende Zelle mit Alter 65535 bleibt bei 65535 (wie der Produzent),
+  belegt durch das v3-Saettigungssegment; vorher wurde abgelehnt, weil kein Vektor es zeigte.
+
 - ROADMAP-#9 Wasser (`docs/WATER.md`, `docs/ADR/ADR-005-wasser-modellwahl.md`): `src/engines/hexgol-water.ts`
   mit `stepHexGolWater` (planar, bitgleich zum HexGol-Produktions-`stepWater`, Profile edge und torus,
   nur registrierte Zeilen und exakte Topologie) und `stepHexGolWaterVolume` (geschichtete

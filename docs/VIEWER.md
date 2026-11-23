@@ -200,3 +200,47 @@ geschlossen:
 Neuzeichnen nach Wiederherstellung (G11); kein Rueckfall bei Ladefehler (G12, als Zeitgrenze statt
 Haenger); keine TT-Richtlinie (G2, G9, G12, G13); 20-px-Knoepfe (G13); Flaeche ohne Namen
 (G14 `role-img-alt`, schwer).
+
+## Spielbare Datei v0.1.0 (2026-11-22)
+
+Neben dem Viewer gibt es eine spielbare Einzeldatei: `npm run build:game` schreibt
+`build/game/golhex-3d-v<version>.html` (Version aus `package.json`, sichtbar in Titel, Kopf und Fuss),
+gepinnt in `evidence/game/game-build.json`, im CI nachgebaut (`build:game:check`). Der Viewer und sein Pin
+bleiben unveraendert. Seit v0.1.1 (Codex-Runde auf #45): Picking ueber den Sichtstrahl, sichtbare Saeulen
+vor der Bodenebene (`pickRay`), und Feldstart + Zufallsfuellung als eine atomare `init`-Nachricht
+(`tests/game-pick-start.test.ts`). Das Browser-Gate unten ist der Lauf an v0.1.0.
+
+| Teil | Datei |
+|---|---|
+| Spiel-App (Szene, Bedienung, Zeichnen, Tastatur) | `game/app.ts`, `game/game.css` |
+| CA-Engine im Worker (Protokoll `golhex-ca-protocol-v1`) | `src/worker/ca-engine.ts` |
+| Worker-Router CA + FVM, Hauptthread-Rueckfall | `src/worker/game-handler.ts`, `src/worker/game-worker.ts` |
+| Saeulen, Boden, Picking (odd-r, exakte Umkehrung) | `src/view/ca-frame.ts` |
+| Paritaetsvektoren v3 + Generator | `contracts/golhex-planar-golden-v3/`, `contracts/producer/generate-planar-golden-v3.mjs` |
+| Node-Gates | `tests/ca-engine.test.ts`, `tests/hexgol-planar-v3-parity.test.ts` |
+| Browser-Gate, Evidenz, Screenshots | `tools/game-check.mjs`, `evidence/game/` |
+
+**Dynamik.** Modus Spiel: die 16 totalistischen HexGol-Regeln auf HexGols odd-r-Feld (Rand oder Torus),
+jeder Tick durch `stepHexGolPlanar()`, nur Zeilen der Paritaetsmatrix. Das ist das **ebene** HexGol-Leben
+als 3D-Saeulen, kein dreidimensionaler Automat; `simulation.ts::step()` bleibt PLACEHOLDER (Issue #22).
+Modus Diffusion: die FVM-Diffusion dieses Viewers, unveraendert.
+
+**Belege.** Node: fuer alle 32 Zeilen wird der 24x24-Start des v3-Vektors ueber das Worker-Protokoll
+geladen und Tick fuer Tick gefahren, nach jedem Tick ist der Zustands-Hash gleich dem des Produzenten
+(HexGol `stepLife` @ `631c07d`). Diskriminierung (Werkzeug `diskriminierung.py`, Lauf
+`DK-20261122T124134-69ab9fbd4b1a`, 4/4): Spiel ohne Engine, Regelwechsel wirkungslos, Port hart auf
+B2/S34, fehlende Alters-Saettigung, jeder Mutant macht die Tests rot. Browser (`node tools/game-check.mjs`,
+Chromium + SwiftShader, headless, nicht im CI): G1 Pin, G2 Worker, G3 Paritaet im Browser (32 Profile x
+65 Zustaende), G4 Klick, G5 Tipp, G6 Malen, G7 Tastatur, G8 Knoepfe/Auswahl, G9 Hoehenmodus, G10
+FVM-Modus und zurueck, G11 keine CSP-/Konsolenfehler und CSP wirksam, G12 Szene gezeichnet, G13 Telefon
+390 px dunkel, G14 axe ohne schwere Verletzung, G15 reduzierte Bewegung, G16 Version sichtbar, N1
+Gegenprobe (B2/S35 gegen den B2/S34-Vektor muss abweichen).
+
+**Grenzen.** Ein Chromium mit SwiftShader; kein Geraetetest (Touch emuliert), kein manueller
+Screenreader-Audit, Firefox/Safari ungeprueft. Die Optik ist Marcos Sicht-Gate
+(`evidence/game/*.png`). INT-Regeln, Farbmodi und Modifier von HexGol sind nicht dabei (Issue #22
+Stufen 3-5). *Befund beim Bau:* Der erste Gate-Lauf verwarf alle Mausklicks (G4 0/5), der zweite nahm
+sie an, ohne Codeaenderung dazwischen. Die Ursache ist nicht belegt; Vermutung: die damalige
+600-ms-Grenze fuer einen Tipp auf einem belasteten Hauptthread. Seither gilt jedes unbewegte Antippen
+(Bewegung > 6 px = Drehen); der Lauf danach war gruen. Ein einzelner gruener Lauf schliesst eine
+Flake nicht aus.
