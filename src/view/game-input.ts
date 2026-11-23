@@ -73,3 +73,34 @@ export function createPointerGate(): PointerGate {
     },
   };
 }
+
+// Board start (Codex P2 on PR #45 at 0fa0976): startCa() used to await the init reply and only
+// then post a separate random request. A clear or an edit the user triggered in between was
+// queued before that random request, so the worker ran init -> clear -> random and the board
+// came back full despite "Feld geleert". The new board and its random fill now travel in ONE
+// init message (the worker applies both or neither), so every later user request lands after
+// the complete start and nothing posted afterwards is overwritten by an earlier start.
+export const START_DENSITY = 0.3;
+
+export interface CaStart {
+  readonly profileId: string;
+  readonly rows: number;
+  readonly cols: number;
+  /** Seed of the random fill, or null for an empty board. */
+  readonly seed: number | null;
+}
+
+export type CaSend = (message: Record<string, unknown>) => Promise<unknown>;
+
+/** The single init request of a board start (DOM-free, so node:test can drive the ordering). */
+export function caStartMessage(start: CaStart): Record<string, unknown> {
+  return {
+    type: 'init', profileId: start.profileId, rows: start.rows, cols: start.cols,
+    ...(start.seed === null ? {} : { random: { seed: start.seed, density: START_DENSITY } }),
+  };
+}
+
+/** Starts a board with exactly one request; resolves when its frame arrived. */
+export async function startCaBoard(send: CaSend, start: CaStart): Promise<void> {
+  await send(caStartMessage(start));
+}

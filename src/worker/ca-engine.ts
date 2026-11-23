@@ -39,7 +39,9 @@ export interface CaFrame {
 
 interface Correlated { readonly id?: number }
 export type CaRequest =
-  | ({ readonly type: 'init'; readonly protocol: typeof CA_PROTOCOL; readonly profileId: string; readonly rows: number; readonly cols: number; readonly live?: Uint8Array } & Correlated)
+  // `random` fills the new board in the same message (Codex P2 on #45): an init followed by a
+  // separate random request let a clear/edit sent in between be overwritten by the random board.
+  | ({ readonly type: 'init'; readonly protocol: typeof CA_PROTOCOL; readonly profileId: string; readonly rows: number; readonly cols: number; readonly live?: Uint8Array; readonly random?: { readonly seed: number; readonly density: number } } & Correlated)
   | ({ readonly type: 'advance'; readonly protocol: typeof CA_PROTOCOL; readonly steps: number } & Correlated)
   | ({ readonly type: 'edit'; readonly protocol: typeof CA_PROTOCOL; readonly cells: readonly number[]; readonly value: 0 | 1 } & Correlated)
   | ({ readonly type: 'rule'; readonly protocol: typeof CA_PROTOCOL; readonly profileId: string } & Correlated)
@@ -203,10 +205,17 @@ export function createCaHandler(post: PostCaReply): (data: unknown) => void {
       }
       if (data['protocol'] !== CA_PROTOCOL) throw new TypeError(`expected protocol ${CA_PROTOCOL}`);
       switch (data['type']) {
-        case 'init':
+        case 'init': {
           engine = null;
-          engine = new CaEngine(data['profileId'] as string, data['rows'] as number, data['cols'] as number, data['live'] as Uint8Array | undefined);
+          const random = data['random'];
+          if (random !== undefined && (!isRecord(random) || data['live'] !== undefined)) {
+            throw new TypeError('init.random must be an object { seed, density } and cannot be combined with live');
+          }
+          const next = new CaEngine(data['profileId'] as string, data['rows'] as number, data['cols'] as number, data['live'] as Uint8Array | undefined);
+          if (random !== undefined) next.randomize(random['seed'] as number, random['density'] as number);
+          engine = next; // committed only after the whole init (board and random fill) succeeded
           break;
+        }
         case 'advance': need().advance(data['steps'] as number); break;
         case 'edit': need().edit(data['cells'] as number[], data['value'] as 0 | 1); break;
         case 'rule': need().setRule(data['profileId'] as string); break;

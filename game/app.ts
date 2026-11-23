@@ -17,9 +17,9 @@ import { createInstanceLayout } from '../src/object/instances.js';
 import { CA_PROTOCOL, CA_SIZES, type CaFrame } from '../src/worker/ca-engine.js';
 import { createGameHandler, type GameReply } from '../src/worker/game-handler.js';
 import { TICK_PROTOCOL, type TickFrame } from '../src/worker/tick-engine.js';
-import { boardLayout, pickCell, writeCaInstances, writeFloorInstances, type BoardLayout, type HeightMode } from '../src/view/ca-frame.js';
+import { boardLayout, columnHeight, pickRay, writeCaInstances, writeFloorInstances, type BoardLayout, type HeightMode } from '../src/view/ca-frame.js';
 import { applyFrame, createInstancedPrisms, createPrismGeometry, framePoints, homeView } from '../src/view/instanced-frame.js';
-import { createPointerGate, createTempoClock } from '../src/view/game-input.js';
+import { START_DENSITY, createPointerGate, createTempoClock, startCaBoard } from '../src/view/game-input.js';
 
 type WorkerMode = 'worker' | 'main-thread';
 type GameMode = 'ca' | 'fvm';
@@ -402,10 +402,18 @@ const quiet = (promise: Promise<unknown>): void => { promise.catch(() => undefin
 const ca = (message: Record<string, unknown>, transfer: Transferable[] = []): Promise<GameReply> => request({ ...message, protocol: CA_PROTOCOL }, transfer);
 const fvm = (message: Record<string, unknown>, transfer: Transferable[] = []): Promise<GameReply> => request({ ...message, protocol: TICK_PROTOCOL }, transfer);
 
+// Board and random fill in ONE init message (Codex P2 on #45): see startCaBoard(). While a
+// start is in flight the visible board (and its layout) is the old one, so cell edits computed
+// from it are dropped instead of landing on the new board under stale indices.
+let startsInFlight = 0;
 async function startCa(randomize: boolean): Promise<void> {
   const [rows, cols] = currentSize();
-  await ca({ type: 'init', profileId: currentProfileId(), rows, cols });
-  if (randomize) await ca({ type: 'random', seed: randomSeed, density: 0.3 });
+  startsInFlight += 1;
+  try {
+    await startCaBoard(ca, { profileId: currentProfileId(), rows, cols, seed: randomize ? randomSeed : null });
+  } finally {
+    startsInFlight -= 1;
+  }
 }
 function startFvm(): Promise<GameReply> {
   const heights = Float64Array.from(fvmInit.heights);
@@ -440,7 +448,7 @@ function stepOnce(): void {
 function randomize(): void {
   if (gameMode !== 'ca') return;
   randomSeed = (randomSeed % 0xffff_fffe) + 1;
-  quiet(ca({ type: 'random', seed: randomSeed, density: 0.3 }).then(() => announce(`Zufallsfeld ${randomSeed}: ${caFrame?.population ?? 0} lebende Zellen`)));
+  quiet(ca({ type: 'random', seed: randomSeed, density: START_DENSITY }).then(() => announce(`Zufallsfeld ${randomSeed}: ${caFrame?.population ?? 0} lebende Zellen`)));
 }
 function clearBoard(): void {
   if (gameMode !== 'ca') return;
@@ -488,7 +496,8 @@ function setGameMode(mode: GameMode): void {
   } else {
     popLabel.textContent = '';
     ruleLabel.textContent = 'FVM-Diffusion, Zahlenfeld 12 × 12';
-    quiet(startFvm().then(() => { setHome(); render(); announce('Modus Diffusion'); }));
+    // Only if the user is still in Diffusion when the reply arrives (no late home/announce over Spiel).
+    quiet(startFvm().then(() => { if (gameMode !== 'fvm') return; setHome(); render(); announce('Modus Diffusion'); }));
   }
   updateAria();
 }
@@ -508,7 +517,7 @@ edgeSelect.select.addEventListener('change', () => {
 sizeSelect.select.addEventListener('change', () => {
   setPlaying(false);
   homeSet = false;
-  quiet(startCa(true).then(() => { setHome(); render(); announce(`Grösse ${layout.rows} × ${layout.cols}`); }));
+  quiet(startCa(true).then(() => { if (gameMode !== 'ca') return; setHome(); render(); announce(`Grösse ${layout.rows} × ${layout.cols}`); }));
 });
 heightSelect.select.addEventListener('change', () => setHeightMode(heightSelect.select.value as HeightMode));
 tempoSelect.select.addEventListener('change', () => setTempo(Number(tempoSelect.select.value)));
@@ -517,17 +526,22 @@ controls.addEventListener('change', render);
 new ResizeObserver(resize).observe(stage);
 
 // ---------------------------------------------------------------- drawing (mouse, touch, pen)
+// Every pick (tap, click, paint stroke) goes through pickRay: the living column the ray meets
+// first, the board plane only for empty cells (Codex P2 on #45), with the heights as drawn.
 const raycaster = new THREE.Raycaster();
-const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function cellAt(clientX: number, clientY: number): number {
   const rect = canvas.getBoundingClientRect();
   const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.ray.intersectPlane(boardPlane, new THREE.Vector3());
-  return hit ? pickCell(layout, hit.x, hit.z) : -1;
+  const { origin: o, direction: d } = raycaster.ray;
+  const drawn = caFrame && caFrame.rows === layout.rows && caFrame.cols === layout.cols ? caFrame : null;
+  return pickRay(layout, [o.x, o.y, o.z], [d.x, d.y, d.z], drawn, heightMode, COLUMN_MAX);
 }
-function edit(cells: number[], value: 0 | 1): void {
-  if (cells.length > 0) quiet(ca({ type: 'edit', cells, value }));
+/** Sends a cell edit; false (nothing sent) while a board start is in flight (stale layout). */
+function edit(cells: number[], value: 0 | 1): boolean {
+  if (cells.length === 0 || startsInFlight > 0) return false;
+  quiet(ca({ type: 'edit', cells, value }));
+  return true;
 }
 interface Stroke { id: number; x: number; y: number; value: 0 | 1 | null; seen: Set<number>; moved: boolean }
 let stroke: Stroke | null = null;
@@ -545,8 +559,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const i = cellAt(e.clientX, e.clientY);
     if (i >= 0 && caFrame) {
       stroke.value = caFrame.col[i] !== 0 ? 0 : 1;
-      stroke.seen.add(i);
-      edit([i], stroke.value);
+      if (edit([i], stroke.value)) stroke.seen.add(i);
     }
     canvas.setPointerCapture(e.pointerId);
   }
@@ -557,12 +570,12 @@ canvas.addEventListener('pointermove', (e) => {
   if (!paint || stroke.value === null) {
     if (paint && stroke.value === null) {
       const i = cellAt(e.clientX, e.clientY);
-      if (i >= 0 && caFrame) { stroke.value = caFrame.col[i] !== 0 ? 0 : 1; stroke.seen.add(i); edit([i], stroke.value); }
+      if (i >= 0 && caFrame) { stroke.value = caFrame.col[i] !== 0 ? 0 : 1; if (edit([i], stroke.value)) stroke.seen.add(i); }
     }
     return;
   }
   const i = cellAt(e.clientX, e.clientY);
-  if (i >= 0 && !stroke.seen.has(i)) { stroke.seen.add(i); edit([i], stroke.value); }
+  if (i >= 0 && !stroke.seen.has(i) && edit([i], stroke.value)) stroke.seen.add(i);
 });
 function endStroke(e: PointerEvent, cancelled: boolean): void {
   if (!stroke || e.pointerId !== stroke.id) return;
@@ -579,7 +592,7 @@ function endStroke(e: PointerEvent, cancelled: boolean): void {
     const i = cellAt(e.clientX, e.clientY);
     if (i >= 0 && caFrame) {
       const value = caFrame.col[i] !== 0 ? 0 : 1;
-      edit([i], value);
+      if (!edit([i], value)) { announce('Feld wird neu aufgebaut, bitte erneut tippen'); return; }
       setCursor(i);
       announce(`Reihe ${Math.floor(i / layout.cols) + 1}, Spalte ${(i % layout.cols) + 1}: ${value === 1 ? 'lebend' : 'leer'}`);
     }
@@ -613,7 +626,7 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       const value = caFrame?.col[cursorIndex] ? 0 : 1;
       cursor.visible = true;
-      edit([cursorIndex], value);
+      if (!edit([cursorIndex], value)) { announce('Feld wird neu aufgebaut, bitte erneut versuchen'); return; }
       announce(`Reihe ${r + 1}, Spalte ${c + 1}: ${value === 1 ? 'lebend' : 'leer'}`);
       return;
     }
@@ -704,8 +717,10 @@ Object.defineProperty(window, 'golhexGame', {
     load: (profileId: string, rows: number, cols: number, live: number[]) =>
       ca({ type: 'init', profileId, rows, cols, live: Uint8Array.from(live) }).then(() => undefined),
     advance: (steps: number) => advance(steps).then(() => undefined),
+    /** Screen point of cell i's visible top (column top if alive, floor otherwise); picking is by visible geometry. */
     cellClientPoint: (i: number) => {
-      const v = new THREE.Vector3(layout.centres[i * 2]!, 0, layout.centres[i * 2 + 1]!).project(camera);
+      const y = caFrame && caFrame.col[i] ? columnHeight(true, caFrame.age[i] ?? 0, heightMode, COLUMN_MAX) : 0;
+      const v = new THREE.Vector3(layout.centres[i * 2]!, y, layout.centres[i * 2 + 1]!).project(camera);
       const rect = canvas.getBoundingClientRect();
       return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
     },

@@ -10,7 +10,10 @@
 // age (young bright, old dark) on a colour-blind-safe viridis ramp.
 //
 // pickCell inverts the layout exactly (axial rounding), so a click/tap on the board plane maps
-// to the cell under it; tests check every cell centre and corner-near points.
+// to the cell under it; tests check every cell centre and corner-near points. pickRay (below)
+// is what the game calls: visible columns first, the board plane only for empty cells.
+import { prismTemplate } from '../object/instances.js';
+
 export const SQRT3 = Math.sqrt(3);
 export const AGE_DISPLAY_CAP = 32;
 export type HeightMode = 'age' | 'state';
@@ -149,4 +152,83 @@ export function writeFloorInstances(layout: BoardLayout, thickness: number, matr
 /** Canonical state hash input shared with the Golden Vectors: canonical-json-v1:{tick,col,age,ghost}. */
 export function canonicalStateJson(tick: number, col: ArrayLike<number>, age: ArrayLike<number>): string {
   return JSON.stringify({ tick, col: Array.from(col), age: Array.from(age), ghost: new Array<number>(col.length).fill(0) });
+}
+
+// ---------------------------------------------------------------- picking along a view ray
+// Codex P2 on PR #45 (0fa0976): intersecting only the plane y = 0 picked the cell BEHIND a
+// living column whenever the click hit the column above its base (35 deg elevation, state
+// mode, 1.5 high: top centre of cell 300 on 24x24 gave 275). Invariant now: the edited cell is
+// the one whose VISIBLE geometry the ray meets first; the board plane is the fallback for empty
+// cells. The column test uses the exact drawn prism (prismTemplate scaled like writeCaInstances,
+// height columnHeight()), so what is hit is what is on screen.
+
+/** Outward hexagon edges of the drawn prism (unit circumradius), in the x/z plane: n . p <= d. */
+const PRISM_EDGES: readonly (readonly [number, number, number])[] = (() => {
+  const p = prismTemplate().positions; // top ring = vertices 0..5, (x, y, z)
+  const edges: [number, number, number][] = [];
+  for (let k = 0; k < 6; k += 1) {
+    const ax = p[k * 3]!;
+    const az = p[k * 3 + 2]!;
+    const bx = p[((k + 1) % 6) * 3]!;
+    const bz = p[((k + 1) % 6) * 3 + 2]!;
+    let nx = bz - az;
+    let nz = -(bx - ax);
+    if (nx * (ax + bx) + nz * (az + bz) < 0) { nx = -nx; nz = -nz; } // point away from the centre
+    edges.push([nx, nz, nx * ax + nz * az]);
+  }
+  return edges;
+})();
+
+export type Vec3 = readonly [number, number, number];
+
+/** Entry distance t >= 0 of the ray into the column prism of cell i, or Infinity (Cyrus-Beck). */
+function rayColumn(layout: BoardLayout, i: number, scale: number, h: number, o: Vec3, d: Vec3): number {
+  let tIn = 0;
+  let tOut = Infinity;
+  const clip = (num: number, den: number): boolean => { // constraint: num + den * t <= 0
+    if (den === 0) return num <= 0;
+    const t = -num / den;
+    if (den > 0) { if (t < tOut) tOut = t; } else if (t > tIn) tIn = t;
+    return tIn <= tOut;
+  };
+  if (!clip(-o[1], -d[1]) || !clip(o[1] - h, d[1])) return Infinity; // 0 <= y <= h
+  const cx = o[0] - layout.centres[i * 2]!;
+  const cz = o[2] - layout.centres[i * 2 + 1]!;
+  for (const [nx, nz, dist] of PRISM_EDGES) {
+    if (!clip(nx * cx + nz * cz - dist * scale, nx * d[0] + nz * d[2])) return Infinity;
+  }
+  return tIn;
+}
+
+/**
+ * Cell under a view ray (origin o, direction d): the nearest living column the ray enters, else
+ * the cell where the ray meets the board plane y = 0, else -1. `frame` = the drawn automaton
+ * state (col/age as in writeCaInstances); without it only the plane is used.
+ */
+export function pickRay(
+  layout: BoardLayout, o: Vec3, d: Vec3,
+  frame: { readonly col: ArrayLike<number>; readonly age: ArrayLike<number> } | null, mode: HeightMode, maxHeight: number,
+): number {
+  if (![...o, ...d].every(Number.isFinite)) return -1;
+  let planeT = Infinity;
+  let planeCell = -1;
+  if (d[1] !== 0) {
+    const t = -o[1] / d[1];
+    if (t >= 0) {
+      planeCell = pickCell(layout, o[0] + t * d[0], o[2] + t * d[2]);
+      if (planeCell >= 0) planeT = t;
+    }
+  }
+  let best = -1;
+  let bestT = planeT;
+  const n = layout.rows * layout.cols;
+  if (frame && frame.col.length === n && frame.age.length === n) {
+    const scale = layout.edge * 0.9; // as writeCaInstances
+    for (let i = 0; i < n; i += 1) {
+      if (frame.col[i] === 0) continue;
+      const t = rayColumn(layout, i, scale, columnHeight(true, frame.age[i] ?? 0, mode, maxHeight), o, d);
+      if (t < bestT) { bestT = t; best = i; }
+    }
+  }
+  return best >= 0 ? best : planeCell;
 }
