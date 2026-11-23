@@ -1,4 +1,4 @@
-// GolHex 3D, playable offline file (v0.1.0).
+// GolHex 3D, playable offline file (version from package.json; v0.1.1 since the Codex round on #45 at 0fa0976).
 //
 // Mode "Spiel": HexGol's 16 totalistic hex rules (B/S) on an odd-r board, edge or torus,
 // shown as 3D columns (height = age or state). Every tick runs in a Web Worker through the

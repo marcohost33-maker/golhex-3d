@@ -9,6 +9,15 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Spielbare Datei v0.1.1** (Codex-Runde auf #45 @ `0fa0976`): Klick/Tipp/Malen trifft die Zelle,
+  deren sichtbare Saeule der Sichtstrahl zuerst trifft (`pickRay` in `src/view/ca-frame.ts`, exaktes
+  Prisma wie gezeichnet), die Ebene y = 0 nur noch fuer leere Zellen; vorher waehlte ein Klick auf eine
+  Saeule oberhalb der Basis die Zelle dahinter. Feldstart und Zufallsfuellung reisen in EINER
+  `init`-Nachricht (`init.random`, atomar im Worker; `startCaBoard` in `src/view/game-input.ts`): ein
+  "Leeren" oder Malen zwischen Groessenwechsel und Antwort wird nicht mehr vom Zufallsfeld
+  ueberschrieben; Zellen-Edits waehrend eines laufenden Starts werden verworfen (alte Indizes). Tests
+  `tests/game-pick-start.test.ts` mit Positivkontrollen, Diskriminierung `DK-20261123T093746-e034dd8a1e0f`
+  (4/4). Browser-Gate nicht neu gefahren (Evidenz `game-browser-chromium.json` beschreibt v0.1.0).
 - **Spielbare Offline-Einzeldatei `golhex-3d-v0.1.0.html`** (`npm run build:game`, Pin
   `evidence/game/game-build.json`, Doku `docs/VIEWER.md` Abschnitt "Spielbare Datei"). Modus Spiel: die
   16 totalistischen HexGol-Regeln (B/S, Standard H:B2/S34) auf einem odd-r-Feld 16/24/32, Torus oder

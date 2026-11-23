@@ -206,7 +206,9 @@ Haenger); keine TT-Richtlinie (G2, G9, G12, G13); 20-px-Knoepfe (G13); Flaeche o
 Neben dem Viewer gibt es eine spielbare Einzeldatei: `npm run build:game` schreibt
 `build/game/golhex-3d-v<version>.html` (Version aus `package.json`, sichtbar in Titel, Kopf und Fuss),
 gepinnt in `evidence/game/game-build.json`, im CI nachgebaut (`build:game:check`). Der Viewer und sein Pin
-bleiben unveraendert.
+bleiben unveraendert. Seit v0.1.1 (Codex-Runde auf #45): Picking ueber den Sichtstrahl, sichtbare Saeulen
+vor der Bodenebene (`pickRay`), und Feldstart + Zufallsfuellung als eine atomare `init`-Nachricht
+(`tests/game-pick-start.test.ts`). Das Browser-Gate unten ist der Lauf an v0.1.0.
 
 | Teil | Datei |
 |---|---|
