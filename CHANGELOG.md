@@ -16,10 +16,14 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `src/worker/game-handler.ts` routet drei Protokolle, `src/view/water-frame.ts` (aufrechtes Hexfeld,
   Schichten als Tiefe, Zellen von unten gefuellt, Picking ueber sichtbares Wasser, Startansicht),
   `game/app.ts` (eigene Felder Rand/Groesse/Schichten/Schichtausgleich/Szene, Klick/Tipp/Malen/Tastatur,
-  Statuszeile mit Mengen-Audit). Tests `tests/water-engine.test.ts` (20) und `tests/water-frame.test.ts`
-  (9): beide Zeilen des kanonischen HexGol-Wasservertrags ueber das Protokoll bitgleich, Schnittparitaet,
-  Negativkontrollen. Mutationsprobe `tools/water-game-mutation-probe.mjs` 52/52 (erster Lauf 44/51, Luecken
-  geschlossen). Browser-Gate `tools/game-check.mjs` um W1-W9 und WN1 erweitert und an v0.2.0 neu gefahren
+  Statuszeile mit Mengen-Audit). Tests `tests/water-engine.test.ts` (21) und `tests/water-frame.test.ts`
+  (10): beide Zeilen des kanonischen HexGol-Wasservertrags ueber das Protokoll bitgleich, Schnittparitaet,
+  Negativkontrollen. Mutationsprobe `tools/water-game-mutation-probe.mjs` 61/61 (erster Lauf 44/51, Luecken
+  geschlossen). Unabhaengige Zweitlesung am Stand `b897f98`: kein schwerer Befund; behoben sind der
+  Tastatur-Cursor (lag an der Stapelfront, jetzt auf dem Klickziel der Zelle), einmaliges Lesen von
+  Aufruferobjekten in der Engine, eigener Cursor je Modus, Edits waehrend eines Szenenwechsels, und blinde
+  Flecken des Browser-Gates (neue Gates W10-W12, Probe `tools/game-app-mutation-probe.mjs`).
+  Browser-Gate `tools/game-check.mjs` um W1-W12 und WN1 erweitert und an v0.2.0 neu gefahren
   (alle Gates gruen), Evidenz `evidence/game/game-browser-chromium.json`, Screenshots
   `evidence/game/game-water*.png`. Opt-in: `step()` bleibt PLACEHOLDER, ADR-005 bleibt PROPOSED. Ein
   Spiel-Zellautomat, keine Physik; getrennt vom Repo `wasser-matrix` (`docs/WATER.md`, "Abgrenzung").

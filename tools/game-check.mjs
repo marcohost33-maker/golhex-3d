@@ -42,6 +42,15 @@
 //       non-zero instance, and the picture has foreground
 //   W9  phone 390 px, touch, dark, in water mode: a tap fills a cell, no horizontal scroll,
 //       every shown control inside the viewport with a target >= 24x24 px
+//   W10 the status line and the legend SAY what the engine reports (tick, amount, boundary,
+//       layers, layer exchange, audit, layers equal or different), in every situation above
+//   W11 late replies and requests in flight: a water frame arriving after a switch to Spiel
+//       shows nothing of the water mode; an edit during a volume start or a scene change is
+//       dropped; changing the scene stops a running simulation
+//   W12 every water state the gate waited for was reached (no wait ran into its timeout)
+// W10-W12 and the extensions of W4 (a click on a cell less than half full FILLS it, at least
+// half full empties it), W5 (all four arrow keys) and W7 (back plate, floor, legends, cursor)
+// close blind spots an independent second reading showed with mutants of game/app.ts (2026-11-27).
 // Screenshots for the visual gate (Marco): evidence/game/*.png.
 //   node tools/build-game.mjs && node tools/game-check.mjs [--write]
 import { chromium } from 'playwright';
@@ -128,6 +137,28 @@ const waterSha = (tick, bits) => {
 const loadWater = (page, profileId, rows, cols, layers, c, bits) =>
   page.evaluate(([p, r, co, l, ex, b]) => window.golhexGame.loadWater(p, r, co, l, ex, b), [profileId, rows, cols, layers, c, bits]);
 const waitWater = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
+/** Like waitWater, but a wait that runs into its timeout is recorded and fails W12 (no silent continue). */
+const unmetWaits = [];
+const mustWait = async (page, fn, arg) => {
+  const ok = await waitWater(page, fn, arg);
+  if (!ok) unmetWaits.push(fn.toString().replace(/\s+/g, ' ').slice(0, 140));
+  return ok;
+};
+/** W10: what the status line and the legends show against the state the engine reports. */
+const statusChecks = [];
+const checkStatus = async (page, label) => {
+  const [w, text, s] = [await waterState(page), await page.textContent('.status'), await snap(page)];
+  const row = w.profileId.includes('|torus|') ? 'Torus' : 'Becken';
+  const exchange = w.layerExchange === 0 ? '0' : `1/${Math.round(1 / w.layerExchange)}`;
+  const expected = [
+    `Tick ${w.tick}Wassermenge ${w.massFloat64.toFixed(3)}Wasser · ${row} · ${w.layers} ${w.layers === 1 ? 'Schicht' : 'Schichten'} · Ausgleich ${exchange}`,
+    `Mengen-Audit: ${w.audit.steps} Schritte, ${w.audit.outsideBudget} ausserhalb des Rundungsbudgets`,
+    ...(w.layers > 1 ? [` · Schichten ${w.layersIdentical ? 'gleich' : 'verschieden'}`] : []),
+  ];
+  const missing = expected.filter((e) => !text.includes(e));
+  const spurious = w.layers === 1 && text.includes('Schichten ');
+  statusChecks.push({ label, ok: missing.length === 0 && !spurious && s.waterLegendShown && !s.legendShown, missing, text });
+};
 /** Rendered controls only (the fields of the other mode are display:none). */
 const shownControls = () => {
   const vw = document.documentElement.clientWidth;
@@ -295,7 +326,7 @@ try {
   // ---------------------------------------------------------------- mode "Wasser"
   const caBeforeWater = await state(page);
   await page.selectOption('[data-action="mode"]', 'water');
-  const waterStarted = await waitWater(page, () => window.golhexGame.snapshot().mode === 'water' && window.golhexGame.waterState() !== null);
+  const waterStarted = await mustWait(page, () => window.golhexGame.snapshot().mode === 'water' && window.golhexGame.waterState() !== null);
   const fieldsShown = await page.evaluate(() => Object.fromEntries(['rule', 'boundary', 'size', 'height', 'water-boundary', 'water-size', 'layers', 'exchange', 'scene']
     .map((a) => [a, document.querySelector(`[data-action="${a}"]`).getClientRects().length > 0])));
 
@@ -331,6 +362,7 @@ try {
       if (!ok) bad.push(exp.tick);
     }
     sliceParity.push({ profile: c.profileId, layers: 4, layerExchange: 0.125, mismatches: bad });
+    await checkStatus(page, `slice parity ${boundary}: 4 equal layers`);
   }
   gate('W2', sliceParity.every((p) => p.mismatches.length === 0), JSON.stringify(sliceParity));
 
@@ -348,6 +380,7 @@ try {
   const unequal0 = await waterState(page);
   await page.evaluate(() => window.golhexGame.advance(1));
   const unequal1 = await waterState(page);
+  await checkStatus(page, 'unequal stack: layers differ');
   const leftPlanar = !edgeC.checkpoints[1].wBits.every((b, i) => unequal1.wBits[i] === b);
   gate('WN1', cx.changes === 'boundary' && wrongRowSha === cx.stateSha256AtFirstDivergingTick && wrongRowSha !== torusC.checkpoints[cx.firstDivergingTick].stateSha256
     && unequal0.layersIdentical === false && leftPlanar && unequal1.diagnostics.layerExchanges > 0,
@@ -359,15 +392,16 @@ try {
 
   // W6 (first half) + W3: the UI starts a 24x24 volume with 4 layers; random scene; 300 audited steps.
   await page.selectOption('[data-action="water-size"]', '16x16');
-  await waitWater(page, () => window.golhexGame.waterState().rows === 16);
+  await mustWait(page, () => window.golhexGame.waterState().rows === 16);
   await page.selectOption('[data-action="water-size"]', '24x24');
-  const sized24 = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.rows === 24 && w.cols === 24 && w.layers === 4 && w.layerExchange === 0.125 && w.tick === 0; });
+  const sized24 = await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.rows === 24 && w.cols === 24 && w.layers === 4 && w.layerExchange === 0.125 && w.tick === 0; });
   const seed0 = (await snap(page)).waterSeed;
   await page.click('[data-action="random"]');
-  const randomOk = await waitWater(page, (s) => window.golhexGame.snapshot().waterSeed === s + 1 && window.golhexGame.waterState().massFloat64 > 100, seed0);
+  const randomOk = await mustWait(page, (s) => window.golhexGame.snapshot().waterSeed === s + 1 && window.golhexGame.waterState().massFloat64 > 100, seed0);
   const mass0 = (await waterState(page)).massFloat64;
   for (let k = 0; k < 6; k += 1) await page.evaluate(() => window.golhexGame.advance(50));
   const audited = await waterState(page);
+  await checkStatus(page, 'random 24x24x4 after 300 steps');
   const auditText = await page.textContent('.status');
   await page.waitForTimeout(200);
   await page.screenshot({ path: join(root, 'evidence/game/game-water.png') });
@@ -397,12 +431,12 @@ try {
 
   // W4 clicks on an empty volume: fill through every layer, then empty again.
   await page.click('[data-action="clear"]');
-  const cleared = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 0; });
+  const cleared = await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 0; });
   const sheet24 = 24 * 24;
-  const columnIs = (page, i, bits) => waitWater(page, ([i, bits, sheet]) => { const w = window.golhexGame.waterState(); return [0, 1, 2, 3].every((l) => w.wBits[l * sheet + i] === bits); }, [i, bits, sheet24]);
+  const columnIs = (page, i, bits) => mustWait(page, ([i, bits, sheet]) => { const w = window.golhexGame.waterState(); return [0, 1, 2, 3].every((l) => w.wBits[l * sheet + i] === bits); }, [i, bits, sheet24]);
   let waterClicks = 0;
   const waterClickLog = [];
-  for (const i of [12 * 24 + 12, 3 * 24 + 4, 20 * 24 + 18, 11 * 24 + 1, 0 * 24 + 23]) {
+  for (const i of [0 * 24 + 23, 3 * 24 + 4, 20 * 24 + 18, 11 * 24 + 1, 12 * 24 + 12]) { // an inner cell last: W5 starts from its cursor
     const p = await page.evaluate((i) => window.golhexGame.cellClientPoint(i), i);
     await page.mouse.click(p.x, p.y);
     const on = await columnIs(page, i, ONE_BITS);
@@ -414,7 +448,21 @@ try {
     if (on && off && massOn === 4 && massOff === 0) waterClicks += 1;
     waterClickLog.push({ i, on, off, massOn, massOff });
   }
-  gate('W4', cleared && waterClicks === 5, JSON.stringify({ cleared, waterClickLog }));
+  // Threshold "filled" = at least half full over the depth. One of four layers full (mean 0.25):
+  // a click FILLS the cell. Two of four (mean 0.5): a click empties it.
+  const cellT = 12 * 24 + 12;
+  const partial = (fullLayers) => { const b = new Array(sheet24 * 4).fill(0); for (let l = 0; l < fullLayers; l += 1) b[l * sheet24 + cellT] = ONE_BITS; return b; };
+  await loadWater(page, waterProfileOf('edge'), 24, 24, 4, 0.125, partial(1));
+  const pq = await page.evaluate((i) => window.golhexGame.cellClientPoint(i), cellT);
+  await page.mouse.click(pq.x, pq.y);
+  const quarterFills = await columnIs(page, cellT, ONE_BITS);
+  await loadWater(page, waterProfileOf('edge'), 24, 24, 4, 0.125, partial(2));
+  const ph = await page.evaluate((i) => window.golhexGame.cellClientPoint(i), cellT);
+  await page.mouse.click(ph.x, ph.y);
+  const halfEmpties = await columnIs(page, cellT, 0);
+  await page.click('[data-action="clear"]');
+  await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 0; });
+  gate('W4', cleared && waterClicks === 5 && quarterFills && halfEmpties, JSON.stringify({ cleared, waterClickLog, quarterFills, halfEmpties }));
 
   // W5 paint stroke along one row, then keyboard.
   await page.keyboard.press('m');
@@ -431,68 +479,164 @@ try {
   const strokeOk = strokeState.massFloat64 === 44 && strokeCells.every((k) => Math.floor(k / 24) === 10 && k % 24 >= 4 && k % 24 <= 14) && strokeState.layersIdentical;
   await page.keyboard.press('m');
   await page.click('[data-action="clear"]');
-  await waitWater(page, () => window.golhexGame.waterState().massFloat64 === 0);
+  await mustWait(page, () => window.golhexGame.waterState().massFloat64 === 0);
   await page.focus('.stage canvas');
   const wc0 = (await snap(page)).cursor;
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowDown');
-  const wc1 = (await snap(page)).cursor;
+  const arrowLog = [];
+  for (const [key, delta] of [['ArrowRight', 1], ['ArrowDown', 24], ['ArrowLeft', -1], ['ArrowLeft', -1], ['ArrowUp', -24], ['ArrowUp', -24]]) {
+    const before = (await snap(page)).cursor;
+    await page.keyboard.press(key);
+    arrowLog.push({ key, ok: (await snap(page)).cursor === before + delta });
+  }
+  const cursorSnap = await snap(page);
+  const wc1 = cursorSnap.cursor;
+  // The cursor tile lies on the back plate tile of its (empty) cell and is upright (second reading B3).
+  const cursorOnCell = await page.evaluate((i) => {
+    const s = window.golhexGame.snapshot();
+    const p = window.golhexGame.cellClientPoint(i);
+    return { upright: s.cursorUpright, position: s.cursorPosition, target: p };
+  }, wc1);
   await page.keyboard.press('Enter');
   const keyFilled = await columnIs(page, wc1, ONE_BITS);
   await page.focus('[data-action="random"]');
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press('n');
-  const keyStepped = await waitWater(page, () => window.golhexGame.waterState().tick === 1);
-  const expectedWc1 = Math.min(23, Math.floor(wc0 / 24) + 1) * 24 + Math.min(23, (wc0 % 24) + 1);
-  gate('W5', wPaintOn && strokeOk && (await snap(page)).paint === false && wc1 === expectedWc1 && wc1 !== wc0 && keyFilled && keyStepped,
-    JSON.stringify({ wPaintOn, strokeMass: strokeState.massFloat64, strokeOk, wc0, wc1, keyFilled, keyStepped }));
+  const keyStepped = await mustWait(page, () => window.golhexGame.waterState().tick === 1);
+  // A click on the cursor centre edits the cursor cell: after Enter filled it, the cursor sits on its water.
+  const afterFill = await snap(page);
+  const cursorMoved = afterFill.cursorPosition[2] > cursorOnCell.position[2];
+  gate('W5', wPaintOn && strokeOk && (await snap(page)).paint === false && wc0 === 12 * 24 + 12 && wc1 === wc0 - 1 - 24 && arrowLog.every((a) => a.ok)
+    && cursorOnCell.upright && cursorMoved && keyFilled && keyStepped,
+    JSON.stringify({ wPaintOn, strokeMass: strokeState.massFloat64, strokeOk, wc0, wc1, arrowLog, cursorOnCell, cursorMoved, keyFilled, keyStepped }));
 
   // W6 controls.
   await page.selectOption('[data-action="water-boundary"]', 'torus');
-  const torusOk = await waitWater(page, () => window.golhexGame.waterState().profileId === 'rval:water|odd-r|torus|float32');
+  const torusOk = await mustWait(page, () => window.golhexGame.waterState().profileId === 'rval:water|odd-r|torus|float32');
   await page.selectOption('[data-action="exchange"]', '0');
-  const exchangeOk = await waitWater(page, () => window.golhexGame.waterState().layerExchange === 0);
+  const exchangeOk = await mustWait(page, () => window.golhexGame.waterState().layerExchange === 0);
+  await checkStatus(page, 'torus, layer exchange 0');
+  await page.selectOption('[data-action="exchange"]', '0.0625');
+  await mustWait(page, () => window.golhexGame.waterState().layerExchange === 0.0625);
+  await checkStatus(page, 'torus, layer exchange 1/16');
   await page.selectOption('[data-action="exchange"]', '0.125');
   await page.selectOption('[data-action="layers"]', '8');
-  const layersOk = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.layers === 8 && w.tick === 0 && w.layerExchange === 0.125; });
+  const layersOk = await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.layers === 8 && w.tick === 0 && w.layerExchange === 0.125; });
   await page.selectOption('[data-action="scene"]', 'dam');
-  const damOk = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 8 * 24 * 8; });
+  const damOk = await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 8 * 24 * 8; });
   await page.evaluate(() => window.golhexGame.advance(40));
   const dam = await waterState(page);
+  await checkStatus(page, 'dam 24x24x8 after 40 steps');
   await page.waitForTimeout(200);
   await page.screenshot({ path: join(root, 'evidence/game/game-water-dam.png') });
+  // Changing the scene stops a running simulation.
+  await page.click('[data-action="play"]');
+  const wasPlaying = (await snap(page)).playing;
   await page.selectOption('[data-action="scene"]', 'drop');
-  const dropOk = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 6 * 8 && w.layersIdentical === false; });
+  const dropOk = await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 6 * 8 && w.layersIdentical === false; });
+  const sceneStops = wasPlaying && !(await snap(page)).playing && (await page.getAttribute('[data-action="play"]', 'aria-pressed')) === 'false';
   await page.evaluate(() => window.golhexGame.advance(5));
   const drop = await waterState(page);
+  await checkStatus(page, 'drop 24x24x8, layers differ');
   await page.selectOption('[data-action="layers"]', '4');
-  await waitWater(page, () => window.golhexGame.waterState().layers === 4);
+  await mustWait(page, () => window.golhexGame.waterState().layers === 4);
   await page.selectOption('[data-action="water-boundary"]', 'edge');
-  await waitWater(page, () => window.golhexGame.waterState().profileId === 'rval:water|odd-r|edge|float32');
+  await mustWait(page, () => window.golhexGame.waterState().profileId === 'rval:water|odd-r|edge|float32');
   gate('W6', torusOk && exchangeOk && layersOk && damOk && dam.layersIdentical === true && dam.diagnostics.layerExchanges === 0 && dam.audit.outsideBudget === 0
-    && dropOk && drop.diagnostics.layerExchanges > 0 && fieldsShown['water-boundary'] && fieldsShown.scene && !fieldsShown.rule && !fieldsShown.height,
-    JSON.stringify({ torusOk, exchangeOk, layersOk, damOk, damIdentical: dam.layersIdentical, dropOk, dropFlux: drop.diagnostics.layerExchanges, fieldsShown }));
+    && dropOk && drop.diagnostics.layerExchanges > 0 && sceneStops && fieldsShown['water-boundary'] && fieldsShown.scene && !fieldsShown.rule && !fieldsShown.height,
+    JSON.stringify({ torusOk, exchangeOk, layersOk, damOk, damIdentical: dam.layersIdentical, dropOk, dropFlux: drop.diagnostics.layerExchanges, sceneStops, fieldsShown }));
 
   // W7 mode switches keep both states.
   const waterBefore = await waterState(page);
   await page.selectOption('[data-action="mode"]', 'ca');
-  await waitWater(page, () => window.golhexGame.snapshot().mode === 'ca');
+  await mustWait(page, () => window.golhexGame.snapshot().mode === 'ca');
   const caAfterWater = await state(page);
   const caView = await page.evaluate(() => {
     const s = window.golhexGame.snapshot();
     const shown = (a) => document.querySelector(`[data-action="${a}"]`).getClientRects().length > 0;
-    return { waterVisible: s.waterVisible, columnsVisible: s.columnsVisible, rule: shown('rule'), scene: shown('scene'), status: document.querySelector('.status').textContent };
+    return { waterVisible: s.waterVisible, plateVisible: s.plateVisible, columnsVisible: s.columnsVisible, floorVisible: s.floorVisible, fvmVisible: s.fvmVisible,
+      legendShown: s.legendShown, waterLegendShown: s.waterLegendShown, cursorUpright: s.cursorUpright,
+      rule: shown('rule'), scene: shown('scene'), status: document.querySelector('.status').textContent };
   });
   await page.selectOption('[data-action="mode"]', 'water');
-  await waitWater(page, () => window.golhexGame.snapshot().mode === 'water');
+  await mustWait(page, () => window.golhexGame.snapshot().mode === 'water');
   const waterAfter = await waterState(page);
-  const waterView = await page.evaluate(() => { const s = window.golhexGame.snapshot(); return { waterVisible: s.waterVisible, columnsVisible: s.columnsVisible }; });
-  await page.selectOption('[data-action="mode"]', 'ca');
-  await waitWater(page, () => window.golhexGame.snapshot().mode === 'ca');
+  const waterView = await page.evaluate(() => {
+    const s = window.golhexGame.snapshot();
+    return { waterVisible: s.waterVisible, plateVisible: s.plateVisible, columnsVisible: s.columnsVisible, floorVisible: s.floorVisible, fvmVisible: s.fvmVisible,
+      legendShown: s.legendShown, waterLegendShown: s.waterLegendShown, cursorUpright: s.cursorUpright };
+  });
+  await checkStatus(page, 'back in water mode: the kept volume');
   gate('W7', sha(canonical(caAfterWater)) === sha(canonical(caBeforeWater)) && caAfterWater.tick === caBeforeWater.tick
-    && !caView.waterVisible && caView.columnsVisible && caView.rule && !caView.scene && !caView.status.includes('Audit')
+    && !caView.waterVisible && !caView.plateVisible && caView.columnsVisible && caView.floorVisible && !caView.fvmVisible
+    && caView.legendShown && !caView.waterLegendShown && !caView.cursorUpright
+    && caView.rule && !caView.scene && !caView.status.includes('Audit') && !caView.status.includes('Wassermenge') && caView.status.includes('Lebend')
     && waterAfter.tick === waterBefore.tick && waterSha(waterAfter.tick, waterAfter.wBits) === waterSha(waterBefore.tick, waterBefore.wBits)
-    && waterView.waterVisible && !waterView.columnsVisible, JSON.stringify({ caView, waterView, waterTick: [waterBefore.tick, waterAfter.tick] }));
+    && waterView.waterVisible && waterView.plateVisible && !waterView.columnsVisible && !waterView.floorVisible && !waterView.fvmVisible
+    && !waterView.legendShown && waterView.waterLegendShown && waterView.cursorUpright,
+    JSON.stringify({ caView, waterView, waterTick: [waterBefore.tick, waterAfter.tick] }));
+
+  // W11 late replies and requests in flight (still in water mode).
+  // (a) A water frame for ANOTHER grid arrives after the switch to Spiel: the rebuilt water meshes
+  //     stay hidden, the Spiel labels, legend and cursor stay.
+  await page.evaluate(async () => {
+    const pending = window.golhexGame.loadWater('rval:water|odd-r|edge|float32', 16, 16, 1, 0, new Array(256).fill(0));
+    const mode = document.querySelector('[data-action="mode"]');
+    mode.value = 'ca';
+    mode.dispatchEvent(new Event('change'));
+    await pending;
+  });
+  const late = await page.evaluate(() => {
+    const s = window.golhexGame.snapshot();
+    return { mode: s.mode, waterRows: s.waterRows, waterLayers: s.waterLayers, waterVisible: s.waterVisible, plateVisible: s.plateVisible, columnsVisible: s.columnsVisible,
+      floorVisible: s.floorVisible, legendShown: s.legendShown, waterLegendShown: s.waterLegendShown, cursorUpright: s.cursorUpright, status: document.querySelector('.status').textContent };
+  });
+  const lateOk = late.mode === 'ca' && late.waterRows === 16 && late.waterLayers === 1 && !late.waterVisible && !late.plateVisible && late.columnsVisible && late.floorVisible
+    && late.legendShown && !late.waterLegendShown && !late.cursorUpright && late.status.includes('Lebend') && !late.status.includes('Wassermenge');
+  // (b) An edit while a volume start is in flight is dropped (its indices belong to the old layout).
+  await page.selectOption('[data-action="mode"]', 'water');
+  await mustWait(page, () => window.golhexGame.snapshot().mode === 'water');
+  await page.selectOption('[data-action="scene"]', 'empty');
+  await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 0 && window.golhexGame.snapshot().startsInFlight === 0; });
+  const enterOnCanvas = () => {
+    const canvas = document.querySelector('.stage canvas');
+    canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  };
+  // Positive control: the same synthetic Enter, with nothing in flight, DOES fill the cursor cell.
+  await page.evaluate(enterOnCanvas);
+  const enterFills = await mustWait(page, () => window.golhexGame.waterState().massFloat64 === 1); // 16x16x1 from (a): one layer
+  await page.evaluate(enterOnCanvas);
+  const enterWorks = enterFills && await mustWait(page, () => window.golhexGame.waterState().massFloat64 === 0); // empty again: the next Enter would FILL
+  await page.evaluate(() => {
+    const size = document.querySelector('[data-action="water-size"]');
+    size.value = '32x32';
+    size.dispatchEvent(new Event('change'));
+    document.querySelector('.stage canvas').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
+  const startDropsEdit = await mustWait(page, () => { const w = window.golhexGame.waterState(); const s = window.golhexGame.snapshot(); return w.rows === 32 && w.tick === 0 && s.startsInFlight === 0 && s.pending === 0; });
+  const afterStart = await page.evaluate(() => ({ mass: window.golhexGame.waterState().massFloat64, lastError: window.golhexGame.snapshot().lastError }));
+  // (c) An edit while a scene change is in flight is dropped too: "Leeren" and, in the same task,
+  //     Enter on a cell that was empty in the old scene must leave the basin empty.
+  await page.selectOption('[data-action="water-size"]', '24x24');
+  await mustWait(page, () => window.golhexGame.waterState().rows === 24);
+  await page.selectOption('[data-action="scene"]', 'dam');
+  await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 8 * 24 * w.layers && window.golhexGame.snapshot().startsInFlight === 0; });
+  await page.focus('.stage canvas');
+  for (let k = 0; k < 24; k += 1) await page.keyboard.press('ArrowRight'); // last column: outside the dam
+  const cursorOutsideDam = (await snap(page)).cursor % 24 === 23;
+  await page.evaluate(() => {
+    document.querySelector('[data-action="clear"]').click();
+    document.querySelector('.stage canvas').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
+  await mustWait(page, () => { const s = window.golhexGame.snapshot(); return window.golhexGame.waterState().tick === 0 && s.startsInFlight === 0 && s.pending === 0 && s.waterScene === 'empty'; });
+  const afterScene = await page.evaluate(() => ({ mass: window.golhexGame.waterState().massFloat64, lastError: window.golhexGame.snapshot().lastError }));
+  gate('W11', lateOk && enterWorks && startDropsEdit && afterStart.mass === 0 && afterStart.lastError === null
+    && cursorOutsideDam && afterScene.mass === 0 && afterScene.lastError === null,
+    JSON.stringify({ late, lateOk, enterWorks, startDropsEdit, afterStart, cursorOutsideDam, afterScene }));
+  // Leave the page as the following gates expect it: default water volume, then Spiel.
+  await page.selectOption('[data-action="layers"]', '4');
+  await mustWait(page, () => { const w = window.golhexGame.waterState(); return w.rows === 24 && w.layers === 4; });
+  await page.selectOption('[data-action="mode"]', 'ca');
+  await mustWait(page, () => window.golhexGame.snapshot().mode === 'ca');
 
   // G11 CSP live + clean run.
   const cleanProblems = [...problems];
@@ -524,7 +668,7 @@ try {
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
   });
   await page.selectOption('[data-action="mode"]', 'water');
-  await waitWater(page, () => window.golhexGame.snapshot().mode === 'water');
+  await mustWait(page, () => window.golhexGame.snapshot().mode === 'water');
   const axeWater = await page.evaluate(async () => {
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
@@ -556,15 +700,15 @@ try {
   });
   // W9 phone in water mode: tap, layout, picture; axe again in this mode.
   await phone.page.selectOption('[data-action="mode"]', 'water');
-  await waitWater(phone.page, () => window.golhexGame.snapshot().mode === 'water' && window.golhexGame.waterState() !== null);
+  await mustWait(phone.page, () => window.golhexGame.snapshot().mode === 'water' && window.golhexGame.waterState() !== null);
   await phone.page.tap('[data-action="clear"]');
-  await waitWater(phone.page, () => window.golhexGame.waterState().massFloat64 === 0);
+  await mustWait(phone.page, () => window.golhexGame.waterState().massFloat64 === 0);
   const wTapCell = 12 * 24 + 10;
   const wtp = await phone.page.evaluate((i) => window.golhexGame.cellClientPoint(i), wTapCell);
   await phone.page.touchscreen.tap(wtp.x, wtp.y);
-  const wTapped = await waitWater(phone.page, (i) => { const w = window.golhexGame.waterState(); return w.massFloat64 === 4 && [0, 1, 2, 3].every((l) => w.wBits[l * 576 + i] === 0x3f800000); }, wTapCell);
+  const wTapped = await mustWait(phone.page, (i) => { const w = window.golhexGame.waterState(); return w.massFloat64 === 4 && [0, 1, 2, 3].every((l) => w.wBits[l * 576 + i] === 0x3f800000); }, wTapCell);
   await phone.page.selectOption('[data-action="scene"]', 'dam');
-  await waitWater(phone.page, () => window.golhexGame.waterState().massFloat64 === 8 * 24 * 4);
+  await mustWait(phone.page, () => window.golhexGame.waterState().massFloat64 === 8 * 24 * 4);
   await phone.page.evaluate(() => window.golhexGame.advance(30));
   const wLayoutPhone = await phone.page.evaluate(shownControls);
   await phone.page.waitForTimeout(300);
@@ -578,6 +722,11 @@ try {
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
   });
+  await checkStatus(phone.page, 'phone: dam 24x24x4 after 30 steps');
+  const badStatus = statusChecks.filter((c) => !c.ok);
+  gate('W10', statusChecks.length >= 10 && badStatus.length === 0, JSON.stringify({ checks: statusChecks.length, badStatus }));
+  gate('W12', unmetWaits.length === 0, JSON.stringify(unmetWaits));
+  record.water.statusLine = { situations: statusChecks.map((c) => c.label), mismatches: badStatus.length };
   const seriousPhone = [...axePhone, ...axePhoneWater].filter((v) => v.impact === 'serious' || v.impact === 'critical');
   gate('G14', seriousDesktop.length === 0 && seriousPhone.length === 0, JSON.stringify({ axe, axeWater, axePhone, axePhoneWater }));
   record.accessibility = { engine: `axe-core ${axeVersion}`, desktop: axe, desktopWater: axeWater, phone: axePhone, phoneWater: axePhoneWater };

@@ -27,3 +27,10 @@ nicht in der Probe; dort belegt das Browser-Gate.
 
 **Wiederverwendbar:** Mutationsprobe vor dem Schreiben der Evidenz. Defensive Zaehler als reine Funktion
 auslagern und mit kuenstlichen Eingaben testen.
+
+**Nachtrag (Zweitlesung am selben Tag):** Die Probe deckte `game/app.ts` nicht ab, und genau dort fand ein
+unabhaengiger zweiter Leser die naechste Luecke: 12 Mutanten der Bedienoberflaeche liessen das Browser-Gate
+gruen (Statuszeile, Legenden, Sichtbarkeit, verspaetete Antworten). Behandlung in `docs/WATER.md`
+("Unabhaengige Zweitlesung"): Gates W10-W12, Logik aus der Oberflaeche in testbare Funktionen gezogen,
+eigene Probe `tools/game-app-mutation-probe.mjs`. Lehre: Was die eigene Probe ausklammert, zuerst einem
+zweiten Leser geben.

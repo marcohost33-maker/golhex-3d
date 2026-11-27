@@ -26,7 +26,7 @@ import { boardLayout, columnHeight, pickRay, writeCaInstances, writeFloorInstanc
 import { applyFrame, createInstancedPrisms, createPrismGeometry, framePoints, homeView } from '../src/view/instanced-frame.js';
 import { START_DENSITY, createPointerGate, createTempoClock, startCaBoard } from '../src/view/game-input.js';
 import {
-  depthColumn, depthColumnMean, pickWater, waterCellPoint, waterHomeView, waterLayout, writeWaterBackplate, writeWaterInstances,
+  depthColumn, depthColumnFilled, pickWater, waterCellPoint, waterCursor, waterHomeView, waterLayout, writeWaterBackplate, writeWaterInstances,
   type WaterLayout,
 } from '../src/view/water-frame.js';
 
@@ -252,11 +252,14 @@ let cursorIndex = 0;
 function setCursor(i: number): void {
   cursorIndex = i;
   if (gameMode === 'water') {
-    // The sheet stands upright: the cursor tile lies in the x/y plane, in front of the first layer.
+    // The sheet stands upright: the cursor tile lies in the x/y plane. It sits on what a click at
+    // its centre hits (front-most drawn water of the cell, else its back plate tile), so in the
+    // oblique view it marks the cell that click would edit (second reading 2026-11-27, B3).
     const b = wLayout.board;
+    const { point, level } = waterCursor(wLayout, drawnWater(), i);
     cursor.rotation.set(Math.PI / 2, 0, 0);
-    cursor.position.set(b.centres[i * 2]!, -b.centres[i * 2 + 1]!, wLayout.frontZ + 0.01);
-    cursor.scale.set(b.edge * 0.98, 0.06, b.edge * 0.98);
+    cursor.position.set(point[0], point[1], point[2] + 0.01);
+    cursor.scale.set(b.edge * 0.98, 0.06, b.edge * 0.98 * Math.max(level, 0.3));
     return;
   }
   cursor.rotation.set(0, 0, 0);
@@ -288,6 +291,8 @@ let paint = false;
 let tempo = Number(tempoSelect.select.value);
 let randomSeed = 1;
 let waterSeed = 0;
+// Each mode keeps its own cell cursor (a 32x32 Spiel cursor must not come back clamped to a 16x16 water sheet).
+const savedCursor: Record<GameMode, number> = { ca: 0, water: 0, fvm: 0 };
 const pending = new Map<number, Pending>();
 let resolveFirstFrame!: () => void;
 const firstFrame = new Promise<void>((resolve) => { resolveFirstFrame = resolve; });
@@ -396,7 +401,10 @@ function onWaterFrame(frame: WaterFrame): void {
   if (!waterMesh || frame.rows !== b.rows || frame.cols !== b.cols || frame.layers !== wLayout.layers) buildWater(frame.rows, frame.cols, frame.layers);
   waterFrame = frame;
   drawWater();
-  if (gameMode === 'water') waterLabels(frame);
+  if (gameMode === 'water') {
+    waterLabels(frame);
+    setCursor(cursorIndex); // the cursor follows the water level of its cell
+  }
 }
 
 function onFvmFrame(frame: TickFrame): void {
@@ -574,7 +582,12 @@ function setWaterScene(kind: WaterSceneKind): void {
   sceneSelect.select.value = kind;
   if (kind === 'random') waterSeed = (waterSeed % 0xffff_fffe) + 1;
   const said = kind === 'random' ? `Zufallsszene ${waterSeed}` : kind === 'empty' ? 'Becken geleert' : kind === 'dam' ? 'Szene Dammbruch' : 'Szene Tropfen';
-  quiet(water({ type: 'scene', scene: currentScene() }).then(() => announce(`${said}: Wassermenge ${massText(waterFrame?.massFloat64 ?? 0)}`)));
+  // Until the new scene arrived the drawn volume is the old one: a click would be judged
+  // ("filled or not") against it, so cell edits are dropped meanwhile, as during a board start.
+  startsInFlight += 1;
+  quiet(water({ type: 'scene', scene: currentScene() })
+    .then(() => announce(`${said}: Wassermenge ${massText(waterFrame?.massFloat64 ?? 0)}`))
+    .finally(() => { startsInFlight -= 1; }));
 }
 function randomize(): void {
   if (gameMode === 'water') { setWaterScene('random'); return; }
@@ -610,6 +623,8 @@ function setTempo(value: number): void {
 function setGameMode(mode: GameMode): void {
   if (mode === gameMode) return;
   setPlaying(false);
+  savedCursor[gameMode] = cursorIndex;
+  cursorIndex = savedCursor[mode];
   gameMode = mode;
   modeSelect.select.value = mode;
   const isCa = mode === 'ca';
@@ -719,7 +734,7 @@ function drawnWater(): Float32Array | null {
 }
 /** Whether a cell counts as "on": a living cell, or a sheet cell at least half full over its depth. */
 function cellOn(i: number): boolean {
-  if (gameMode === 'water') { const w = drawnWater(); return w !== null && depthColumnMean(wLayout, w, i) >= 0.5; }
+  if (gameMode === 'water') { const w = drawnWater(); return w !== null && depthColumnFilled(wLayout, w, i); }
   return caFrame !== null && caFrame.col[i] !== 0;
 }
 const hasFrame = (): boolean => (gameMode === 'water' ? drawnWater() !== null : caFrame !== null);
@@ -917,7 +932,11 @@ Object.defineProperty(window, 'golhexGame', {
         wBits: Array.from(new Uint32Array(waterFrame.water.buffer, waterFrame.water.byteOffset, waterFrame.water.length)) }
       : null),
     advance: (steps: number) => advance(steps).then(() => undefined),
-    /** Screen point of cell i's visible top (column top if alive, floor otherwise); picking is by visible geometry. */
+    /**
+     * Screen point of cell i's visible top (column top if alive, floor otherwise); picking is by visible geometry.
+     * Water: the centre of the cell's front-most drawn water (else its back plate tile). From an oblique view
+     * water of ANOTHER cell in a layer in front can cover that point; the gates use it on volumes where it cannot.
+     */
     cellClientPoint: (i: number) => {
       if (gameMode === 'water') {
         const v = new THREE.Vector3(...waterCellPoint(wLayout, drawnWater(), i)).project(camera);
@@ -947,6 +966,9 @@ Object.defineProperty(window, 'golhexGame', {
       waterSeed, waterScene: sceneSelect.select.value, waterAudit: waterFrame ? { ...waterFrame.audit } : null,
       waterLayersIdentical: waterFrame?.layersIdentical ?? null,
       waterVisible: waterMesh?.visible ?? false, columnsVisible: columns?.visible ?? false,
+      plateVisible: waterPlate?.visible ?? false, floorVisible: floor?.visible ?? false, fvmVisible: fvmMesh.visible,
+      cursorUpright: cursor.rotation.x !== 0, cursorPosition: cursor.position.toArray(),
+      legendShown: !legend.hidden, waterLegendShown: !waterLegend.hidden, startsInFlight,
       waterMatrices: waterMesh ? Array.from(waterMesh.instanceMatrix.array) : [],
       memory: { ...renderer.info.memory },
     }),

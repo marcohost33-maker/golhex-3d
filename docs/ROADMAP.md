@@ -107,8 +107,9 @@ Repo privat. Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), 
     der spielbaren Datei v0.2.0. Wasser-Engine im Worker (`src/worker/water-engine.ts`, Protokoll
     `golhex-water-protocol-v1`), jeder Tick durch den Adapter und in jedem Schritt exakt masse-auditiert;
     Ansicht als aufrechtes Hexfeld mit Schichten als Tiefe (`src/view/water-frame.ts`). Node: beide
-    Vertragszeilen ueber das Protokoll bitgleich, Schnittparitaet, Negativkontrollen (29 Tests);
-    Mutationsprobe 52/52 (`tools/water-game-mutation-probe.mjs`); Browser-Gate W1-W9 gruen
+    Vertragszeilen ueber das Protokoll bitgleich, Schnittparitaet, Negativkontrollen (31 Tests);
+    Mutationsprobe 61/61 (`tools/water-game-mutation-probe.mjs`); unabhaengige Zweitlesung ohne schweren
+    Befund, ihre Befunde behoben; Browser-Gate W1-W12 gruen
     (`evidence/game/game-browser-chromium.json`). Opt-in, `step()` bleibt PLACEHOLDER, ADR-005 bleibt
     PROPOSED. **Offen:** Sicht-Gate und Blickrichtung (Marco), Geraetetest.
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:

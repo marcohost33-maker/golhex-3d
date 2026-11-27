@@ -5,8 +5,8 @@ import test from 'node:test';
 import { prismTemplate, transformPoint } from '../src/object/instances.js';
 import { SQRT3 } from '../src/view/ca-frame.js';
 import {
-  WATER_DISPLAY_MIN, WATER_FULL_SCALE, WATER_LEVEL_FLOOR, depthColumn, depthColumnMean, layerBackZ, pickWater, waterBoxCorners, waterCellPoint,
-  waterColor, waterHomeView, waterLayout, waterLevel, writeWaterBackplate, writeWaterInstances,
+  WATER_DISPLAY_MIN, WATER_FULL_SCALE, WATER_LEVEL_FLOOR, depthColumn, depthColumnFilled, depthColumnMean, layerBackZ, pickWater, waterBoxCorners,
+  waterCellPoint, waterColor, waterCursor, waterHomeView, waterLayout, waterLevel, writeWaterBackplate, writeWaterInstances,
 } from '../src/view/water-frame.js';
 
 const luminance = ([r, g, b]: readonly [number, number, number]): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -191,6 +191,43 @@ test('an edit acts through the whole depth of a sheet cell', () => {
   water[5] = 1; water[17] = 0.5;
   assert.equal(depthColumnMean(layout, water, 5), 0.5);
   assert.equal(depthColumnMean(layout, water, 0), 0);
+  // "Filled" = at least half full on average over the depth: a click empties such a cell, fills any other.
+  assert.equal(depthColumnFilled(layout, water, 5), true, 'exactly half counts as filled');
+  water[17] = 0.25; // mean 5/12
+  assert.equal(depthColumnFilled(layout, water, 5), false, 'some water, but less than half: a click fills it');
+  assert.equal(depthColumnFilled(layout, water, 0), false);
+  water[0] = 1; water[12] = 1; water[24] = 1;
+  assert.equal(depthColumnFilled(layout, water, 0), true);
+});
+
+test('the cell cursor sits on what a click at its centre edits (second reading B3)', () => {
+  const [rows, cols, layers] = [24, 24, 4];
+  const layout = waterLayout(rows, cols, layers);
+  const sheet = rows * cols;
+  const view = waterHomeView(layout, 45, 1.5);
+  const ray = (p: readonly [number, number, number]): [number, number, number] => [p[0] - view.position[0], p[1] - view.position[1], p[2] - view.position[2]];
+  // Empty volume, home view: for EVERY cell a click on the cursor centre picks that cell.
+  for (let i = 0; i < sheet; i += 1) {
+    const { point, level } = waterCursor(layout, null, i);
+    assert.equal(level, 1);
+    assert.equal(point[2], layout.backZ, 'on the back plate tile');
+    assert.equal(pickWater(layout, [...view.position], ray(point), null), i, `cell ${i}`);
+  }
+  // Positive control for the finding: a cursor at the FRONT of the stack marks another cell from this view.
+  const centre = 12 * cols + 12;
+  const front: [number, number, number] = [layout.board.centres[centre * 2]!, -layout.board.centres[centre * 2 + 1]!, layout.frontZ];
+  assert.notEqual(pickWater(layout, [...view.position], ray(front), null), centre);
+  // With water in the cell the cursor moves onto the front-most drawn water and takes its level.
+  const water = new Float32Array(sheet * layers);
+  water[2 * sheet + centre] = 0.5;
+  const onWater = waterCursor(layout, water, centre);
+  assert.equal(onWater.level, 0.5);
+  assert.deepEqual(onWater.point, waterCellPoint(layout, water, centre));
+  assert.equal(onWater.point[2], layerBackZ(layout, 2) + layout.depth);
+  assert.equal(pickWater(layout, [...view.position], ray(onWater.point), water), centre);
+  water[centre] = WATER_DISPLAY_MIN; // a film in the front layer wins
+  assert.equal(waterCursor(layout, water, centre).level, WATER_LEVEL_FLOOR);
+  assert.equal(waterCursor(layout, water, centre).point[2], layerBackZ(layout, 0) + layout.depth);
 });
 
 test('home view: every box corner is inside the frame, at least one touches the margin', () => {

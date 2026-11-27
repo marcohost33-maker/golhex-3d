@@ -2,13 +2,13 @@
   "schema": "golhex-game-build-v1",
   "version": "0.2.0",
   "file": "build/game/golhex-3d-v0.2.0.html",
-  "sha256": "20dc2caa369f8ef999b5080306908170eab144087557cc2dadcb411aa25da292",
-  "bytes": 668504,
+  "sha256": "b62b0ffb223b8af6c7e9fc96468347bcd5059cd50a8332fdc79c6edc147457e0",
+  "bytes": 669404,
   "three": "0.186.1",
   "esbuild": "0.28.2",
-  "csp": "default-src 'none'; script-src 'sha256-9QXr2ATklEVwf5pqBKDOHYIZYVsQjghZxycIJREWdY8='; style-src 'sha256-ok1hZQ+0WqHTbSvzjBjcJWuEn2H6yuO6So4uDCmqGRc='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'",
-  "scriptSha256": "'sha256-9QXr2ATklEVwf5pqBKDOHYIZYVsQjghZxycIJREWdY8='",
+  "csp": "default-src 'none'; script-src 'sha256-EZ15rxeuE3B910NwVXC9SzMIuG0dObEEwDnETu3x/UA='; style-src 'sha256-ok1hZQ+0WqHTbSvzjBjcJWuEn2H6yuO6So4uDCmqGRc='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'",
+  "scriptSha256": "'sha256-EZ15rxeuE3B910NwVXC9SzMIuG0dObEEwDnETu3x/UA='",
   "styleSha256": "'sha256-ok1hZQ+0WqHTbSvzjBjcJWuEn2H6yuO6So4uDCmqGRc='",
-  "workerBytes": 33981,
+  "workerBytes": 34167,
   "claimBoundary": "Byte-reproducible from this commit with the pinned esbuild/three. CSP, worker mode, parity in the browser and the controls are checked by tools/game-check.mjs, not by this build."
 }

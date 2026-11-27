@@ -366,6 +366,40 @@ test('fail closed: every invalid request gets an error reply and leaves the stat
   assert.equal(big.frame({ type: 'advance', steps: 64 }).tick, 64);
 });
 
+test('caller objects are read once: lying lengths, getters and proxies cannot pass the checks (second reading B4, B5)', () => {
+  const h = syncHandler();
+  const init = { type: 'init', profileId: EDGE, rows: 4, cols: 4, layers: 2, layerExchange: 0 };
+  // A Float32Array subclass that reports the expected length while holding more (and invalid) values.
+  class Liar extends Float32Array { override get length(): number { return 32; } }
+  const liar = new Liar(64);
+  liar[40] = Number.NaN;
+  liar[41] = 7;
+  assert.match(h.error({ ...init, water: liar }), /Float32Array of length 32/);
+  class Short extends Float32Array { override get length(): number { return 32; } }
+  assert.match(h.error({ ...init, water: new Short(8) }), /Float32Array of length 32/);
+  // scene.kind answers 'dam' on the first read and garbage afterwards: the first answer is the scene.
+  let reads = 0;
+  const shifty = { get kind(): string { reads += 1; return reads === 1 ? 'dam' : 'nonsense'; } };
+  const dam = h.frame({ ...init, scene: shifty });
+  assert.equal(reads, 1, 'scene.kind is read exactly once');
+  assert.equal(dam.massFloat64, 2 * 4 * 2, 'the dam scene (2 of 4 columns, 4 rows, 2 layers)');
+  // cells: a Proxy that shows index 0 to the validation and index 31 afterwards.
+  let gets = 0;
+  const cells = new Proxy([0], { get(target, key, receiver) { if (key === '0') { gets += 1; return gets === 1 ? 0 : 31; } return Reflect.get(target, key, receiver) as unknown; } });
+  h.frame({ type: 'scene', scene: { kind: 'empty' } });
+  const poured = h.frame({ type: 'pour', cells, value: 1 });
+  assert.equal(gets, 1, 'each entry is read exactly once');
+  assert.equal(poured.water[0], 1);
+  assert.equal(poured.water[31], 0);
+  // A hole or a non-number entry is refused, the state stays.
+  assert.match(h.error({ type: 'pour', cells: [1, , 2], value: 1 }), /out of range/); // eslint-disable-line no-sparse-arrays
+  assert.match(h.error({ type: 'pour', cells: ['3'], value: 1 }), /out of range/);
+  assert.equal(h.frame({ type: 'pour', cells: [], value: 1 }).massFloat64, 1);
+  // -0 as a layer coefficient is the same arithmetic; the frame spells it +0.
+  assert.ok(Object.is(h.frame({ ...init, layerExchange: -0 }).layerExchange, 0));
+  assert.ok(Object.is(h.frame({ type: 'exchange', layerExchange: -0 }).layerExchange, 0));
+});
+
 test('advance is all-or-nothing and replies echo the correlation id', () => {
   let last: WaterReply | null = null;
   const handle = createWaterHandler((reply) => { last = reply; });

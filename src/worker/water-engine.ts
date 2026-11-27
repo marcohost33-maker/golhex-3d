@@ -17,7 +17,9 @@
 //
 // The same handler runs inside the Web Worker and, as a fallback, on the main thread.
 // Browser-safe: no node:* imports, no DOM types. Every message is validated and the handler
-// fails closed with an 'error' reply that leaves the state untouched.
+// fails closed with an 'error' reply. A failing advance, pour, profile, exchange or scene leaves
+// the state untouched; a failing init leaves NO engine behind (the next request must be an init).
+// Caller objects are read once: buffers and index lists are copied before they are checked.
 import { assertWellFormedHexGolTorus } from '../engines/hexgol-planar.js';
 import {
   HEXGOL_WATER_PROFILES, MAX_LAYER_EXCHANGE, hexGolWaterProfile, stepHexGolWaterVolume, waterMassAudit,
@@ -134,12 +136,12 @@ export function waterScene(scene: WaterScene, rows: number, cols: number, layers
   assertIntIn('rows', rows, 1, WATER_MAX_ROWS);
   assertIntIn('cols', cols, 1, WATER_MAX_COLS);
   assertIntIn('layers', layers, 1, WATER_MAX_LAYERS);
-  if (scene === null || typeof scene !== 'object' || !WATER_SCENES.includes(scene.kind)) {
-    throw new RangeError(`scene.kind must be one of ${WATER_SCENES.join(', ')}`);
-  }
+  if (scene === null || typeof scene !== 'object') throw new RangeError(`scene.kind must be one of ${WATER_SCENES.join(', ')}`);
+  const kind = scene.kind; // read once: a getter cannot answer differently after the check
+  if (!WATER_SCENES.includes(kind)) throw new RangeError(`scene.kind must be one of ${WATER_SCENES.join(', ')}`);
   const sheet = rows * cols;
   const water = new Float32Array(sheet * layers);
-  switch (scene.kind) {
+  switch (kind) {
     case 'empty': break;
     case 'dam': {
       const wide = Math.ceil(cols / 3);
@@ -173,8 +175,11 @@ export function waterScene(scene: WaterScene, rows: number, cols: number, layers
 }
 
 function validLevels(water: unknown, expected: number): Float32Array {
-  if (!(water instanceof Float32Array) || water.length !== expected) throw new RangeError(`water must be a Float32Array of length ${expected}`);
-  const copy = new Float32Array(water); // copy first, then validate the copy
+  if (!(water instanceof Float32Array)) throw new RangeError(`water must be a Float32Array of length ${expected}`);
+  // Copy first, then validate the COPY, its length included: a subclass can lie about `length`,
+  // the copy constructor reads the real one.
+  const copy = new Float32Array(water);
+  if (copy.length !== expected) throw new RangeError(`water must be a Float32Array of length ${expected}`);
   for (let i = 0; i < expected; i += 1) {
     const v = copy[i]!;
     if (!(v >= 0 && v <= 1) || Object.is(v, -0)) throw new RangeError(`water[${i}] must be a fill level in [0, 1] (got ${Object.is(v, -0) ? '-0' : String(v)})`);
@@ -204,7 +209,7 @@ export class WaterEngine {
     this.rows = rows;
     this.cols = cols;
     this.layers = layers;
-    this.exchange = layerExchange;
+    this.exchange = layerExchange + 0; // -0 -> +0 (the same arithmetic, one spelling in the frame)
     const total = rows * cols * layers;
     if (start?.water !== undefined && start.scene !== undefined) throw new TypeError('init takes either water or scene, not both');
     if (start?.water !== undefined) this.water = validLevels(start.water, total);
@@ -240,9 +245,10 @@ export class WaterEngine {
     if (typeof value !== 'number' || !(value >= 0 && value <= 1) || Object.is(value, -0)) throw new RangeError('value must be a fill level in [0, 1]');
     const n = this.water.length;
     if (!Array.isArray(cells) || cells.length > n) throw new RangeError('cells must be an array of volume cell indices');
-    for (const i of cells) if (!Number.isSafeInteger(i) || i < 0 || i >= n) throw new RangeError(`cell index out of range: ${String(i)}`);
+    const list: unknown[] = Array.from(cells as readonly unknown[]); // one read per entry; checked and used from the copy
+    for (const i of list) if (typeof i !== 'number' || !Number.isSafeInteger(i) || i < 0 || i >= n) throw new RangeError(`cell index out of range: ${String(i)}`);
     const next = this.water.slice();
-    for (const i of cells) next[i] = value; // stored as binary32, like every producer write
+    for (const i of list as number[]) next[i] = value; // stored as binary32, like every producer write
     this.water = next;
   }
 
@@ -256,7 +262,7 @@ export class WaterEngine {
 
   setExchange(layerExchange: number): void {
     assertExchange(layerExchange);
-    this.exchange = layerExchange;
+    this.exchange = layerExchange + 0;
   }
 
   /** Replaces the volume by a start filling; tick, diagnostics and audit restart. */
@@ -288,7 +294,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-/** Every request (except a failing one) replies with the resulting frame; errors leave the engine untouched. */
+/** Every request (except a failing one) replies with the resulting frame. Errors leave the engine untouched, except a failing init, which leaves none. */
 export function createWaterHandler(post: PostWaterReply): (data: unknown) => void {
   let engine: WaterEngine | null = null;
   const need = (): WaterEngine => {

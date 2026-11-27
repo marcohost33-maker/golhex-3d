@@ -190,11 +190,37 @@ export function depthColumn(layout: WaterLayout, cell: number): number[] {
   return out;
 }
 
-/** Mean fill level of a sheet cell over all layers (decides whether a click fills or empties it). */
+/** Mean fill level of a sheet cell over all layers. */
 export function depthColumnMean(layout: WaterLayout, water: ArrayLike<number>, cell: number): number {
   let sum = 0;
   for (const k of depthColumn(layout, cell)) sum += water[k] ?? 0;
   return sum / layout.layers;
+}
+
+/**
+ * Whether a sheet cell counts as "filled": at least half full on average over its depth. A click
+ * on a filled cell empties it, a click on any other cell fills it (through every layer).
+ */
+export function depthColumnFilled(layout: WaterLayout, water: ArrayLike<number>, cell: number): boolean {
+  return depthColumnMean(layout, water, cell) >= 0.5;
+}
+
+/**
+ * Where the keyboard cell cursor of sheet cell `cell` is drawn: on what a click at its centre
+ * hits (waterCellPoint), so that the cursor marks the cell a click there would edit. `level` is
+ * the drawn height share of that target (1 for the back plate tile).
+ */
+export function waterCursor(layout: WaterLayout, water: ArrayLike<number> | null, cell: number): { point: [number, number, number]; level: number } {
+  const { board, layers } = layout;
+  const sheet = board.rows * board.cols;
+  let level = 1;
+  if (water && water.length === sheet * layers) {
+    for (let l = 0; l < layers; l += 1) {
+      const f = waterLevel(water[l * sheet + cell]!);
+      if (f > 0) { level = f; break; }
+    }
+  }
+  return { point: waterCellPoint(layout, water, cell), level };
 }
 
 /**

@@ -2,7 +2,7 @@
   "schema": "golhex-game-browser-gate-v1",
   "version": "0.2.0",
   "file": "build/game/golhex-3d-v0.2.0.html",
-  "sha256": "20dc2caa369f8ef999b5080306908170eab144087557cc2dadcb411aa25da292",
+  "sha256": "b62b0ffb223b8af6c7e9fc96468347bcd5059cd50a8332fdc79c6edc147457e0",
   "parity": {
     "profiles": 32,
     "ticksPerProfile": 65,
@@ -57,6 +57,21 @@
       "worstShareOfBudget": 0.004571,
       "massFloat64Start": 487.875,
       "massFloat64End": 487.8750154088028
+    },
+    "statusLine": {
+      "situations": [
+        "slice parity edge: 4 equal layers",
+        "slice parity torus: 4 equal layers",
+        "unequal stack: layers differ",
+        "random 24x24x4 after 300 steps",
+        "torus, layer exchange 0",
+        "torus, layer exchange 1/16",
+        "dam 24x24x8 after 40 steps",
+        "drop 24x24x8, layers differ",
+        "back in water mode: the kept volume",
+        "phone: dam 24x24x4 after 30 steps"
+      ],
+      "mismatches": 0
     }
   },
   "csp": {
@@ -107,10 +122,13 @@
     "W5": "ok",
     "W6": "ok",
     "W7": "ok",
+    "W11": "ok",
     "G11": "ok",
     "G5": "ok",
     "G13": "ok",
     "W9": "ok",
+    "W10": "ok",
+    "W12": "ok",
     "G14": "ok",
     "G15": "ok"
   },

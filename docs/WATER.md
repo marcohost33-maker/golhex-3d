@@ -205,9 +205,9 @@ Abschnitt "Spielbare Datei v0.2.0"). Es bleibt ein **opt-in-Adapter**: Die Profi
 | Wasser-Engine im Worker, Protokoll `golhex-water-protocol-v1` | `src/worker/water-engine.ts` |
 | Router (CA, FVM, Wasser in einem Worker) | `src/worker/game-handler.ts` |
 | Ansicht: aufrechtes Blatt, Schichten als Tiefe, Fuellstand, Picking, Startansicht | `src/view/water-frame.ts` |
-| Node-Gates | `tests/water-engine.test.ts` (20), `tests/water-frame.test.ts` (9) |
-| Mutationsprobe | `tools/water-game-mutation-probe.mjs` |
-| Browser-Gate W1-W9, Evidenz, Screenshots | `tools/game-check.mjs`, `evidence/game/` |
+| Node-Gates | `tests/water-engine.test.ts` (21), `tests/water-frame.test.ts` (10) |
+| Mutationsproben | `tools/water-game-mutation-probe.mjs` (Engine, Router, Ansicht), `tools/game-app-mutation-probe.mjs` (Bedienoberflaeche, ueber das Browser-Gate) |
+| Browser-Gate W1-W12, WN1, Evidenz, Screenshots | `tools/game-check.mjs`, `evidence/game/` |
 
 **Engine.** Jeder Tick laeuft durch `stepHexGolWaterVolume()`; die Engine baut die Nachbartabelle ueber
 `hexgol-topology.ts` und rechnet keine eigene Uebergangsregel. Anfragen: `init` (Gitter, Schichten,
@@ -215,7 +215,9 @@ Schichtkoeffizient und Startfuellung in **einer** Nachricht), `advance`, `pour` 
 setzen), `profile` (Rand edge/torus), `exchange` (Schichtkoeffizient), `scene`. Grenzen: bis 64x64x16
 Zellen, hoechstens 1000 Schritte und `2^22` Zellschritte je Nachricht. Jede ungueltige Anfrage bekommt
 eine Fehlerantwort und laesst den Zustand unveraendert; ein fehlgeschlagenes `init` hinterlaesst keine
-Engine. Antworten tragen eine Kopie des Zustands (uebertragener Puffer).
+Engine. Antworten tragen eine Kopie des Zustands (uebertragener Puffer). Objekte des Aufrufers werden
+einmal gelesen: Puffer und Indexlisten werden kopiert und an der Kopie geprueft (auch die Laenge),
+`scene.kind` wird einmal gelesen.
 
 **Masse-Audit in jedem Schritt.** Die Engine ruft nach **jedem** Schritt `waterMassAudit` auf dem Gitter
 des Laufs auf und fuehrt eine laufende Summe (`addWaterAudit`): Zahl der Schritte, Schritte ausserhalb
@@ -237,9 +239,13 @@ von hell- nach dunkelblau mit streng fallender Helligkeit. Die angezeigte Wasser
 Engine, nie aus dem Bild abgeleitet.
 
 **Bedienung.** Klick, Tipp oder Eingabetaste fuellt eine Zelle **durch alle Schichten** oder leert sie
-(mittlerer Stand der Zelle ueber die Tiefe >= 0,5 heisst "gefuellt"); "Malen" zieht Striche. Getroffen
-wird die Zelle, deren **sichtbares** Wasser der Sichtstrahl zuerst trifft (exakt das gezeichnete,
-gestauchte Prisma), sonst die Kachel der Rueckwand (`pickWater`, gleiche Invariante wie `pickRay`).
+(mittlerer Stand der Zelle ueber die Tiefe >= 0,5 heisst "gefuellt", `depthColumnFilled`); "Malen" zieht
+Striche. Getroffen wird die Zelle, deren **sichtbares** Wasser der Sichtstrahl zuerst trifft (exakt das
+gezeichnete, gestauchte Prisma), sonst die Kachel der Rueckwand (`pickWater`, gleiche Invariante wie
+`pickRay`). Der Tastatur-Cursor liegt auf dem, was ein Klick in seine Mitte trifft (vorderstes
+gezeichnetes Wasser der Zelle, sonst ihre Rueckwandkachel; `waterCursor`), und folgt dem Wasserstand.
+Solange ein Volumenstart oder ein Szenenwechsel unterwegs ist, werden Zell-Edits verworfen. Jeder Modus
+fuehrt seinen eigenen Cursor.
 
 **Belege.**
 
@@ -249,8 +255,9 @@ gestauchte Prisma), sonst die Kachel der Rueckwand (`pickWater`, gleiche Invaria
   Negativkontrollen (Torus-Seed unter der edge-Zeile trifft den Gegenbeispiel-Hash des Vertrags;
   ungleiche Schichten verlassen den planaren Lauf); Engine gleich Adapter Schritt fuer Schritt samt
   Diagnosen und Audit auf genau diesem Gitter; handgerechnete Saeule; Szenen; Fail-closed; Routing.
-- *Mutationsprobe (2026-11-27):* 52 von Hand gewaehlte Mutanten an Engine, Router und Ansicht,
-  **52/52 gefunden**. Der erste Lauf fand 44/51; die sieben Ueberlebenden waren Testluecken (Audit auf
+- *Mutationsprobe (2026-11-27):* 61 von Hand gewaehlte Mutanten an Engine, Router und Ansicht,
+  **61/61 gefunden** (Stand nach der Zweitlesung; davor 52/52). Der erste Lauf fand 44/51; die sieben
+  Ueberlebenden waren Testluecken (Audit auf
   falschem Gitter, Diagnosen des ersten statt des letzten Schritts, Randwechsel mit alter Tabelle,
   fehlgeschlagenes `init` nach erfolgreichem, Zaehler fuer Budgetverletzungen, Picking von hinten,
   geparkte Instanz) und sind mit eigenen Tests geschlossen (PR `mutationsprobe-vor-evidenz`).
@@ -258,8 +265,38 @@ gestauchte Prisma), sonst die Kachel der Rueckwand (`pickWater`, gleiche Invaria
   x 13 Checkpoints), W2 Schnittparitaet mit 4 Schichten und `c = 1/8`, WN1 Negativkontrollen, W3
   300 auditierte Schritte eines Zufallsvolumens 24x24x4 ohne Budgetverletzung, W4 Klick, W5 Malen und
   Tastatur, W6 Auswahlfelder und Szenen, W7 Moduswechsel erhalten beide Zustaende, W8 gezeichnet wird
-  genau jede Zelle ab der Anzeigeschwelle, W9 Telefon 390 px mit Tipp. Zahlen:
-  `evidence/game/game-browser-chromium.json` (Abschnitt `water`).
+  genau jede Zelle ab der Anzeigeschwelle, W9 Telefon 390 px mit Tipp, W10 Statuszeile und Legende
+  gegen den Engine-Zustand (10 Situationen), W11 verspaetete Antworten und Anfragen unterwegs, W12 keine
+  Wartebedingung lief in ihr Zeitlimit. Zahlen: `evidence/game/game-browser-chromium.json` (Abschnitt `water`).
+
+### Unabhaengige Zweitlesung (2026-11-27)
+
+Ein zweiter Leser ohne Zugriff auf die Bausitzung hat Engine, Ansicht, Bedienoberflaeche und Gate gegen
+den Stand `b897f98` zu widerlegen versucht. **Kein Befund der Schwere "hoch".**
+
+Standgehalten haben: Picking gegen die tatsaechlich gezeichnete Geometrie (Dreiecke aus Vorlage mal
+Instanzmatrix, Moeller-Trumbore; 300 Zufallsvolumen, 120.000 Strahlen aus allen Richtungen, dazu
+24.000 Kamerastrahlen ueber den three.js-Raycaster: 0 Abweichungen), Startansicht (192 Ansichten),
+Validierung der Engine (42 Faelle), `waterScene` auf kleinen Gittern (600 Kombinationen), ein Fuzz ueber
+23.037 Laeufe und 2.303.700 Schritte mit Extremwerten (0 Fehler, 0 Schritte ausserhalb des Budgets,
+groesster Anteil 0,333), und die Nachrechnung der Browser-Evidenz in Node (Masse und groesster
+Budgetanteil identisch).
+
+Befunde und Behandlung:
+
+| Befund | Behandlung |
+|---|---|
+| Browser-Gate blind fuer 12 Mutanten in `game/app.ts` (Statuszeile, Legenden, Sichtbarkeit von Boden und Rueckwand, verspaetete Antworten, Sperre waehrend eines Starts, Fuell-Schwelle) | Gates W10-W12 neu, W4/W5/W7 erweitert; Fuell-Schwelle als `depthColumnFilled` DOM-frei mit Node-Test; Probe `tools/game-app-mutation-probe.mjs` |
+| Tastatur-Cursor lag an der Stapelfront und zeigte in der Schraegansicht auf eine fremde Zelle (24x24x4: Mitte nur bei 6 von 576 Zellen ueber der eigenen Kachel) | Cursor auf dem Klickziel der Zelle (`waterCursor`), folgt dem Wasserstand; Node-Test ueber alle 576 Zellen der Startansicht |
+| `init` nahm eine `Float32Array`-Unterklasse mit gefaelschter `length` an; `scene.kind` und `cells` wurden zweimal gelesen (nur im Hauptthread-Rueckfall erreichbar) | Laenge an der Kopie geprueft, `kind` einmal gelesen, `cells` kopiert; Tests mit Unterklasse, Getter und Proxy |
+| Gemeinsamer Cursor-Index fuer Spiel und Wasser | je Modus ein eigener Index |
+| Klick direkt nach "Leeren" wurde am alten Bild beurteilt | Szenenwechsel zaehlt wie ein Start: Edits werden bis zur Antwort verworfen (W11) |
+| Wartebedingungen im Gate ohne Auswertung; W5 pruefte nur eine Pfeilrichtung | W12; W5 prueft alle vier Richtungen ab einer Innenzelle |
+| Kommentare zu fehlgeschlagenem `init` widersprachen dem Verhalten; `layerExchange = -0` wurde als `-0` zurueckgegeben | Kommentare angeglichen; `-0` wird zu `+0` |
+
+Bewusst offen: `cellClientPoint` (Diagnose-Schnittstelle des Gates) ist in gefuellten Volumen aus der
+Schraegansicht nicht immer der sichtbare Punkt, weil Wasser einer vorderen Schicht davor liegen kann; die
+Gates nutzen ihn nur dort, wo das nicht vorkommt. Die Zweitlesung ersetzt kein Cross-Family-Review.
 
 **Gemessen, keine Zusage:** Ein Adapter-Schritt kostet bei 32x32x8 Zellen etwa 0,2 ms, eine exakte
 Summe etwa 1,1 ms (Node 22, ein Lauf in der Bausitzung). Das Audit je Schritt ist damit der teurere
