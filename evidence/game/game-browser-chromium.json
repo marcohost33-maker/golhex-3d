@@ -1,8 +1,8 @@
 {
   "schema": "golhex-game-browser-gate-v1",
-  "version": "0.1.0",
-  "file": "build/game/golhex-3d-v0.1.0.html",
-  "sha256": "c9021e81a26a47414456248a1d51a40a9f3ab5807e373b4d0e8af25de63ab769",
+  "version": "0.2.0",
+  "file": "build/game/golhex-3d-v0.2.0.html",
+  "sha256": "20dc2caa369f8ef999b5080306908170eab144087557cc2dadcb411aa25da292",
   "parity": {
     "profiles": 32,
     "ticksPerProfile": 65,
@@ -14,6 +14,50 @@
       "mismatches": 64
     },
     "flippedCellChangesHash": true
+  },
+  "water": {
+    "contract": "golhex-planar-water-golden-v1 (HexGol #227)",
+    "parity": [
+      {
+        "profile": "water-oddr-edge",
+        "checkpoints": 13,
+        "mismatches": []
+      },
+      {
+        "profile": "water-oddr-torus",
+        "checkpoints": 13,
+        "mismatches": []
+      }
+    ],
+    "sliceParity": [
+      {
+        "profile": "water-oddr-edge",
+        "layers": 4,
+        "layerExchange": 0.125,
+        "mismatches": []
+      },
+      {
+        "profile": "water-oddr-torus",
+        "layers": 4,
+        "layerExchange": 0.125,
+        "mismatches": []
+      }
+    ],
+    "negativeControl": {
+      "torusSeedUnderEdgeRowHitsCounterexample": true,
+      "unequalStackLeavesPlanarRun": true
+    },
+    "audit": {
+      "grid": "24x24x4",
+      "layerExchange": 0.125,
+      "scene": "random seed 1",
+      "steps": 300,
+      "outsideBudget": 0,
+      "exactlyConserved": 0,
+      "worstShareOfBudget": 0.004571,
+      "massFloat64Start": 487.875,
+      "massFloat64End": 487.8750154088028
+    }
   },
   "csp": {
     "probes": {
@@ -35,7 +79,9 @@
   "accessibility": {
     "engine": "axe-core 4.14.0",
     "desktop": [],
-    "phone": []
+    "desktopWater": [],
+    "phone": [],
+    "phoneWater": []
   },
   "phoneProblems": 0,
   "browser": "chromium (playwright 1.63.0), SwiftShader WebGL, headless",
@@ -52,16 +98,29 @@
     "G8": "ok",
     "G9": "ok",
     "G10": "ok",
+    "W1": "ok",
+    "W2": "ok",
+    "WN1": "ok",
+    "W3": "ok",
+    "W8": "ok",
+    "W4": "ok",
+    "W5": "ok",
+    "W6": "ok",
+    "W7": "ok",
     "G11": "ok",
     "G5": "ok",
     "G13": "ok",
+    "W9": "ok",
     "G14": "ok",
     "G15": "ok"
   },
   "screenshots": [
     "evidence/game/game-desktop.png",
     "evidence/game/game-phone-dark.png",
-    "evidence/game/game-fvm.png"
+    "evidence/game/game-fvm.png",
+    "evidence/game/game-water.png",
+    "evidence/game/game-water-dam.png",
+    "evidence/game/game-water-phone-dark.png"
   ],
-  "claimBoundary": "One Chromium build with SwiftShader WebGL. G3 compares automaton state hashes (col/age) after every tick with HexGol production vectors, not rasterised pixels. axe covers automatable WCAG rules only. Touch is emulated (CDP), not a device test. The look is the visual gate (Marco). Not a cross-engine claim."
+  "claimBoundary": "One Chromium build with SwiftShader WebGL. G3 compares automaton state hashes (col/age) after every tick with HexGol production vectors, not rasterised pixels. W1/W2 compare float32 bit patterns of the water state with the canonical HexGol water contract; W3 reports the exact mass audit the worker computes on every step (hand-derived budget, docs/WATER.md). The water mode is a game automaton, not hydrodynamics. axe covers automatable WCAG rules only. Touch is emulated (CDP), not a device test. The look is the visual gate (Marco). Not a cross-engine claim."
 }

@@ -181,8 +181,8 @@ const PRISM_EDGES: readonly (readonly [number, number, number])[] = (() => {
 
 export type Vec3 = readonly [number, number, number];
 
-/** Entry distance t >= 0 of the ray into the column prism of cell i, or Infinity (Cyrus-Beck). */
-function rayColumn(layout: BoardLayout, i: number, scale: number, h: number, o: Vec3, d: Vec3): number {
+/** Entry distance t >= 0 of the ray into the column prism of cell i, or Infinity (Cyrus-Beck). Also used by water-frame.ts. */
+export function rayColumn(layout: BoardLayout, i: number, scale: number, h: number, o: Vec3, d: Vec3): number {
   let tIn = 0;
   let tOut = Infinity;
   const clip = (num: number, den: number): boolean => { // constraint: num + den * t <= 0

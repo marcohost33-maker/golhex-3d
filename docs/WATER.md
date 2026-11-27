@@ -2,7 +2,8 @@
 
 Status: **VERIFIZIERT (eigener Lauf 2026-11-19 lokal gegen HexGol @ `cc49444`; CI-Jobs `test`, `producer`, `oracle`
 gruen)** · CI-Job `producer` rechnet bei jedem Lauf nach · Adapter ist **opt-in**, `step()` bleibt PLACEHOLDER · Modellwahl: `ADR/ADR-005-wasser-modellwahl.md`
-(PROPOSED, Entscheid Marco) · Autor: Coworkerz
+(PROPOSED, Entscheid Marco) · Worker- und Spiel-Anbindung: Abschnitt "Anbindung an Worker und spielbare Datei" (2026-11-27,
+eigener Lauf, opt-in) · Autor: Coworkerz
 
 Liefert zwei Dinge:
 
@@ -193,6 +194,97 @@ Die Probe fand eine Luecke: Ein Mutant mit Trockenschwelle `1e-5` fiel zuerst nu
 auf, nicht in den Unit-Tests. Ein handgerechneter Fall mit dem **naechsten float32 ueber der Schwelle**
 schliesst sie. `<=` gegen `<` an der Schwelle ist ein aequivalenter Mutant: `1e-6` ist kein float32.
 
+## Anbindung an Worker und spielbare Datei (2026-11-27, v0.2.0)
+
+Das Wasser ist als dritter Modus "Wasser" in der spielbaren Einzeldatei angebunden (`docs/VIEWER.md`,
+Abschnitt "Spielbare Datei v0.2.0"). Es bleibt ein **opt-in-Adapter**: Die Profile tragen weiter
+`support: 'opt-in-adapter'`, `step()` bleibt PLACEHOLDER, ADR-005 bleibt PROPOSED.
+
+| Teil | Datei |
+|---|---|
+| Wasser-Engine im Worker, Protokoll `golhex-water-protocol-v1` | `src/worker/water-engine.ts` |
+| Router (CA, FVM, Wasser in einem Worker) | `src/worker/game-handler.ts` |
+| Ansicht: aufrechtes Blatt, Schichten als Tiefe, Fuellstand, Picking, Startansicht | `src/view/water-frame.ts` |
+| Node-Gates | `tests/water-engine.test.ts` (20), `tests/water-frame.test.ts` (9) |
+| Mutationsprobe | `tools/water-game-mutation-probe.mjs` |
+| Browser-Gate W1-W9, Evidenz, Screenshots | `tools/game-check.mjs`, `evidence/game/` |
+
+**Engine.** Jeder Tick laeuft durch `stepHexGolWaterVolume()`; die Engine baut die Nachbartabelle ueber
+`hexgol-topology.ts` und rechnet keine eigene Uebergangsregel. Anfragen: `init` (Gitter, Schichten,
+Schichtkoeffizient und Startfuellung in **einer** Nachricht), `advance`, `pour` (Fuellstand von Zellen
+setzen), `profile` (Rand edge/torus), `exchange` (Schichtkoeffizient), `scene`. Grenzen: bis 64x64x16
+Zellen, hoechstens 1000 Schritte und `2^22` Zellschritte je Nachricht. Jede ungueltige Anfrage bekommt
+eine Fehlerantwort und laesst den Zustand unveraendert; ein fehlgeschlagenes `init` hinterlaesst keine
+Engine. Antworten tragen eine Kopie des Zustands (uebertragener Puffer).
+
+**Masse-Audit in jedem Schritt.** Die Engine ruft nach **jedem** Schritt `waterMassAudit` auf dem Gitter
+des Laufs auf und fuehrt eine laufende Summe (`addWaterAudit`): Zahl der Schritte, Schritte ausserhalb
+des Rundungsbudgets, bitgenau erhaltene Schritte, groesster Anteil `|Drift| / Budget`. Die Statuszeile
+des Spiels zeigt die ersten beiden Zahlen. Das ist dieselbe Aussage wie oben unter "Schranken" (Budget
+von Hand hergeleitet, nicht maschinell geprueft), nur an jedem gespielten Schritt gemessen.
+
+**Startfuellungen** (`waterScene`, deterministisch, alle Werte float32-exakt): `empty`; `dam` (linkes
+Drittel jeder Reihe voll, in jeder Schicht gleich); `drop` (voller Block oben in der mittleren Schicht);
+`random` (xorshift32, 35 % der Zellen mit Stand `k/8`). Der Hash der Zufallsszene ist im Test gepinnt.
+
+**Ansicht** (Vorschlag zur offenen Blickrichtung aus ADR-005, Entscheid Marco): Das Hexfeld steht
+aufrecht, Reihe 0 oben, die Schwerkraft zeigt nach unten; die Schichten liegen hintereinander, Schicht 0
+vorn. Jede Zelle ist das gemeinsame Hexprisma, auf der Seite liegend. Der Fuellstand wird **von unten
+gefuellt** gezeichnet: Das Sechseck behaelt seine Breite und wird zur untersten Ecke hin auf den Anteil
+`w` gestaucht, die gezeichnete Flaeche ist damit proportional zu `w`. Unter `w = 0,08` bleibt die
+gezeichnete Hoehe bei 8 % (duenner Film), unter `2^-10` wird die Zelle nicht gezeichnet. Die Farbe laeuft
+von hell- nach dunkelblau mit streng fallender Helligkeit. Die angezeigte Wassermenge ist die Summe der
+Engine, nie aus dem Bild abgeleitet.
+
+**Bedienung.** Klick, Tipp oder Eingabetaste fuellt eine Zelle **durch alle Schichten** oder leert sie
+(mittlerer Stand der Zelle ueber die Tiefe >= 0,5 heisst "gefuellt"); "Malen" zieht Striche. Getroffen
+wird die Zelle, deren **sichtbares** Wasser der Sichtstrahl zuerst trifft (exakt das gezeichnete,
+gestauchte Prisma), sonst die Kachel der Rueckwand (`pickWater`, gleiche Invariante wie `pickRay`).
+
+**Belege.**
+
+- *Node, ueber das Worker-Protokoll:* beide Zeilen des kanonischen Vertrags, jeder der 13 Checkpoints
+  bitgleich (Bitmuster, Zustands-Hash, Massendiagnose des Vertrags); der Seed in 4 gleichen Schichten
+  bleibt mit `c = 0` und `c = 1/8` in **jeder** Schicht auf den Produzenten-Checkpoints;
+  Negativkontrollen (Torus-Seed unter der edge-Zeile trifft den Gegenbeispiel-Hash des Vertrags;
+  ungleiche Schichten verlassen den planaren Lauf); Engine gleich Adapter Schritt fuer Schritt samt
+  Diagnosen und Audit auf genau diesem Gitter; handgerechnete Saeule; Szenen; Fail-closed; Routing.
+- *Mutationsprobe (2026-11-27):* 52 von Hand gewaehlte Mutanten an Engine, Router und Ansicht,
+  **52/52 gefunden**. Der erste Lauf fand 44/51; die sieben Ueberlebenden waren Testluecken (Audit auf
+  falschem Gitter, Diagnosen des ersten statt des letzten Schritts, Randwechsel mit alter Tabelle,
+  fehlgeschlagenes `init` nach erfolgreichem, Zaehler fuer Budgetverletzungen, Picking von hinten,
+  geparkte Instanz) und sind mit eigenen Tests geschlossen (PR `mutationsprobe-vor-evidenz`).
+- *Browser (Chromium + SwiftShader, headless, nicht im CI):* W1 Paritaet im Worker im Browser (2 Zeilen
+  x 13 Checkpoints), W2 Schnittparitaet mit 4 Schichten und `c = 1/8`, WN1 Negativkontrollen, W3
+  300 auditierte Schritte eines Zufallsvolumens 24x24x4 ohne Budgetverletzung, W4 Klick, W5 Malen und
+  Tastatur, W6 Auswahlfelder und Szenen, W7 Moduswechsel erhalten beide Zustaende, W8 gezeichnet wird
+  genau jede Zelle ab der Anzeigeschwelle, W9 Telefon 390 px mit Tipp. Zahlen:
+  `evidence/game/game-browser-chromium.json` (Abschnitt `water`).
+
+**Gemessen, keine Zusage:** Ein Adapter-Schritt kostet bei 32x32x8 Zellen etwa 0,2 ms, eine exakte
+Summe etwa 1,1 ms (Node 22, ein Lauf in der Bausitzung). Das Audit je Schritt ist damit der teurere
+Teil; fuer das Spiel (hoechstens 60 Schritte je Sekunde) reicht es.
+
+## Abgrenzung: drei getrennte Wasser-Linien
+
+"Wasser" bezeichnet im Vero-System drei verschiedene Dinge. Sie teilen **keinen Code, keine Daten und
+keine Aussage**.
+
+| Linie | Was es ist | Aussage |
+|---|---|---|
+| **golhex-3d-Wasser** (dieses Dokument) | Spiel-Zellautomat: HexGols `stepWater` auf Fuellstaenden in `[0, 1]`, hier geschichtet | bitgleich zum Produzenten, Masse bis auf Rundung; **keine** Physik |
+| **wasser-matrix** (eigenes Repo, "Wassermatrix") | Thermodynamik realen Wassers: IAPWS-95-Zustands- und Phasen-Gates | Stoffdaten und Phasengrenzen mit Orakeln; kein Zellautomat |
+| **nigin-wasserwelt** (eigenes Repo) | Spielwelt | Gestaltung; keine Rechenaussage |
+
+Folgen fuer dieses Repo:
+
+- Ein Fuellstand `w` ist eine dimensionslose Spielgroesse. Er ist keine Masse in kg, keine Dichte, kein
+  Druck und keine Temperatur, und aus ihm folgt nichts ueber reales Wasser.
+- Aus `wasser-matrix` wird hier nichts verwendet und nichts behauptet. Wer Stoffdaten an ein Hexgitter
+  koppeln will, braucht ein eigenes Modell mit Einheiten, einem eigenen ADR und einem eigenen Vertrag
+  (Option D in ADR-005); der Modus "Wasser" ist dafuer keine Grundlage.
+- Der Begriff im Spiel und in dieser Doku heisst "Wasser (HexGol-Regel)", nicht "Wassermatrix".
+
 ## Was das nicht belegt
 
 - **Keine Hydrodynamik.** Keine Einheiten, keine Kalibrierung, kein Darcy-, MODFLOW- oder
@@ -203,8 +295,11 @@ schliesst sie. `<=` gegen `<` an der Schwelle ist ein aequivalenter Mutant: `1e-
   (ADR-005, NR `wasser-z-schwerkraft-kein-2d-schnitt`). Das Forschungsmodell R02 (CVFD-Kompartimente) ist
   nicht Teil dieses Repos.
 - Andere Rahmenformen (Kreis, Hexagon, Masken), offene Systeme (`openSys`), Quellen und Senken, Reiter/Schnee.
-- Keine Viewer-Anbindung, kein Worker-Pfad, keine Performance-Aussage. Jeder Schritt kopiert den Zustand
-  und vergleicht die Tabelle; das ist ein Adapter, kein Hot-Path.
+- Keine Performance-Zusage. Jeder Schritt kopiert den Zustand und vergleicht die Tabelle, und die
+  Spiel-Engine rechnet dazu je Schritt zwei exakte Summen; das ist ein Adapter, kein Hot-Path. Die
+  Anbindung an Worker und Spiel (Abschnitt oben) ist ein opt-in-Modus und keine Promotion.
+- Das Bild ist keine Messung: Fuellstaende unter `2^-10` werden nicht gezeichnet, unter `0,08` ueberhoeht.
+  Belegt sind Zustandsbits und Audit, nicht Pixel.
 - Andere JavaScript-Engines als V8 (Node 22). Die Regel nutzt nur `+ - * /`, `min`, `max` und
   float32-Speicherung (ECMAScript: Umwandlung nach binary32 mit `roundTiesToEven`); gemessen ist nur Node.
 - **Keine float32-Portierung.** Die Zwischenwerte (`flow`, `room / totalRoom`, der Schichtfluss) sind

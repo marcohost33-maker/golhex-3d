@@ -22,6 +22,26 @@
 //   G16 version visible: title, heading and footer carry v<package.json version>
 //   N1  negative control: the same G3 comparison run against a NEIGHBOURING rule's vector
 //       must mismatch (the parity check can fail), and one flipped cell changes the hash
+// Mode "Wasser" (v0.2.0, HexGol stepWater as a layered volume, src/worker/water-engine.ts):
+//   W1  water parity IN THE BROWSER, in the worker: both rows of the canonical HexGol water
+//       contract (golhex-planar-water-golden-v1), every checkpoint: float32 bit patterns, state
+//       hash and the contract's mass diagnostic
+//   W2  slice parity in the browser: the seed stacked in 4 layers with layer exchange 1/8 keeps
+//       EVERY layer on the producer checkpoints, and the game reports the layers as equal
+//   WN1 negative controls: the torus seed under the edge row gives the contract's counterexample
+//       hash (not the checkpoint); a stack with one emptied layer leaves the planar run
+//   W3  exact mass audit in the browser: 300 audited steps of a random 24x24x4 volume, none
+//       outside the rounding budget, and the status line says so
+//   W4  a click on a cell fills it through every layer, a second click empties it
+//   W5  "Malen" + drag fills a stroke; keyboard: arrows + Enter fill the cursor cell, N steps
+//   W6  Rand / Schichten / Schichtausgleich / Szene / Zufall / Leeren change the state as labelled;
+//       the dam scene stays layer-identical under layer exchange (no layer flux)
+//   W7  mode switches keep both states: Spiel board untouched by the water run, water volume
+//       kept when coming back; only the meshes and controls of the current mode are shown
+//   W8  the water scene is drawn: exactly the cells at or above the display threshold have a
+//       non-zero instance, and the picture has foreground
+//   W9  phone 390 px, touch, dark, in water mode: a tap fills a cell, no horizontal scroll,
+//       every shown control inside the viewport with a target >= 24x24 px
 // Screenshots for the visual gate (Marco): evidence/game/*.png.
 //   node tools/build-game.mjs && node tools/game-check.mjs [--write]
 import { chromium } from 'playwright';
@@ -39,6 +59,10 @@ const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const axeVersion = JSON.parse(readFileSync(join(root, 'node_modules/axe-core/package.json'), 'utf8')).version;
 const htmlPath = join(root, pin.file);
 const htmlUrl = pathToFileURL(htmlPath).href;
+const WATER_DIR = join(root, 'contracts/golhex-planar-water-golden-v1');
+const waterContracts = readdirSync(WATER_DIR).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(join(WATER_DIR, f), 'utf8')));
+const waterProfileOf = (boundary) => `rval:water|odd-r|${boundary}|float32`;
+const ONE_BITS = 0x3f800000; // binary32 bit pattern of 1
 const V3 = join(root, 'contracts/golhex-planar-golden-v3');
 const contracts = readdirSync(V3).filter((f) => f !== 'index.json').sort()
   .map((f) => JSON.parse(readFileSync(join(V3, f), 'utf8')));
@@ -93,6 +117,26 @@ const image = (page) => page.evaluate(() => {
   }
   return { foreground: fg / (data.length / 4), colours: colours.size, background: bg };
 });
+const waterState = (page) => page.evaluate(() => window.golhexGame.waterState());
+/** The contract's state hash: uint32le(tick) || float32le cells (here from the bit patterns). */
+const waterSha = (tick, bits) => {
+  const buf = Buffer.alloc(4 + bits.length * 4);
+  buf.writeUInt32LE(tick, 0);
+  bits.forEach((b, i) => buf.writeUInt32LE(b, 4 + i * 4));
+  return createHash('sha256').update(buf).digest('hex');
+};
+const loadWater = (page, profileId, rows, cols, layers, c, bits) =>
+  page.evaluate(([p, r, co, l, ex, b]) => window.golhexGame.loadWater(p, r, co, l, ex, b), [profileId, rows, cols, layers, c, bits]);
+const waitWater = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
+/** Rendered controls only (the fields of the other mode are display:none). */
+const shownControls = () => {
+  const vw = document.documentElement.clientWidth;
+  const controls = [...document.querySelectorAll('button, select, summary')].filter((e) => e.getClientRects().length > 0).map((e) => {
+    const r = e.getBoundingClientRect();
+    return { name: (e.dataset.action ?? e.textContent.trim()).slice(0, 20), w: r.width, h: r.height, left: r.left, right: r.right };
+  });
+  return { scrollW: document.documentElement.scrollWidth, vw, controls };
+};
 const liveOf = (play) => { const a = new Array(play.rows * play.cols).fill(0); for (const [r, c] of play.liveCoordinates) a[r * play.cols + c] = 1; return a; };
 const waitCell = (page, i, v) => page.waitForFunction(([i, v]) => window.golhexGame.state()?.col[i] === v, [i, v], { timeout: 5000 }).then(() => true, () => false);
 
@@ -248,6 +292,208 @@ try {
   gate('G10', f1.mode === 'fvm' && f1.fvmMatrices.some((v, i) => v !== f0[i]) && fvmDisabled
     && after.tick === before.tick && sha(canonical(after)) === sha(canonical(before)), 'fvm step or restore failed');
 
+  // ---------------------------------------------------------------- mode "Wasser"
+  const caBeforeWater = await state(page);
+  await page.selectOption('[data-action="mode"]', 'water');
+  const waterStarted = await waitWater(page, () => window.golhexGame.snapshot().mode === 'water' && window.golhexGame.waterState() !== null);
+  const fieldsShown = await page.evaluate(() => Object.fromEntries(['rule', 'boundary', 'size', 'height', 'water-boundary', 'water-size', 'layers', 'exchange', 'scene']
+    .map((a) => [a, document.querySelector(`[data-action="${a}"]`).getClientRects().length > 0])));
+
+  // W1 parity in the browser, both rows, every checkpoint.
+  const waterParity = [];
+  for (const c of waterContracts) {
+    const { rows, cols, boundary } = c.topology;
+    await loadWater(page, waterProfileOf(boundary), rows, cols, 1, 0, c.checkpoints[0].wBits);
+    const bad = [];
+    for (const exp of c.checkpoints) {
+      if (exp.tick > 0) await page.evaluate(() => window.golhexGame.advance(1));
+      const w = await waterState(page);
+      const same = w.tick === exp.tick && w.wBits.length === exp.wBits.length && w.wBits.every((b, i) => b === exp.wBits[i]);
+      if (!same || waterSha(w.tick, w.wBits) !== exp.stateSha256 || w.massFloat64 !== exp.massFloat64) bad.push(exp.tick);
+    }
+    waterParity.push({ profile: c.profileId, checkpoints: c.checkpoints.length, mismatches: bad });
+  }
+  gate('W1', waterStarted && waterParity.length === 2 && waterParity.every((p) => p.checkpoints === 13 && p.mismatches.length === 0), JSON.stringify({ waterStarted, waterParity }));
+
+  // W2 slice parity: 4 identical layers, layer exchange 1/8.
+  const sliceParity = [];
+  for (const c of waterContracts) {
+    const { rows, cols, boundary } = c.topology;
+    const sheet = rows * cols;
+    const seed = c.checkpoints[0].wBits;
+    await loadWater(page, waterProfileOf(boundary), rows, cols, 4, 0.125, [...seed, ...seed, ...seed, ...seed]);
+    const bad = [];
+    for (const exp of c.checkpoints) {
+      if (exp.tick > 0) await page.evaluate(() => window.golhexGame.advance(1));
+      const w = await waterState(page);
+      let ok = w.tick === exp.tick && w.layersIdentical === true && w.diagnostics.layerExchanges === 0;
+      for (let l = 0; l < 4 && ok; l += 1) ok = exp.wBits.every((b, i) => w.wBits[l * sheet + i] === b);
+      if (!ok) bad.push(exp.tick);
+    }
+    sliceParity.push({ profile: c.profileId, layers: 4, layerExchange: 0.125, mismatches: bad });
+  }
+  gate('W2', sliceParity.every((p) => p.mismatches.length === 0), JSON.stringify(sliceParity));
+
+  // WN1 negative controls.
+  const torusC = waterContracts.find((c) => c.topology.boundary === 'torus');
+  const edgeC = waterContracts.find((c) => c.topology.boundary === 'edge');
+  const cx = torusC.counterexample;
+  await loadWater(page, waterProfileOf('edge'), torusC.topology.rows, torusC.topology.cols, 1, 0, torusC.checkpoints[0].wBits);
+  await page.evaluate((n) => window.golhexGame.advance(n), cx.firstDivergingTick);
+  const wrongRow = await waterState(page);
+  const wrongRowSha = waterSha(wrongRow.tick, wrongRow.wBits);
+  const eSheet = edgeC.topology.rows * edgeC.topology.cols;
+  const eSeed = edgeC.checkpoints[0].wBits;
+  await loadWater(page, waterProfileOf('edge'), edgeC.topology.rows, edgeC.topology.cols, 3, 0.125, [...eSeed, ...new Array(eSheet).fill(0), ...eSeed]);
+  const unequal0 = await waterState(page);
+  await page.evaluate(() => window.golhexGame.advance(1));
+  const unequal1 = await waterState(page);
+  const leftPlanar = !edgeC.checkpoints[1].wBits.every((b, i) => unequal1.wBits[i] === b);
+  gate('WN1', cx.changes === 'boundary' && wrongRowSha === cx.stateSha256AtFirstDivergingTick && wrongRowSha !== torusC.checkpoints[cx.firstDivergingTick].stateSha256
+    && unequal0.layersIdentical === false && leftPlanar && unequal1.diagnostics.layerExchanges > 0,
+    JSON.stringify({ wrongRowSha, expected: cx.stateSha256AtFirstDivergingTick, layersIdentical: unequal0.layersIdentical, leftPlanar }));
+  record.water = {
+    contract: 'golhex-planar-water-golden-v1 (HexGol #227)', parity: waterParity, sliceParity,
+    negativeControl: { torusSeedUnderEdgeRowHitsCounterexample: wrongRowSha === cx.stateSha256AtFirstDivergingTick, unequalStackLeavesPlanarRun: leftPlanar },
+  };
+
+  // W6 (first half) + W3: the UI starts a 24x24 volume with 4 layers; random scene; 300 audited steps.
+  await page.selectOption('[data-action="water-size"]', '16x16');
+  await waitWater(page, () => window.golhexGame.waterState().rows === 16);
+  await page.selectOption('[data-action="water-size"]', '24x24');
+  const sized24 = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.rows === 24 && w.cols === 24 && w.layers === 4 && w.layerExchange === 0.125 && w.tick === 0; });
+  const seed0 = (await snap(page)).waterSeed;
+  await page.click('[data-action="random"]');
+  const randomOk = await waitWater(page, (s) => window.golhexGame.snapshot().waterSeed === s + 1 && window.golhexGame.waterState().massFloat64 > 100, seed0);
+  const mass0 = (await waterState(page)).massFloat64;
+  for (let k = 0; k < 6; k += 1) await page.evaluate(() => window.golhexGame.advance(50));
+  const audited = await waterState(page);
+  const auditText = await page.textContent('.status');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: join(root, 'evidence/game/game-water.png') });
+  const waterImg = await image(page);
+  const drawn = await page.evaluate(() => {
+    const s = window.golhexGame.snapshot();
+    const w = window.golhexGame.waterState();
+    const levels = new Float32Array(Uint32Array.from(w.wBits).buffer);
+    let shouldDraw = 0; let isDrawn = 0; let wrong = 0;
+    for (let k = 0; k < levels.length; k += 1) {
+      const a = levels[k] >= 1 / 1024;
+      const b = s.waterMatrices[k * 16] !== 0;
+      if (a) shouldDraw += 1;
+      if (b) isDrawn += 1;
+      if (a !== b) wrong += 1;
+    }
+    return { cells: levels.length, shouldDraw, isDrawn, wrong, waterVisible: s.waterVisible, columnsVisible: s.columnsVisible };
+  });
+  gate('W3', sized24 && randomOk && audited.tick === 300 && audited.audit.steps === 300 && audited.audit.outsideBudget === 0
+    && audited.audit.worstShare > 0 && audited.audit.worstShare < 1 && Math.abs(audited.massFloat64 - mass0) < 1e-3
+    && auditText.includes('300 Schritte, 0 ausserhalb des Rundungsbudgets'),
+    JSON.stringify({ sized24, randomOk, audit: audited.audit, mass0, mass: audited.massFloat64, auditText }));
+  gate('W8', drawn.wrong === 0 && drawn.isDrawn > 100 && drawn.cells === 24 * 24 * 4 && drawn.waterVisible && !drawn.columnsVisible
+    && waterImg.foreground > 0.05 && waterImg.colours > 20, JSON.stringify({ drawn, waterImg }));
+  record.water.audit = { grid: '24x24x4', layerExchange: 0.125, scene: `random seed ${seed0 + 1}`, steps: audited.audit.steps, outsideBudget: audited.audit.outsideBudget,
+    exactlyConserved: audited.audit.exactlyConserved, worstShareOfBudget: audited.audit.worstShare, massFloat64Start: mass0, massFloat64End: audited.massFloat64 };
+
+  // W4 clicks on an empty volume: fill through every layer, then empty again.
+  await page.click('[data-action="clear"]');
+  const cleared = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 0; });
+  const sheet24 = 24 * 24;
+  const columnIs = (page, i, bits) => waitWater(page, ([i, bits, sheet]) => { const w = window.golhexGame.waterState(); return [0, 1, 2, 3].every((l) => w.wBits[l * sheet + i] === bits); }, [i, bits, sheet24]);
+  let waterClicks = 0;
+  const waterClickLog = [];
+  for (const i of [12 * 24 + 12, 3 * 24 + 4, 20 * 24 + 18, 11 * 24 + 1, 0 * 24 + 23]) {
+    const p = await page.evaluate((i) => window.golhexGame.cellClientPoint(i), i);
+    await page.mouse.click(p.x, p.y);
+    const on = await columnIs(page, i, ONE_BITS);
+    const massOn = (await waterState(page)).massFloat64;
+    const p2 = await page.evaluate((i) => window.golhexGame.cellClientPoint(i), i); // now the front face of the filled cell
+    await page.mouse.click(p2.x, p2.y);
+    const off = await columnIs(page, i, 0);
+    const massOff = (await waterState(page)).massFloat64;
+    if (on && off && massOn === 4 && massOff === 0) waterClicks += 1;
+    waterClickLog.push({ i, on, off, massOn, massOff });
+  }
+  gate('W4', cleared && waterClicks === 5, JSON.stringify({ cleared, waterClickLog }));
+
+  // W5 paint stroke along one row, then keyboard.
+  await page.keyboard.press('m');
+  const wPaintOn = (await snap(page)).paint;
+  const wPts = [];
+  for (let c = 4; c <= 14; c += 1) wPts.push(await page.evaluate((i) => window.golhexGame.cellClientPoint(i), 10 * 24 + c));
+  await page.mouse.move(wPts[0].x, wPts[0].y);
+  await page.mouse.down();
+  for (const p of wPts.slice(1)) await page.mouse.move(p.x, p.y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const strokeState = await waterState(page);
+  const strokeCells = strokeState.wBits.map((b, k) => (b === ONE_BITS ? k % sheet24 : -1)).filter((k) => k >= 0);
+  const strokeOk = strokeState.massFloat64 === 44 && strokeCells.every((k) => Math.floor(k / 24) === 10 && k % 24 >= 4 && k % 24 <= 14) && strokeState.layersIdentical;
+  await page.keyboard.press('m');
+  await page.click('[data-action="clear"]');
+  await waitWater(page, () => window.golhexGame.waterState().massFloat64 === 0);
+  await page.focus('.stage canvas');
+  const wc0 = (await snap(page)).cursor;
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  const wc1 = (await snap(page)).cursor;
+  await page.keyboard.press('Enter');
+  const keyFilled = await columnIs(page, wc1, ONE_BITS);
+  await page.focus('[data-action="random"]');
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('n');
+  const keyStepped = await waitWater(page, () => window.golhexGame.waterState().tick === 1);
+  const expectedWc1 = Math.min(23, Math.floor(wc0 / 24) + 1) * 24 + Math.min(23, (wc0 % 24) + 1);
+  gate('W5', wPaintOn && strokeOk && (await snap(page)).paint === false && wc1 === expectedWc1 && wc1 !== wc0 && keyFilled && keyStepped,
+    JSON.stringify({ wPaintOn, strokeMass: strokeState.massFloat64, strokeOk, wc0, wc1, keyFilled, keyStepped }));
+
+  // W6 controls.
+  await page.selectOption('[data-action="water-boundary"]', 'torus');
+  const torusOk = await waitWater(page, () => window.golhexGame.waterState().profileId === 'rval:water|odd-r|torus|float32');
+  await page.selectOption('[data-action="exchange"]', '0');
+  const exchangeOk = await waitWater(page, () => window.golhexGame.waterState().layerExchange === 0);
+  await page.selectOption('[data-action="exchange"]', '0.125');
+  await page.selectOption('[data-action="layers"]', '8');
+  const layersOk = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.layers === 8 && w.tick === 0 && w.layerExchange === 0.125; });
+  await page.selectOption('[data-action="scene"]', 'dam');
+  const damOk = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 8 * 24 * 8; });
+  await page.evaluate(() => window.golhexGame.advance(40));
+  const dam = await waterState(page);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: join(root, 'evidence/game/game-water-dam.png') });
+  await page.selectOption('[data-action="scene"]', 'drop');
+  const dropOk = await waitWater(page, () => { const w = window.golhexGame.waterState(); return w.tick === 0 && w.massFloat64 === 6 * 8 && w.layersIdentical === false; });
+  await page.evaluate(() => window.golhexGame.advance(5));
+  const drop = await waterState(page);
+  await page.selectOption('[data-action="layers"]', '4');
+  await waitWater(page, () => window.golhexGame.waterState().layers === 4);
+  await page.selectOption('[data-action="water-boundary"]', 'edge');
+  await waitWater(page, () => window.golhexGame.waterState().profileId === 'rval:water|odd-r|edge|float32');
+  gate('W6', torusOk && exchangeOk && layersOk && damOk && dam.layersIdentical === true && dam.diagnostics.layerExchanges === 0 && dam.audit.outsideBudget === 0
+    && dropOk && drop.diagnostics.layerExchanges > 0 && fieldsShown['water-boundary'] && fieldsShown.scene && !fieldsShown.rule && !fieldsShown.height,
+    JSON.stringify({ torusOk, exchangeOk, layersOk, damOk, damIdentical: dam.layersIdentical, dropOk, dropFlux: drop.diagnostics.layerExchanges, fieldsShown }));
+
+  // W7 mode switches keep both states.
+  const waterBefore = await waterState(page);
+  await page.selectOption('[data-action="mode"]', 'ca');
+  await waitWater(page, () => window.golhexGame.snapshot().mode === 'ca');
+  const caAfterWater = await state(page);
+  const caView = await page.evaluate(() => {
+    const s = window.golhexGame.snapshot();
+    const shown = (a) => document.querySelector(`[data-action="${a}"]`).getClientRects().length > 0;
+    return { waterVisible: s.waterVisible, columnsVisible: s.columnsVisible, rule: shown('rule'), scene: shown('scene'), status: document.querySelector('.status').textContent };
+  });
+  await page.selectOption('[data-action="mode"]', 'water');
+  await waitWater(page, () => window.golhexGame.snapshot().mode === 'water');
+  const waterAfter = await waterState(page);
+  const waterView = await page.evaluate(() => { const s = window.golhexGame.snapshot(); return { waterVisible: s.waterVisible, columnsVisible: s.columnsVisible }; });
+  await page.selectOption('[data-action="mode"]', 'ca');
+  await waitWater(page, () => window.golhexGame.snapshot().mode === 'ca');
+  gate('W7', sha(canonical(caAfterWater)) === sha(canonical(caBeforeWater)) && caAfterWater.tick === caBeforeWater.tick
+    && !caView.waterVisible && caView.columnsVisible && caView.rule && !caView.scene && !caView.status.includes('Audit')
+    && waterAfter.tick === waterBefore.tick && waterSha(waterAfter.tick, waterAfter.wBits) === waterSha(waterBefore.tick, waterBefore.wBits)
+    && waterView.waterVisible && !waterView.columnsVisible, JSON.stringify({ caView, waterView, waterTick: [waterBefore.tick, waterAfter.tick] }));
+
   // G11 CSP live + clean run.
   const cleanProblems = [...problems];
   const cleanCsp = await page.evaluate(() => window.__csp.slice());
@@ -277,7 +523,13 @@ try {
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
   });
-  const seriousDesktop = axe.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  await page.selectOption('[data-action="mode"]', 'water');
+  await waitWater(page, () => window.golhexGame.snapshot().mode === 'water');
+  const axeWater = await page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+  });
+  const seriousDesktop = [...axe, ...axeWater].filter((v) => v.impact === 'serious' || v.impact === 'critical');
 
   // G5 + G13 phone, touch, dark.
   const phone = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark', deviceScaleFactor: 2 });
@@ -289,14 +541,7 @@ try {
   const tapped = await waitCell(phone.page, tapCell, 1);
   gate('G5', tapped, `touch tap at ${JSON.stringify(tp)} did not toggle cell ${tapCell}`);
   await phone.page.evaluate(() => window.golhexGame.load('H:B2/S34|odd-r|torus|single-color|no-modifiers', 24, 24, Array.from({ length: 576 }, (_, i) => (i * 7919) % 10 < 3 ? 1 : 0)));
-  const layout = await phone.page.evaluate(() => {
-    const vw = document.documentElement.clientWidth;
-    const controls = [...document.querySelectorAll('button:not([hidden]), select, summary')].map((e) => {
-      const r = e.getBoundingClientRect();
-      return { name: e.textContent.trim().slice(0, 20), w: r.width, h: r.height, left: r.left, right: r.right };
-    });
-    return { scrollW: document.documentElement.scrollWidth, vw, controls };
-  });
+  const layout = await phone.page.evaluate(shownControls);
   await phone.page.waitForTimeout(300);
   const phoneImg = await image(phone.page);
   const smallOrOut = layout.controls.filter((c) => c.w < 24 || c.h < 24 || c.left < 0 || c.right > layout.vw + 0.5);
@@ -309,9 +554,33 @@ try {
     const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
     return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
   });
-  const seriousPhone = axePhone.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  gate('G14', seriousDesktop.length === 0 && seriousPhone.length === 0, JSON.stringify({ axe, axePhone }));
-  record.accessibility = { engine: `axe-core ${axeVersion}`, desktop: axe, phone: axePhone };
+  // W9 phone in water mode: tap, layout, picture; axe again in this mode.
+  await phone.page.selectOption('[data-action="mode"]', 'water');
+  await waitWater(phone.page, () => window.golhexGame.snapshot().mode === 'water' && window.golhexGame.waterState() !== null);
+  await phone.page.tap('[data-action="clear"]');
+  await waitWater(phone.page, () => window.golhexGame.waterState().massFloat64 === 0);
+  const wTapCell = 12 * 24 + 10;
+  const wtp = await phone.page.evaluate((i) => window.golhexGame.cellClientPoint(i), wTapCell);
+  await phone.page.touchscreen.tap(wtp.x, wtp.y);
+  const wTapped = await waitWater(phone.page, (i) => { const w = window.golhexGame.waterState(); return w.massFloat64 === 4 && [0, 1, 2, 3].every((l) => w.wBits[l * 576 + i] === 0x3f800000); }, wTapCell);
+  await phone.page.selectOption('[data-action="scene"]', 'dam');
+  await waitWater(phone.page, () => window.golhexGame.waterState().massFloat64 === 8 * 24 * 4);
+  await phone.page.evaluate(() => window.golhexGame.advance(30));
+  const wLayoutPhone = await phone.page.evaluate(shownControls);
+  await phone.page.waitForTimeout(300);
+  const wPhoneImg = await image(phone.page);
+  const wSmallOrOut = wLayoutPhone.controls.filter((c) => c.w < 24 || c.h < 24 || c.left < 0 || c.right > wLayoutPhone.vw + 0.5);
+  gate('W9', wTapped && wLayoutPhone.scrollW <= wLayoutPhone.vw && wSmallOrOut.length === 0 && wLayoutPhone.controls.some((c) => c.name === 'scene')
+    && !wLayoutPhone.controls.some((c) => c.name === 'rule') && wPhoneImg.foreground > 0.03 && wPhoneImg.background.every((v) => v < 60),
+    JSON.stringify({ wTapped, scrollW: wLayoutPhone.scrollW, vw: wLayoutPhone.vw, wSmallOrOut, wPhoneImg }));
+  await phone.page.screenshot({ path: join(root, 'evidence/game/game-water-phone-dark.png') });
+  const axePhoneWater = await phone.page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+  });
+  const seriousPhone = [...axePhone, ...axePhoneWater].filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  gate('G14', seriousDesktop.length === 0 && seriousPhone.length === 0, JSON.stringify({ axe, axeWater, axePhone, axePhoneWater }));
+  record.accessibility = { engine: `axe-core ${axeVersion}`, desktop: axe, desktopWater: axeWater, phone: axePhone, phoneWater: axePhoneWater };
   const phoneProblems = phone.problems.length;
   await phone.ctx.close();
 
@@ -328,8 +597,9 @@ try {
 
 record.browser = `chromium (playwright ${JSON.parse(readFileSync(join(root, 'node_modules/playwright/package.json'), 'utf8')).version}), SwiftShader WebGL, headless`;
 record.gates = results;
-record.screenshots = ['evidence/game/game-desktop.png', 'evidence/game/game-phone-dark.png', 'evidence/game/game-fvm.png'];
-record.claimBoundary = 'One Chromium build with SwiftShader WebGL. G3 compares automaton state hashes (col/age) after every tick with HexGol production vectors, not rasterised pixels. axe covers automatable WCAG rules only. Touch is emulated (CDP), not a device test. The look is the visual gate (Marco). Not a cross-engine claim.';
+record.screenshots = ['evidence/game/game-desktop.png', 'evidence/game/game-phone-dark.png', 'evidence/game/game-fvm.png',
+  'evidence/game/game-water.png', 'evidence/game/game-water-dam.png', 'evidence/game/game-water-phone-dark.png'];
+record.claimBoundary = 'One Chromium build with SwiftShader WebGL. G3 compares automaton state hashes (col/age) after every tick with HexGol production vectors, not rasterised pixels. W1/W2 compare float32 bit patterns of the water state with the canonical HexGol water contract; W3 reports the exact mass audit the worker computes on every step (hand-derived budget, docs/WATER.md). The water mode is a game automaton, not hydrodynamics. axe covers automatable WCAG rules only. Touch is emulated (CDP), not a device test. The look is the visual gate (Marco). Not a cross-engine claim.';
 console.log(JSON.stringify(results, null, 2));
 if (failures.length) {
   console.error(`game gate FAILED:\n${failures.join('\n')}`);

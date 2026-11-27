@@ -1,6 +1,7 @@
-// Web Worker entry of the playable file: one worker, two engines, routed by protocol.
+// Web Worker entry of the playable file: one worker, three engines, routed by protocol.
 //   golhex-ca-protocol-v1    -> ca-engine.ts   (HexGol rules, parity-gated)
 //   golhex-tick-protocol-v1  -> tick-engine.ts (verified FVM diffusion, unchanged)
+//   golhex-water-protocol-v1 -> water-engine.ts (HexGol water, parity-gated, opt-in adapter)
 // Typed structurally (no DOM lib, no node:*), like tick-worker.ts.
 import { createGameHandler } from './game-handler.js';
 

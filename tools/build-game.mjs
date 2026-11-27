@@ -71,7 +71,7 @@ const html = `<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="GolHex 3D: hexagonales Game of Life (HexGol-Regeln) als 3D-Säulen, offline in einer Datei.">
+<meta name="description" content="GolHex 3D: hexagonales Game of Life (HexGol-Regeln) als 3D-Säulen und die HexGol-Wasserregel als Schichtvolumen, offline in einer Datei.">
 <title>GolHex 3D v${version}</title>
 <style>${style}</style>
 </head>

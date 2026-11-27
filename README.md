@@ -32,7 +32,7 @@ auditieren / verbessern). Siehe `00_landkarte/README.md`.
 - **Google Drive** `G:/Meine Ablage/Vero/` = kanonische Wissens-/Evidenz-Ablage (Rückverweis).
 
 ## Status
-Stand 2026-11-19 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
+Stand 2026-11-27 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 
 - **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004, FVM-Operator, Roadmap).
 - **M1:** Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2, `docs/HEXGOL_PLANAR_PARITY_V1.md`);
@@ -46,7 +46,9 @@ Stand 2026-11-19 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 - **M2 (ROADMAP-#9):** Wasser als opt-in-Adapter: HexGol-`stepWater` bitgleich nachgebaut (Produzenten-Vektoren +
   Differentialtest im CI), geschichtete 3D-Erweiterung mit bitgleichem 2D-Schnitt und exaktem
   Masse-Audit gegen ein float32-Rundungsbudget (`docs/WATER.md`, Modellwahl `docs/ADR/ADR-005-wasser-modellwahl.md`).
-  Kein Hydrodynamik-Claim.
+  Seit 2026-11-27 als Modus "Wasser" in der spielbaren Datei v0.2.0 (Worker-Engine, aufrechtes Hexfeld mit
+  Schichten als Tiefe, Masse-Audit in jedem Schritt; opt-in, ADR-005 bleibt PROPOSED). Kein Hydrodynamik-Claim;
+  getrennt vom Repo `wasser-matrix` (IAPWS-95), siehe `docs/WATER.md` "Abgrenzung".
 - **M2 (#10):** Event-Sourcing + A/B-Replay der FVM: kanonischer Event-Log, Hash je Checkpoint,
   erster divergenter Checkpoint, Differenzfeld-Ansicht (SVG), Labels; exaktes Kontraktions-Zertifikat (`docs/EVENT_REPLAY.md`).
 - **M3 (#11-#13):** Surface Nets auf dem Prismen-Dual, kombinatorisches Manifold-Gate, exaktes
@@ -77,7 +79,7 @@ lokal, gepinnt): `npm run export:print`, dann `research/tool3d_print_score.py` (
 - `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze, Falsifikations-Lineage.
 - `L1_FIELD_OBJECT.md` — Zahlenfeld `v2(3n+1)` (ROADMAP-#7) + Hoehenfeld -> geschlossenes Saeulen-Netz (ROADMAP-#6 Backend).
 - `HEXGOL_PLANAR_PARITY_V2.md` — Profilmatrix Stufe 1+2 (H:B2/S35 edge, H:B2/S34 Torus), Produzenten-Patch, CI-Nachbau (Issue #22).
-- `WATER.md` — HexGol-Wasser: planare Paritaet, geschichtete 3D-Erweiterung, Schranken (ROADMAP-#9).
+- `WATER.md` — HexGol-Wasser: planare Paritaet, geschichtete 3D-Erweiterung, Schranken, Worker-/Spiel-Anbindung, Abgrenzung zu `wasser-matrix` (ROADMAP-#9).
 - `ADR/ADR-005-wasser-modellwahl.md` — Wasser-Modellwahl und Schnittvertrag (PROPOSED).
 - `HEXGOL_PLANAR_PARITY_V1.md` — Paritaetsvertrag HexGol Golden Vector v1 (ROADMAP-#5 Phase 1/2).
 - `PRINT_SCORE.md` — Tool3D-Print-Validator-Score der GLB-Exporte (ROADMAP-#13 DoD).

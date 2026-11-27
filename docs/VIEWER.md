@@ -208,7 +208,8 @@ Neben dem Viewer gibt es eine spielbare Einzeldatei: `npm run build:game` schrei
 gepinnt in `evidence/game/game-build.json`, im CI nachgebaut (`build:game:check`). Der Viewer und sein Pin
 bleiben unveraendert. Seit v0.1.1 (Codex-Runde auf #45): Picking ueber den Sichtstrahl, sichtbare Saeulen
 vor der Bodenebene (`pickRay`), und Feldstart + Zufallsfuellung als eine atomare `init`-Nachricht
-(`tests/game-pick-start.test.ts`). Das Browser-Gate unten ist der Lauf an v0.1.0.
+(`tests/game-pick-start.test.ts`). Das Browser-Gate unten war der Lauf an v0.1.0; die Evidenzdatei
+`evidence/game/game-browser-chromium.json` beschreibt seit 2026-11-27 den Lauf an v0.2.0 (Abschnitt "Modus Wasser").
 
 | Teil | Datei |
 |---|---|
@@ -244,3 +245,44 @@ sie an, ohne Codeaenderung dazwischen. Die Ursache ist nicht belegt; Vermutung: 
 600-ms-Grenze fuer einen Tipp auf einem belasteten Hauptthread. Seither gilt jedes unbewegte Antippen
 (Bewegung > 6 px = Drehen); der Lauf danach war gruen. Ein einzelner gruener Lauf schliesst eine
 Flake nicht aus.
+
+## Spielbare Datei v0.2.0: Modus Wasser (2026-11-27)
+
+Dritter Modus neben "Spiel" und "Diffusion": die HexGol-Wasserregel als geschichtetes Volumen
+(ROADMAP-#9, Fachdoku und Belege `docs/WATER.md`, Abschnitt "Anbindung an Worker und spielbare Datei").
+Derselbe Worker, dieselbe Hash-CSP, dieselbe Einzeldatei (`build/game/golhex-3d-v0.2.0.html`, Pin
+`evidence/game/game-build.json`). Die Modi "Spiel" und "Diffusion" sind unveraendert.
+
+| Teil | Datei |
+|---|---|
+| Wasser-Engine im Worker (Protokoll `golhex-water-protocol-v1`) | `src/worker/water-engine.ts` |
+| Ansicht, Picking, Startansicht | `src/view/water-frame.ts` |
+| Node-Gates, Mutationsprobe | `tests/water-engine.test.ts`, `tests/water-frame.test.ts`, `tools/water-game-mutation-probe.mjs` |
+
+**Was man sieht.** Das Hexfeld steht aufrecht (die Schwerkraft der Regel wirkt entlang der Reihen), die
+Schichten liegen als Tiefe hintereinander, dahinter eine Rueckwand aus Kacheln. Jede Zelle ist von unten
+bis zu ihrem Fuellstand gefuellt gezeichnet; Flaeche und Farbe zeigen den Fuellstand. Das ist der
+Vorschlag zur in ADR-005 offenen Blickrichtung; der Entscheid und das Sicht-Gate liegen bei Marco.
+
+**Bedienung.** Auswahl "Modus: Wasser" blendet eigene Felder ein: Rand (Becken oder seitlich umlaufender
+Torus), Groesse 16/24/32, Schichten 1/4/8, Schichtausgleich 0, 1/16, 1/8, Szene (Tropfen, Dammbruch,
+Zufall, Leer). Start/Pause/Schritt/Tempo wie im Spiel. Klick, Tipp oder Eingabetaste fuellt eine Zelle
+durch alle Schichten oder leert sie, "Malen" zieht Striche, "Zufall" und "Leeren" wechseln die Szene.
+Die Statuszeile zeigt Tick, Wassermenge, Rand, Schichten, Ausgleich, das Mengen-Audit ("n Schritte, k
+ausserhalb des Rundungsbudgets") und ob alle Schichten gleich sind. Beim Moduswechsel bleiben
+Spielfeld und Wasservolumen erhalten.
+
+**Browser-Gate** (`node tools/game-check.mjs`, jetzt G1-G16, N1, W1-W9, WN1; Lauf an v0.2.0, Evidenz
+`evidence/game/game-browser-chromium.json`, Screenshots `evidence/game/game-water*.png`): W1 Paritaet
+im Worker im Browser gegen den kanonischen HexGol-Wasservertrag (2 Zeilen x 13 Checkpoints, Bitmuster,
+Hash, Massendiagnose), W2 Schnittparitaet (4 Schichten, Ausgleich 1/8), WN1 Negativkontrollen, W3
+Mengen-Audit ueber 300 Schritte, W4 Klick, W5 Malen und Tastatur, W6 Auswahlfelder und Szenen, W7
+Moduswechsel, W8 gezeichnete Instanzen, W9 Telefon mit Tipp. G13/W9 messen nur die **sichtbaren**
+Bedienelemente (die Felder des anderen Modus sind ausgeblendet); G14 (axe) laeuft zusaetzlich im
+Wasser-Modus, Desktop und Telefon.
+
+**Grenzen.** Wie oben (ein Chromium mit SwiftShader, Touch emuliert, kein Screenreader-Audit). Ein
+Spiel-Zellautomat, keine Stroemungsphysik und keine Stoffdaten (`docs/WATER.md`, "Abgrenzung"). Der
+Schichtausgleich ist eine Zutat dieses Repos ohne Vorbild beim Produzenten. Klicks wirken immer durch
+die ganze Tiefe; eine einzelne Schicht laesst sich im Spiel nicht gezielt fuellen (ungleiche Schichten
+kommen aus den Szenen "Tropfen" und "Zufall"). Von hinten betrachtet verdeckt die Rueckwand das Wasser.

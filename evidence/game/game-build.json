@@ -1,14 +1,14 @@
 {
   "schema": "golhex-game-build-v1",
-  "version": "0.1.1",
-  "file": "build/game/golhex-3d-v0.1.1.html",
-  "sha256": "c4524af29b2464b29f9fcfe40738e2ce9ff280b7f5502ce6fd453dde98005afa",
-  "bytes": 635338,
+  "version": "0.2.0",
+  "file": "build/game/golhex-3d-v0.2.0.html",
+  "sha256": "20dc2caa369f8ef999b5080306908170eab144087557cc2dadcb411aa25da292",
+  "bytes": 668504,
   "three": "0.186.1",
   "esbuild": "0.28.2",
-  "csp": "default-src 'none'; script-src 'sha256-azoMw1zNDzhx4LUxatV2QNcGPrb4K47TZNdvr13nGlg='; style-src 'sha256-N3rgw1xDtd4PY1xvLGlcwc0cCNwtoRU6vCqoyfjogCM='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'",
-  "scriptSha256": "'sha256-azoMw1zNDzhx4LUxatV2QNcGPrb4K47TZNdvr13nGlg='",
-  "styleSha256": "'sha256-N3rgw1xDtd4PY1xvLGlcwc0cCNwtoRU6vCqoyfjogCM='",
-  "workerBytes": 22763,
+  "csp": "default-src 'none'; script-src 'sha256-9QXr2ATklEVwf5pqBKDOHYIZYVsQjghZxycIJREWdY8='; style-src 'sha256-ok1hZQ+0WqHTbSvzjBjcJWuEn2H6yuO6So4uDCmqGRc='; worker-src blob:; require-trusted-types-for 'script'; trusted-types golhex-worker; connect-src 'none'; base-uri 'none'; form-action 'none'",
+  "scriptSha256": "'sha256-9QXr2ATklEVwf5pqBKDOHYIZYVsQjghZxycIJREWdY8='",
+  "styleSha256": "'sha256-ok1hZQ+0WqHTbSvzjBjcJWuEn2H6yuO6So4uDCmqGRc='",
+  "workerBytes": 33981,
   "claimBoundary": "Byte-reproducible from this commit with the pinned esbuild/three. CSP, worker mode, parity in the browser and the controls are checked by tools/game-check.mjs, not by this build."
 }

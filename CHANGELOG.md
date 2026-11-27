@@ -9,6 +9,20 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Spielbare Datei v0.2.0: Modus "Wasser"** (ROADMAP-#9, Worker- und Spiel-Anbindung; `docs/WATER.md`,
+  `docs/VIEWER.md`). Die HexGol-Wasserregel als geschichtetes Volumen: `src/worker/water-engine.ts`
+  (Protokoll `golhex-water-protocol-v1`; jeder Tick durch `stepHexGolWaterVolume()`, in jedem Schritt
+  exaktes Masse-Audit mit laufender Summe; Szenen `empty`/`dam`/`drop`/`random`; fail-closed),
+  `src/worker/game-handler.ts` routet drei Protokolle, `src/view/water-frame.ts` (aufrechtes Hexfeld,
+  Schichten als Tiefe, Zellen von unten gefuellt, Picking ueber sichtbares Wasser, Startansicht),
+  `game/app.ts` (eigene Felder Rand/Groesse/Schichten/Schichtausgleich/Szene, Klick/Tipp/Malen/Tastatur,
+  Statuszeile mit Mengen-Audit). Tests `tests/water-engine.test.ts` (20) und `tests/water-frame.test.ts`
+  (9): beide Zeilen des kanonischen HexGol-Wasservertrags ueber das Protokoll bitgleich, Schnittparitaet,
+  Negativkontrollen. Mutationsprobe `tools/water-game-mutation-probe.mjs` 52/52 (erster Lauf 44/51, Luecken
+  geschlossen). Browser-Gate `tools/game-check.mjs` um W1-W9 und WN1 erweitert und an v0.2.0 neu gefahren
+  (alle Gates gruen), Evidenz `evidence/game/game-browser-chromium.json`, Screenshots
+  `evidence/game/game-water*.png`. Opt-in: `step()` bleibt PLACEHOLDER, ADR-005 bleibt PROPOSED. Ein
+  Spiel-Zellautomat, keine Physik; getrennt vom Repo `wasser-matrix` (`docs/WATER.md`, "Abgrenzung").
 - **Spielbare Datei v0.1.1** (Codex-Runde auf #45 @ `0fa0976`): Klick/Tipp/Malen trifft die Zelle,
   deren sichtbare Saeule der Sichtstrahl zuerst trifft (`pickRay` in `src/view/ca-frame.ts`, exaktes
   Prisma wie gezeichnet), die Ebene y = 0 nur noch fuer leere Zellen; vorher waehlte ein Klick auf eine
@@ -37,6 +51,9 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Changed
 
+- Browser-Gate G13: gemessen werden nur die sichtbaren Bedienelemente (die Felder des anderen Modus sind
+  ausgeblendet); G14 (axe) laeuft zusaetzlich im Wasser-Modus. `rayColumn` in `src/view/ca-frame.ts` ist
+  exportiert (von `water-frame.ts` mitbenutzt), Verhalten unveraendert.
 - `stepHexGolPlanar`: eine ueberlebende Zelle mit Alter 65535 bleibt bei 65535 (wie der Produzent),
   belegt durch das v3-Saettigungssegment; vorher wurde abgelehnt, weil kein Vektor es zeigte.
 
