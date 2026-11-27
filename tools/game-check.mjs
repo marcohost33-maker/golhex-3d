@@ -336,5 +336,15 @@ if (failures.length) {
   process.exitCode = 1;
 } else {
   console.log('game gate: all gates ok');
-  if (process.argv.includes('--write')) writeFileSync(join(root, OUT), `${JSON.stringify(record, null, 2)}\n`);
+  if (process.argv.includes('--write')) {
+    writeFileSync(join(root, OUT), `${JSON.stringify(record, null, 2)}\n`);
+  } else {
+    // Check mode (CI job `browser`): the committed evidence must be reproduced, compared on
+    // everything except the host-dependent browser string (same rule as tools/viewer-check.mjs).
+    // Before this, check mode never read the committed file, so stale evidence passed.
+    const stable = (r) => JSON.stringify({ ...r, browser: undefined });
+    const same = stable(JSON.parse(readFileSync(join(root, OUT), 'utf8'))) === stable(record);
+    console.log(same ? `${OUT}: evidence reproduced` : `${OUT}: gates pass but evidence DRIFTED (rerun with --write and review the diff)`);
+    if (!same) process.exitCode = 1;
+  }
 }

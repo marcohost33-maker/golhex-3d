@@ -6,7 +6,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 
 | Datum | Thema | Prio | Status |
 |-------|-------|------|--------|
-| <YYYY-MM-DD> | Scaffold mit projekt-spezifischem Inhalt fuellen: ~~`inventar/`~~ (2026-11-19); ~~`compliance/`~~ als **Entwurf** (2026-11-19; Vorschlag T1, Ratifizierung = Marco); offen `messungen/` | P0 | teilweise |
+| <YYYY-MM-DD> | Scaffold mit projekt-spezifischem Inhalt fuellen: ~~`inventar/`~~ (2026-11-19); ~~`compliance/`~~ als **Entwurf** (2026-11-19; Vorschlag T1, Ratifizierung = Marco); ~~`messungen/`~~ (2026-11-27: Indikatoren-Register, im Test nachgerechnet) | P0 | erledigt |
 | 2026-10-19 | ~~Tool3D-Print-Validator-Score fuer GLB-Export dokumentieren (ROADMAP-#13 DoD)~~ erledigt 2026-11-10 (`docs/PRINT_SCORE.md`) | P1 | erledigt |
 | 2026-10-19 | Geometrie-Fehlerzerlegung PR #24 (areaRelError + radiale Envelope) — Mesh-Metriken wiederverwenden | P1 | offen |
 | 2026-10-19 | `oracle`-Job als Required Check (Owner-Gate, Ruleset protect-main) | P1 | Marco |
@@ -37,5 +37,8 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-19 | float32-Rundungsbudget des Wasserschritts und Erhalt von `[0, 1]` maschinell pruefen (heute hergeleitet bzw. gemessen) | P3 | offen |
 | 2026-11-19 | z-Schwerkraft-Wasser (R02/R03-Forschung, 007acc2): eigener Vertrag, Status `NOT_EQUIVALENT` zur 2D-Engine, Physikmodell benennen | P3 | offen |
 | 2026-11-19 | R03-Archiv-/Viewer-Pruefwerkzeuge (007acc2 `05_REVIEW_BUNDLE`) im echten Repo bewerten; Buendel-Bytes waren in der Cloud-Sitzung nicht uebertragbar | P3 | offen |
+| 2026-11-27 | ~~Browser-Gates (Viewer, Spiel, Worker) nur lokal~~ erledigt 2026-11-27: CI-Job `browser`; `game-check.mjs` vergleicht jetzt die committete Evidenz (war blind, Evidenz beschrieb noch v0.1.0) | P1 | erledigt |
+| 2026-11-27 | Dependabot #44 (three 0.187, playwright 1.65.1, axe 4.14.1, @types/three) rot: Viewer-Build-Pin driftet (gewollt). Als eigener PR **nach** Merge von #46: Bump + Re-Pin Viewer/Spiel + Browser-Gates `--write` + Evidenz-Diff pruefen; #44 danach schliessen | P2 | offen |
+| 2026-11-27 | Mutationsproben (`tools/*mutation-probe*`) ebenfalls ins CI (laufzeitlich pruefen, ggf. nightly) | P3 | offen |
 
 <Erledigtes nach `archiv/` verschieben oder abhaken.>
