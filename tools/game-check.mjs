@@ -185,6 +185,10 @@ try {
   const c1 = (await snap(page)).cursor;
   await page.keyboard.press('Enter');
   const keyToggled = await waitCell(page, c1, 1);
+  const keyDiag = await page.evaluate(() => {
+    const s = window.golhexGame.snapshot();
+    return { said: document.querySelector('.sr-only')?.textContent ?? null, pending: s.pending, playing: s.playing, caTick: s.caTick, cell: s.col[s.cursor] };
+  });
   await page.focus('[data-action="random"]');
   await page.evaluate(() => document.activeElement.blur());
   const t0 = (await state(page)).tick;
@@ -198,7 +202,7 @@ try {
   // Arrow moves are clamped at the board edge (the cursor may start on the last clicked cell).
   const expectedC1 = Math.min(23, Math.floor(c0 / 24) + 1) * 24 + Math.min(23, (c0 % 24) + 1);
   gate('G7', c1 === expectedC1 && c1 !== c0 && keyToggled && t1 === t0 + 1 && playingOn && playingOff,
-    JSON.stringify({ c0, c1, keyToggled, t0, t1, playingOn, playingOff }));
+    JSON.stringify({ c0, c1, keyToggled, keyDiag, t0, t1, playingOn, playingOff }));
 
   // G8 controls.
   const seedBefore = (await snap(page)).randomSeed;
