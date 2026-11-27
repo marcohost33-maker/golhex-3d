@@ -35,7 +35,8 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-21 | ~~Nach Merge von HexGol #227: `contracts/golhex-planar-water-golden-v1.pin.json` (`source.commit`) und `HEXGOL_WATER_COMMIT` im CI auf den Merge-Commit setzen~~ erledigt 2026-11-21: Pin `420c7e0` | P2 | erledigt |
 | 2026-11-19 | ~~Wasser im Viewer/Worker anbinden (Tick-Protokoll, Fuellstand -> Hoehe/Farbe)~~ erledigt 2026-11-27 als opt-in-Modus "Wasser" der spielbaren Datei v0.2.0 (`docs/WATER.md`); auf Marcos Auftrag vor der ADR-005-Ratifizierung gebaut, ADR-005 bleibt PROPOSED | P2 | erledigt |
 | 2026-11-27 | Wasser-Modus sichten: `build/game/golhex-3d-v0.2.0.html` bzw. `evidence/game/game-water*.png` (Blickrichtung aufrechtes Blatt, Fuellstand-Darstellung, Farben, CVD) | P1 | Marco (Optik) |
-| 2026-11-27 | `golhex-3d-v0.2.0.html` in `0 Htmls und develop links/GolHex 3D/` ablegen (007acc2-Regel 5); aus der Cloud-Sitzung nicht moeglich (Datei 668 kB), sha256 steht in `evidence/game/game-build.json` | P2 | offen |
+| 2026-11-27 | ~~`golhex-3d-v0.2.0.html` in `0 Htmls und develop links/GolHex 3D/` ablegen (007acc2-Regel 5)~~ erledigt 2026-11-27: `GolHex 3D/golhex-3d-v0.2.0.html`, 669404 Bytes, sha256 `b62b0ffb…457e0` = Pin `evidence/game/game-build.json` (Ablage ist keine Freigabe) | P2 | erledigt |
+| 2026-11-27 | Cross-Family-Review des Wasser-Modus ueber 007acc2 (bisher: eigene Gates und eine unabhaengige Zweitlesung derselben Familie) | P2 | offen |
 | 2026-11-27 | Wasser-Modus auf echtem Touch-Geraet und in Firefox/Safari pruefen (belegt: Chromium/SwiftShader inkl. emuliertem Telefon) | P2 | offen |
 | 2026-11-27 | Browser-Gate im CI (heute lokal: `npm run verify:game`); braucht Chromium im Runner, CI kostet | P3 | offen |
 | 2026-11-19 | float32-Rundungsbudget des Wasserschritts und Erhalt von `[0, 1]` maschinell pruefen (heute hergeleitet bzw. gemessen) | P3 | offen |

@@ -22,7 +22,8 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   geschlossen). Unabhaengige Zweitlesung am Stand `b897f98`: kein schwerer Befund; behoben sind der
   Tastatur-Cursor (lag an der Stapelfront, jetzt auf dem Klickziel der Zelle), einmaliges Lesen von
   Aufruferobjekten in der Engine, eigener Cursor je Modus, Edits waehrend eines Szenenwechsels, und blinde
-  Flecken des Browser-Gates (neue Gates W10-W12, Probe `tools/game-app-mutation-probe.mjs`).
+  Flecken des Browser-Gates (neue Gates W10-W12, Probe `tools/game-app-mutation-probe.mjs`: 15/15, jeder
+  Mutant von einem fuer ihn benannten Gate gefunden).
   Browser-Gate `tools/game-check.mjs` um W1-W12 und WN1 erweitert und an v0.2.0 neu gefahren
   (alle Gates gruen), Evidenz `evidence/game/game-browser-chromium.json`, Screenshots
   `evidence/game/game-water*.png`. Opt-in: `step()` bleibt PLACEHOLDER, ADR-005 bleibt PROPOSED. Ein

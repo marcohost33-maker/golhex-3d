@@ -279,7 +279,8 @@ Hash, Massendiagnose), W2 Schnittparitaet (4 Schichten, Ausgleich 1/8), WN1 Nega
 Mengen-Audit ueber 300 Schritte, W4 Klick, W5 Malen und Tastatur, W6 Auswahlfelder und Szenen, W7
 Moduswechsel (auch Boden, Rueckwand, Legenden, Cursor), W8 gezeichnete Instanzen, W9 Telefon mit Tipp,
 W10 Statuszeile und Legende gegen den Engine-Zustand, W11 verspaetete Antworten und Anfragen unterwegs,
-W12 keine Wartebedingung im Zeitlimit. W10-W12 stammen aus der unabhaengigen Zweitlesung (`docs/WATER.md`).
+W12 keine Wartebedingung im Zeitlimit. W10-W12 stammen aus der unabhaengigen Zweitlesung (`docs/WATER.md`);
+die Gegenprobe `tools/game-app-mutation-probe.mjs` (15 Mutanten in `game/app.ts`, je ein Gate-Lauf) fand 15/15.
 G13/W9 messen nur die **sichtbaren**
 Bedienelemente (die Felder des anderen Modus sind ausgeblendet); G14 (axe) laeuft zusaetzlich im
 Wasser-Modus, Desktop und Telefon.

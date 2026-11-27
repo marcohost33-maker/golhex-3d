@@ -294,6 +294,16 @@ Befunde und Behandlung:
 | Wartebedingungen im Gate ohne Auswertung; W5 pruefte nur eine Pfeilrichtung | W12; W5 prueft alle vier Richtungen ab einer Innenzelle |
 | Kommentare zu fehlgeschlagenem `init` widersprachen dem Verhalten; `layerExchange = -0` wurde als `-0` zurueckgegeben | Kommentare angeglichen; `-0` wird zu `+0` |
 
+**Gegenprobe am Gate (`tools/game-app-mutation-probe.mjs`, eigener Lauf 2026-11-27, 2 parallele Laeufe):**
+15 Mutanten in `game/app.ts`, je ein vollstaendiger Gate-Lauf auf einer eigenen Kopie, Basislauf gruen.
+**15/15 gefunden, jeder von einem fuer ihn benannten Gate** (ein Gate, das aus anderem Grund faellt,
+zaehlt nicht): vier Textfehler der Statuszeile und die Legenden an W10 bzw. W7, Boden und Rueckwand an
+W7, drei Faelle verspaeteter Antworten und Anfragen unterwegs an W11/W12, Szenenwechsel ohne Stopp an W6,
+Cursor an der Stapelfront an W5, Klick auf nur eine Schicht an W4, Wasser-Schritt an die falsche Engine
+an W1. Von den zwoelf Mutanten des Zweitlesers sind zehn in dieser Liste und einer (Fuell-Schwelle) in
+der Node-Probe. **Nicht abgedeckt:** der Mutant "Cursor wird bei verspaeteter Antwort im Spiel-Modus
+umgesetzt" (Folge: Cursor-Index im Spiel wird geklemmt; im Gate-Zustand nicht sichtbar).
+
 Bewusst offen: `cellClientPoint` (Diagnose-Schnittstelle des Gates) ist in gefuellten Volumen aus der
 Schraegansicht nicht immer der sichtbare Punkt, weil Wasser einer vorderen Schicht davor liegen kann; die
 Gates nutzen ihn nur dort, wo das nicht vorkommt. Die Zweitlesung ersetzt kein Cross-Family-Review.
