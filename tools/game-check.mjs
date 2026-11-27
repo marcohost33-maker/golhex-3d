@@ -34,6 +34,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
 const OUT = 'evidence/game/game-browser-chromium.json';
+// Playwright polls waitForFunction on requestAnimationFrame by default. On the CI runner's
+// Chrome Headless Shell rAF intermittently delivers no frames, so a condition that already held
+// was never evaluated and G7 timed out although the cell had toggled (CI run 46081858277:
+// announced "lebend", col = 1). The gates wait for automaton state delivered by worker messages,
+// not for frames, so they poll on a fixed interval.
+const POLL_MS = 50;
 const pin = JSON.parse(readFileSync(join(root, 'evidence/game/game-build.json'), 'utf8'));
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const axeVersion = JSON.parse(readFileSync(join(root, 'node_modules/axe-core/package.json'), 'utf8')).version;
@@ -65,13 +71,13 @@ async function open(browser, context = {}) {
   await page.addInitScript(instrument);
   await page.goto(htmlUrl);
   page.setDefaultTimeout(30000);
-  await page.waitForFunction(() => window.golhexGame !== undefined);
+  await page.waitForFunction(() => window.golhexGame !== undefined, undefined, { polling: POLL_MS });
   const ready = await page.evaluate(() => Promise.race([
     window.golhexGame.ready().then(() => 'ok', (e) => `rejected: ${e.message}`),
     new Promise((ok) => setTimeout(() => ok('timeout'), 20000)),
   ]));
   if (ready !== 'ok') throw new Error(`game did not start: ${ready}`);
-  await page.waitForFunction(() => window.golhexGame.snapshot().population > 0); // initial random board arrived
+  await page.waitForFunction(() => window.golhexGame.snapshot().population > 0, undefined, { polling: POLL_MS }); // initial random board arrived
   return { ctx, page, problems };
 }
 
@@ -94,7 +100,7 @@ const image = (page) => page.evaluate(() => {
   return { foreground: fg / (data.length / 4), colours: colours.size, background: bg };
 });
 const liveOf = (play) => { const a = new Array(play.rows * play.cols).fill(0); for (const [r, c] of play.liveCoordinates) a[r * play.cols + c] = 1; return a; };
-const waitCell = (page, i, v) => page.waitForFunction(([i, v]) => window.golhexGame.state()?.col[i] === v, [i, v], { timeout: 5000 }).then(() => true, () => false);
+const waitCell = (page, i, v) => page.waitForFunction(([i, v]) => window.golhexGame.state()?.col[i] === v, [i, v], { timeout: 5000, polling: POLL_MS }).then(() => true, () => false);
 
 /** Loads a play-scale start and compares every tick with `expected`; returns mismatching ticks. */
 async function parityRun(page, profileId, play, expected) {
@@ -193,7 +199,7 @@ try {
   await page.evaluate(() => document.activeElement.blur());
   const t0 = (await state(page)).tick;
   await page.keyboard.press('n');
-  await page.waitForFunction((t) => window.golhexGame.state().tick === t + 1, t0, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForFunction((t) => window.golhexGame.state().tick === t + 1, t0, { timeout: 5000, polling: POLL_MS }).catch(() => undefined);
   const t1 = (await state(page)).tick;
   await page.keyboard.press(' ');
   const playingOn = (await snap(page)).playing && (await page.getAttribute('[data-action="play"]', 'aria-pressed')) === 'true';
@@ -207,22 +213,22 @@ try {
   // G8 controls.
   const seedBefore = (await snap(page)).randomSeed;
   await page.click('[data-action="random"]');
-  await page.waitForFunction(() => window.golhexGame.snapshot().population > 50);
+  await page.waitForFunction(() => window.golhexGame.snapshot().population > 50, undefined, { polling: POLL_MS });
   const rnd = await snap(page);
   await page.click('[data-action="clear"]');
-  await page.waitForFunction(() => window.golhexGame.snapshot().population === 0);
+  await page.waitForFunction(() => window.golhexGame.snapshot().population === 0, undefined, { polling: POLL_MS });
   await page.selectOption('[data-action="rule"]', '1');
-  await page.waitForFunction(() => window.golhexGame.snapshot().profileId.startsWith('H:B2/S35|odd-r|torus'));
+  await page.waitForFunction(() => window.golhexGame.snapshot().profileId.startsWith('H:B2/S35|odd-r|torus'), undefined, { polling: POLL_MS });
   await page.selectOption('[data-action="boundary"]', 'edge');
-  await page.waitForFunction(() => window.golhexGame.snapshot().profileId === 'H:B2/S35|odd-r|edge|single-color|no-modifiers');
+  await page.waitForFunction(() => window.golhexGame.snapshot().profileId === 'H:B2/S35|odd-r|edge|single-color|no-modifiers', undefined, { polling: POLL_MS });
   await page.selectOption('[data-action="size"]', '16x16');
-  await page.waitForFunction(() => window.golhexGame.snapshot().rows === 16 && window.golhexGame.snapshot().population > 0);
+  await page.waitForFunction(() => window.golhexGame.snapshot().rows === 16 && window.golhexGame.snapshot().population > 0, undefined, { polling: POLL_MS });
   const sized = await snap(page);
   gate('G8', rnd.randomSeed === seedBefore + 1 && sized.cols === 16 && sized.profileId.includes('edge'), JSON.stringify({ seedBefore, seed: rnd.randomSeed, rows: sized.rows }));
 
   // G9 height modes.
   await page.selectOption('[data-action="rule"]', '0');
-  await page.waitForFunction(() => window.golhexGame.snapshot().profileId.startsWith('H:B2/S34|'));
+  await page.waitForFunction(() => window.golhexGame.snapshot().profileId.startsWith('H:B2/S34|'), undefined, { polling: POLL_MS });
   await page.evaluate(() => window.golhexGame.advance(6));
   const heights = async () => {
     const s = await snap(page);
@@ -239,10 +245,10 @@ try {
   // G10 FVM mode and back.
   const before = await state(page);
   await page.selectOption('[data-action="mode"]', 'fvm');
-  await page.waitForFunction(() => window.golhexGame.snapshot().mode === 'fvm' && window.golhexGame.snapshot().fvmMatrices.some((v) => v !== 0));
+  await page.waitForFunction(() => window.golhexGame.snapshot().mode === 'fvm' && window.golhexGame.snapshot().fvmMatrices.some((v) => v !== 0), undefined, { polling: POLL_MS });
   const f0 = (await snap(page)).fvmMatrices;
   await page.click('[data-action="step"]');
-  await page.waitForFunction(() => window.golhexGame.snapshot().tick === 1);
+  await page.waitForFunction(() => window.golhexGame.snapshot().tick === 1, undefined, { polling: POLL_MS });
   const f1 = await snap(page);
   await page.waitForTimeout(200);
   await page.screenshot({ path: join(root, 'evidence/game/game-fvm.png') });

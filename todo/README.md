@@ -39,7 +39,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-19 | R03-Archiv-/Viewer-Pruefwerkzeuge (007acc2 `05_REVIEW_BUNDLE`) im echten Repo bewerten; Buendel-Bytes waren in der Cloud-Sitzung nicht uebertragbar | P3 | offen |
 | 2026-11-27 | ~~Browser-Gates (Viewer, Spiel, Worker) nur lokal~~ erledigt 2026-11-27: CI-Job `browser`; `game-check.mjs` vergleicht jetzt die committete Evidenz (war blind, Evidenz beschrieb noch v0.1.0) | P1 | erledigt |
 | 2026-11-27 | Dependabot #44 (three 0.187, playwright 1.65.1, axe 4.14.1, @types/three) rot: Viewer-Build-Pin driftet (gewollt). Als eigener PR **nach** Merge von #46: Bump + Re-Pin Viewer/Spiel + Browser-Gates `--write` + Evidenz-Diff pruefen; #44 danach schliessen | P2 | offen |
-| 2026-11-27 | Spiel-Gate G7 (Enter schaltet Zelle) im CI einmal rot (Run 46080212558, Chrome Headless Shell 153: `keyToggled: false`), im naechsten Lauf gruen, lokal (Chromium 158, auch auf 1 Kern) nicht reproduzierbar. Ursache offen; G7 meldet seit `0db630b` Ansage, offene Anfragen, Spielzustand und Zelle. Beim naechsten Ausfall auswerten, nicht wegwiederholen | P1 | offen |
+| 2026-11-27 | ~~Spiel-Gate G7 sporadisch rot im CI~~ geklaert 2026-11-27: Diagnose (Run 46081858277) zeigte Zelle umgeschaltet und angesagt, aber `waitForFunction` (Standard: rAF-Polling) wertete nie aus; Chrome Headless Shell liefert zeitweise keine Frames. Spiel-Gate pollt jetzt im 50-ms-Intervall. Viewer-Gate nutzt noch rAF-Polling (im CI bisher gruen), bei Ausfall gleich behandeln | P1 | erledigt |
 | 2026-11-27 | Mutationsproben (`tools/*mutation-probe*`) ebenfalls ins CI (laufzeitlich pruefen, ggf. nightly) | P3 | offen |
 
 <Erledigtes nach `archiv/` verschieben oder abhaken.>
