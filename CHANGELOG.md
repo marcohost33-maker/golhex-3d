@@ -74,6 +74,8 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   CSP-Skript-Hash, axe-Version und Browser-Angabe; Paritaet, Zugaenglichkeit, Checkpoints und
   Instanzpuffer unveraendert. 437 Tests gruen gegen das echte three 0.187. Groessen-Indikatoren
   nachgezogen. Neu: `GOLHEX_CHROMIUM` als optionaler lokaler Browserpfad fuer die drei Browser-Gates.
+  Versionsangaben in `docs/VIEWER.md` und `docs/L1_FIELD_OBJECT.md` nachgezogen; `tests/docs-references.test.ts`
+  prueft sie kuenftig gegen `package.json` (Negativkontrolle, Mutante getoetet).
 
 - `stepHexGolPlanar`: eine ueberlebende Zelle mit Alter 65535 bleibt bei 65535 (wie der Produzent),
   belegt durch das v3-Saettigungssegment; vorher wurde abgelehnt, weil kein Vektor es zeigte.

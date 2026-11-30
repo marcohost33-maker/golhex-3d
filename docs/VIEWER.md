@@ -15,7 +15,7 @@ Die Dynamik ist die verifizierte FVM-Diffusion (ROADMAP-#8), nicht die golhex-CA
 | Referenzszene (browser-tauglich, von Evidenz und Viewer geteilt) | `src/object/reference-scene.ts` |
 | Offline-Einzeldatei-Build + Pin | `tools/build-viewer.mjs`, `evidence/view/viewer-build.json` |
 | Browser-Gate + Evidenz + Screenshots | `tools/viewer-check.mjs`, `evidence/view/viewer-browser-chromium.json`, `evidence/view/*.png` |
-| Node-Gates gegen echtes three@0.186.1 | `tests/viewer-frame.test.ts` |
+| Node-Gates gegen echtes three@0.187.0 | `tests/viewer-frame.test.ts` |
 
 ## Bedienung
 
@@ -58,7 +58,7 @@ Doppelklick oeffnen. Die Datei ist eine einzige HTML-Datei, laeuft ohne Server u
    Parallelogramm-Gitter im leeren Raum, das Feld fuellte nur etwa 45 % der Breite (eigener Befund am
    Screenshot).
 5. **Offline-Einzeldatei mit reiner Hash-CSP.** Zwei esbuild-Buendel (gepinnt: esbuild 0.28.2,
-   three 0.186.1): der Tick-Worker (IIFE, als Text eingebettet, gestartet ueber eine Blob-URL) und die
+   three 0.187.0): der Tick-Worker (IIFE, als Text eingebettet, gestartet ueber eine Blob-URL) und die
    App. Die CSP erlaubt genau diese beiden Inline-Bloecke ueber SHA-256: `default-src 'none'`,
    `script-src 'sha256-…'`, `style-src 'sha256-…'`, `worker-src blob:`, `connect-src 'none'`. Weder
    `'unsafe-inline'` noch `'unsafe-eval'`. Das schliesst **GHEX-17-01** aus dem Cross-Family-Review
@@ -115,7 +115,7 @@ Evidenz-Schema `golhex-viewer-browser-gate-v2`):
 | G11 | WebGL-Kontext verlieren und wiederherstellen: Zustand gemeldet, Bild wieder identisch, GPU-Puffer halten den aktuellen Frame | ok |
 | G12 | Worker erzeugt, aber Laden scheitert asynchron (simuliert): Rueckfall auf den Hauptthread, Tick 0 und 10 bitgleich, keine Fehler | ok |
 | G13 | Telefon 390 px, Touch, dunkles Farbschema: kein horizontales Scrollen, alle Knoepfe im Bild, Ziel >= 24x24 px (WCAG 2.2 SC 2.5.8), Szene gezeichnet, Hintergrund dunkel | ok |
-| G14 | axe-core 4.14.0, Regeln WCAG 2.0/2.1 A+AA: keine schwere oder kritische Verletzung | 0 (auch keine leichte) |
+| G14 | axe-core 4.14.1, Regeln WCAG 2.0/2.1 A+AA: keine schwere oder kritische Verletzung | 0 (auch keine leichte) |
 | N1 | Negativkontrolle: ein gekipptes Matrix-Bit aendert den Frame-Hash | ok |
 
 Ein Gate muss scheitern, nicht haengen: Start, Kontext-Ereignisse und Kamera-Wartepunkte haben feste

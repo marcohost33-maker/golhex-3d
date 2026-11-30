@@ -55,3 +55,40 @@ test('negative control: the bare-#5 detector actually detects', () => {
   assert.deepEqual(detect('parity gate lands with ROADMAP-#5 someday'), []);
   assert.deepEqual(detect('unrelated #50 and #15 must not match'), []);
 });
+
+/**
+ * The docs name the pinned toolchain versions as the present state (docs/VIEWER.md,
+ * docs/L1_FIELD_OBJECT.md). A toolchain bump left them at the old versions once
+ * (three 0.186.1 / axe-core 4.14.0 after the bump to 0.187.0 / 4.14.1). Dated history
+ * (CHANGELOG, ROADMAP status notes) is not checked: it describes what was gated then.
+ */
+const CURRENT_STATE_DOCS = ['docs/VIEWER.md', 'docs/L1_FIELD_OBJECT.md'] as const;
+
+function staleVersionMentions(text: string, name: string, pinned: string): string[] {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const mentions = [...text.matchAll(new RegExp(`(?<![\\w/@.-])${escaped}[@ ](\\d+\\.\\d+\\.\\d+)\\b`, 'g'))];
+  return mentions.filter((m) => m[1] !== pinned).map((m) => m[0]);
+}
+
+test('current-state docs name the pinned three and axe-core versions', () => {
+  const root = repoRoot();
+  const dev = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { devDependencies: Record<string, string> }).devDependencies;
+  let mentions = 0;
+  for (const name of ['three', 'axe-core'] as const) {
+    const pinned = dev[name];
+    assert.ok(pinned !== undefined && /^\d+\.\d+\.\d+$/.test(pinned), `${name} must be pinned exactly in package.json`);
+    for (const relative of CURRENT_STATE_DOCS) {
+      const text = readFileSync(join(root, relative), 'utf8');
+      assert.deepEqual(staleVersionMentions(text, name, pinned), [], `${relative} names a ${name} version other than the pinned ${pinned}`);
+      mentions += [...text.matchAll(new RegExp(`\\b${name}[@ ]${pinned.replace(/\./g, '\\.')}\\b`, 'g'))].length;
+    }
+  }
+  assert.ok(mentions >= 3, `expected the docs to name the pinned versions, found ${mentions} mentions`);
+});
+
+test('negative control: a stale version mention is detected, the pinned one and other packages are not', () => {
+  assert.deepEqual(staleVersionMentions('gegen echtes three@0.186.1 und three 0.187.0', 'three', '0.187.0'), ['three@0.186.1']);
+  assert.deepEqual(staleVersionMentions('axe-core 4.14.1, @types/three 0.100.0x', 'axe-core', '4.14.1'), []);
+  assert.deepEqual(staleVersionMentions('threejs 1.2.3 and three-mesh 1.2.3', 'three', '0.187.0'), []);
+  assert.deepEqual(staleVersionMentions('@types/three 0.186.0 is a different package', 'three', '0.187.0'), []);
+});
