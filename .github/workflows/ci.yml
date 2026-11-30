@@ -78,7 +78,7 @@ jobs:
     # unmodified producer script; v2 with the producer generator merged in HexGol #222
     # (cc49444), which must equal the vendored generator copy and fixtures byte for byte.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       HEXGOL_COMMIT: cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d
       HEXGOL_WATER_COMMIT: 420c7e0ea8a29df7e5f7e8ec0c198d3676b7af0c
@@ -116,6 +116,11 @@ jobs:
         run: node tools/hexgol-differential.mjs --hexgol hexgol
       - name: Water differential test consumer vs producer (random float32 fields, 3D slice contract)
         run: node tools/hexgol-water-differential.mjs --hexgol hexgol
+      # Mutation probe (todo P3, was local-only): 28 mutants of the water consumer, each run against
+      # the unit tests and the producer differential; fails on any unexpected survivor or on a
+      # mutation that no longer applies. Works on a temporary copy; about 2 minutes.
+      - name: Water mutation probe (unit + producer gate)
+        run: node tools/water-mutation-probe.mjs --hexgol hexgol
       # Canonical water contract golhex-planar-water-golden-v1 (ROADMAP-#9) is HexGol's own, from
       # HexGol #227, pinned here and in contracts/golhex-planar-water-golden-v1.pin.json to the
       # #227 merge commit 420c7e0 (contract and generator blobs identical to the reviewed head
