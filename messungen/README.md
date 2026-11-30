@@ -46,8 +46,8 @@ CI-Lauf nachgerechnet wird. Stand 2026-11-27.
 | `worker.browser.bit-identical` | Paritaet | Browser-Worker bitgleich zur Node-Evidenz | true | = true | bool | `evidence/object/browser-worker-chromium.json` | ROADMAP-#6 |
 | `print.negative-controls` | Messfaehigkeit | Tool3D-Print: Negativkontrollen, die FAIL melden (muessen alle) | 3 | = 3 | Kontrollen | `evidence/print/tool3d-print-score.json` | ROADMAP-#13 |
 | `exact.oracle.vectors` | Abdeckung | Exakt-Orakel: Anzahl Vektoren | 200 | >= 1 | Vektoren | `evidence/fvm-exact/exact-oracle-vectors.json` | ROADMAP-#8 |
-| `build.viewer.bytes` | Budget | Viewer-Einzeldatei: Groesse (Budget 1 MiB) | 599221 | <= 1048576 | Bytes | `evidence/view/viewer-build.json` | ROADMAP-#4 |
-| `build.game.bytes` | Budget | Spiel-Einzeldatei: Groesse (Budget 1 MiB) | 635338 | <= 1048576 | Bytes | `evidence/game/game-build.json` | ROADMAP-#4 |
+| `build.viewer.bytes` | Budget | Viewer-Einzeldatei: Groesse (Budget 1 MiB) | 602549 | <= 1048576 | Bytes | `evidence/view/viewer-build.json` | ROADMAP-#4 |
+| `build.game.bytes` | Budget | Spiel-Einzeldatei: Groesse (Budget 1 MiB) | 638664 | <= 1048576 | Bytes | `evidence/game/game-build.json` | ROADMAP-#4 |
 
 ## Kalibrierung und Pflege
 

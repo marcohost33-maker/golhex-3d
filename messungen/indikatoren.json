@@ -447,7 +447,7 @@
         "op": "le",
         "grenze": 1048576
       },
-      "wert": 599221,
+      "wert": 602549,
       "einheit": "Bytes",
       "roadmap": "ROADMAP-#4",
       "claimGrenze": "Offline-Einzeldatei inkl. three; Groesse, keine Ladezeitmessung"
@@ -464,7 +464,7 @@
         "op": "le",
         "grenze": 1048576
       },
-      "wert": 635338,
+      "wert": 638664,
       "einheit": "Bytes",
       "roadmap": "ROADMAP-#4",
       "claimGrenze": "Offline-Einzeldatei inkl. three; Groesse, keine Ladezeitmessung"

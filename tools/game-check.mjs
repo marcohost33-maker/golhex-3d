@@ -30,6 +30,10 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// Optional local override: GOLHEX_CHROMIUM=/path/to/chrome runs the gate with another Chromium
+// build (e.g. a preinstalled one when the pinned Playwright's own browser cannot be downloaded).
+// CI leaves it unset and uses the browser installed for the pinned Playwright version.
+const chromiumOverride = () => (process.env.GOLHEX_CHROMIUM ? { executablePath: process.env.GOLHEX_CHROMIUM } : {});
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -114,7 +118,7 @@ async function parityRun(page, profileId, play, expected) {
   return bad;
 }
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], ...chromiumOverride() });
 const record = { schema: 'golhex-game-browser-gate-v1', version: pin.version, file: pin.file, sha256: pin.sha256 };
 try {
   const { page, problems } = await open(browser);

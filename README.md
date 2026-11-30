@@ -64,7 +64,8 @@ Stand 2026-11-19 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 `npm run evidence:replay:check`. Instanz-/Tick-Evidenz (Viewer-Datenvertrag): `npm run evidence:instances` /
 `npm run evidence:instances:check`. Wasser-Evidenz (Masse-Audit): `npm run evidence:water` /
 `npm run evidence:water:check`. Browser-Worker-Gate (lokal, braucht Chromium fuer das gepinnte Playwright):
-`npm run verify:browser-worker`. Viewer (Offline-Einzeldatei): `npm run build:viewer`, oeffnen
+`npm run verify:browser-worker`. Ohne Download des gepinnten Browsers (z.B. Cloud-Sitzung): `GOLHEX_CHROMIUM=/pfad/zu/chrome`
+setzt fuer die drei Browser-Gates ein anderes Chromium; das CI laesst es leer. Viewer (Offline-Einzeldatei): `npm run build:viewer`, oeffnen
 `build/viewer/golhex-3d-viewer.html`; Browser-Gate `npm run verify:viewer`. Druck-Score (Tool3D-Print,
 lokal, gepinnt): `npm run export:print`, dann `research/tool3d_print_score.py` (`docs/PRINT_SCORE.md`).
 

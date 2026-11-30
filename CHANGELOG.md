@@ -18,15 +18,6 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   Evidenz nach, prueft die Schranke und verlangt, dass jede Evidenz-JSON einen Indikator speist.
   Mutationsprobe 5/5 (Evidenz-Drift, Schnappschuss, Schranke, README-Zeile, Pointer).
 
-### Fixed
-
-- `tools/game-check.mjs` las im Pruefmodus die committete Evidenz nie (verfaelschte Evidenz bestand).
-  Jetzt Vergleich wie im Viewer-Gate (alles ausser dem Browser-String). Erster Lauf fand die
-  bekannte Luecke: `evidence/game/game-browser-chromium.json` beschrieb v0.1.0; alle Gates auf
-  v0.1.1 neu gefahren und bestanden, Evidenz nachgezogen (Version, Datei, sha256).
-
-### Added (frueher)
-
 - **Spielbare Datei v0.1.1** (Codex-Runde auf #45 @ `0fa0976`): Klick/Tipp/Malen trifft die Zelle,
   deren sichtbare Saeule der Sichtstrahl zuerst trifft (`pickRay` in `src/view/ca-frame.ts`, exaktes
   Prisma wie gezeichnet), die Ebene y = 0 nur noch fuer leere Zellen; vorher waehlte ein Klick auf eine
@@ -53,7 +44,38 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   Gegenbeispiele; CI-Job `producer` erzeugt sie mit `--check` neu. Die Matrix hat 32 Zeilen (alle
   `opt-in-adapter`); `simulation.ts::step()` bleibt PLACEHOLDER (Promotion-Schwelle unberuehrt).
 
+### Fixed
+
+- `tools/game-check.mjs` las im Pruefmodus die committete Evidenz nie (verfaelschte Evidenz bestand).
+  Jetzt Vergleich wie im Viewer-Gate (alles ausser dem Browser-String). Erster Lauf fand die
+  bekannte Luecke: `evidence/game/game-browser-chromium.json` beschrieb v0.1.0; alle Gates auf
+  v0.1.1 neu gefahren und bestanden, Evidenz nachgezogen (Version, Datei, sha256).
+- **Browser-Gates warteten auf Bildwiederholungen statt auf Zustand** (Spiel-Gate G7 im CI 2 von 3
+  Laeufen rot). Die eingebaute Diagnose zeigte im Fehllauf 46081858277: Zelle umgeschaltet und
+  angesagt, trotzdem Zeitueberschreitung. Ursache: Playwrights `waitForFunction` pollt ohne
+  `polling`-Option per `requestAnimationFrame` (playwright-core `types.d.ts`: "Defaults to `raf`"),
+  und die Chrome Headless Shell des Runners liefert zeitweise keine Frames. Alle Wartestellen in
+  Spiel- (#47) und Viewer-Gate pollen jetzt im 50-ms-Intervall; Praedikate und Zeitlimits
+  unveraendert. Neuer Waechter `tests/gate-polling.test.ts` lehnt jedes `waitForFunction` ohne
+  explizites Intervall in `tools/*-check.mjs` ab (Negativkontrolle, Mutante getoetet; meldet auch das
+  `waitWater` aus PR #46).
+
+- **Viewer-Gate G15 (Vollbild) wartete auf den Browser statt auf die App.** Das Warte-Praedikat
+  `snapshot().fullscreen || document.fullscreenElement` ist wahr, bevor der `fullscreenchange`-Handler
+  des Viewers `aria-pressed` setzt; rAF-Polling hatte das verdeckt, unter Playwright 1.65.1 fiel G15.
+  Jetzt wird auf Browser-Zustand UND App-Reaktion gewartet (Ein- und Austritt). Negativkontrolle:
+  Viewer ohne `aria-pressed`-Update scheitert namentlich an G15 (14 s, kein Haengen).
+
 ### Changed
+
+- Toolchain (ersetzt Dependabot #44/#48): three 0.186.1 -> 0.187.0, @types/three 0.187.0,
+  playwright 1.63.0 -> 1.65.1, axe-core 4.14.1, @types/node ^26.6.10. Viewer- und Spiel-Build neu
+  gepinnt (`a03387f2…`, `c9a764a3…`), Browser-Evidenz neu geschrieben: Aenderungen nur in Build-Hashes,
+  CSP-Skript-Hash, axe-Version und Browser-Angabe; Paritaet, Zugaenglichkeit, Checkpoints und
+  Instanzpuffer unveraendert. 437 Tests gruen gegen das echte three 0.187. Groessen-Indikatoren
+  nachgezogen. Neu: `GOLHEX_CHROMIUM` als optionaler lokaler Browserpfad fuer die drei Browser-Gates.
+  Versionsangaben in `docs/VIEWER.md` und `docs/L1_FIELD_OBJECT.md` nachgezogen; `tests/docs-references.test.ts`
+  prueft sie kuenftig gegen `package.json` (Negativkontrolle, Mutante getoetet).
 
 - `stepHexGolPlanar`: eine ueberlebende Zelle mit Alter 65535 bleibt bei 65535 (wie der Produzent),
   belegt durch das v3-Saettigungssegment; vorher wurde abgelehnt, weil kein Vektor es zeigte.
