@@ -53,7 +53,8 @@ Stand 2026-11-19 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
   geometrisches Selbstschnitt-Gate, GLB-Export mit Khronos-Validator im CI (`docs/SURFACE_NETS.md`).
 - **CI:** Job `test` (Typecheck inkl. Viewer ohne Node-Typen, alle Tests, Exact-Orakel `--check`,
   bytegleicher Viewer-Nachbau), Job `producer` (HexGol-Golden-Vectors v1/v2 am Pin nachgerechnet) und Job `oracle`
-  (numpy-Neumann-Orakel `--check`). Repo-Audit: `docs/REVIEW_2026-07-11.md`.
+  (numpy-Neumann-Orakel `--check`) sowie Job `browser` (Viewer-, Spiel- und Worker-Gate in Chromium, Evidenz im
+  Pruefmodus nachgerechnet). Indikatoren-Register: `messungen/README.md`. Repo-Audit: `docs/REVIEW_2026-07-11.md`.
   Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
 
 ## Build / Test

@@ -1,8 +1,8 @@
 {
   "schema": "golhex-game-browser-gate-v1",
-  "version": "0.1.0",
-  "file": "build/game/golhex-3d-v0.1.0.html",
-  "sha256": "c9021e81a26a47414456248a1d51a40a9f3ab5807e373b4d0e8af25de63ab769",
+  "version": "0.1.1",
+  "file": "build/game/golhex-3d-v0.1.1.html",
+  "sha256": "c4524af29b2464b29f9fcfe40738e2ce9ff280b7f5502ce6fd453dde98005afa",
   "parity": {
     "profiles": 32,
     "ticksPerProfile": 65,

@@ -9,6 +9,24 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **CI-Job `browser`**: Viewer- (G1-G18 + N1), Spiel- (G1-G16 + N1, HexGol-Paritaet im Browser) und
+  Browser-Worker-Gate laufen jetzt bei jedem Push/PR mit Chromium der gepinnten Playwright-Version
+  (SwiftShader); danach darf ausser Screenshots keine Datei veraendert sein. Bisher liefen sie nur lokal.
+- **`messungen/`** gefuellt: `messungen/indikatoren.json` (26 Indikatoren: Konvergenzordnungen,
+  Erhaltung, Paritaet, Robustheit, Zugaenglichkeit, Dateigroessen-Budget) mit Quelle, JSON-Pointer,
+  Schranke, Schnappschuss und Claim-Grenze; `tests/messungen.test.ts` rechnet jeden Wert aus der
+  Evidenz nach, prueft die Schranke und verlangt, dass jede Evidenz-JSON einen Indikator speist.
+  Mutationsprobe 5/5 (Evidenz-Drift, Schnappschuss, Schranke, README-Zeile, Pointer).
+
+### Fixed
+
+- `tools/game-check.mjs` las im Pruefmodus die committete Evidenz nie (verfaelschte Evidenz bestand).
+  Jetzt Vergleich wie im Viewer-Gate (alles ausser dem Browser-String). Erster Lauf fand die
+  bekannte Luecke: `evidence/game/game-browser-chromium.json` beschrieb v0.1.0; alle Gates auf
+  v0.1.1 neu gefahren und bestanden, Evidenz nachgezogen (Version, Datei, sha256).
+
+### Added (frueher)
+
 - **Spielbare Datei v0.1.1** (Codex-Runde auf #45 @ `0fa0976`): Klick/Tipp/Malen trifft die Zelle,
   deren sichtbare Saeule der Sichtstrahl zuerst trifft (`pickRay` in `src/view/ca-frame.ts`, exaktes
   Prisma wie gezeichnet), die Ebene y = 0 nur noch fuer leere Zellen; vorher waehlte ein Klick auf eine

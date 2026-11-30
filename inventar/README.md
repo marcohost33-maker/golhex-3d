@@ -27,6 +27,7 @@ Zustand im Repo (Tests, Evidenz), nicht eine Freigabe: Promotion und Merge entsc
 | `docs/` | Charter, Non-Goals, ADR-001..005, Roadmap, Fach-Dokus | gepflegt | `README.md` |
 | `pr_nr/` | Positiv-/Negativ-Results | gepflegt | `pr_nr/README.md` |
 | `compliance/` | Threat-Model, Daten-Klassifikation, Audit | **Entwurf, nicht ratifiziert** | `todo/README.md` |
-| `messungen/`, `007acc/`, `archiv/` | Metriken, Cross-Family-Kommunikation, Archiv | leer | - |
+| `messungen/` | Indikatoren-Register ueber die Evidenz (26 Indikatoren, Abdeckung aller Evidenz-JSON) | getestet | `tests/messungen.test.ts` |
+| `007acc/`, `archiv/` | Cross-Family-Kommunikation, Archiv | leer | - |
 
 Pflegen bei jeder Struktur-Aenderung.
