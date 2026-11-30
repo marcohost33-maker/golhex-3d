@@ -41,6 +41,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
 const OUT = 'evidence/view/viewer-browser-chromium.json';
+// Playwright polls waitForFunction on requestAnimationFrame by default (types.d.ts: "Defaults to
+// `raf`"). The runner's Chrome Headless Shell intermittently delivers no frames, which made the
+// game gate time out on a condition that already held (CI run 46081858277, fixed in #47). Every
+// wait here checks viewer state set by worker messages or input handlers, so it polls on an interval.
+const POLL_MS = 50;
 const load = (path) => import(pathToFileURL(join(root, path)).href);
 const { instanceFrameHash } = await load('dist/src/object/instance-evidence.js');
 const pin = JSON.parse(readFileSync(join(root, 'evidence/view/viewer-build.json'), 'utf8'));
@@ -117,7 +122,7 @@ async function openViewer(browser, options = {}) {
   }
   await page.goto(htmlUrl);
   page.setDefaultTimeout(30000);
-  await page.waitForFunction(() => window.golhexViewer !== undefined);
+  await page.waitForFunction(() => window.golhexViewer !== undefined, undefined, { polling: POLL_MS });
   // A gate must fail, never hang: the first frame has to arrive within 20 s.
   const ready = await page.evaluate(() => Promise.race([
     window.golhexViewer.ready().then(() => 'ok', (e) => `rejected: ${e.message}`),
@@ -151,7 +156,7 @@ const image = (page) => page.evaluate(async () => {
 const cameraMoved = (page, before) => page.waitForFunction((b) => {
   const c = window.golhexViewer.snapshot().camera;
   return c.some((v, i) => v !== b[i]);
-}, before, { timeout: 5000 });
+}, before, { timeout: 5000, polling: POLL_MS });
 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
 try {
@@ -177,7 +182,7 @@ try {
 
   // G7 first (back to tick 0), so the image gates run on the tick-0 home view.
   await page.click('button[data-action=back]');
-  await page.waitForFunction(() => window.golhexViewer.snapshot().tick === 0 && window.golhexViewer.snapshot().pending === 0);
+  await page.waitForFunction(() => window.golhexViewer.snapshot().tick === 0 && window.golhexViewer.snapshot().pending === 0, undefined, { polling: POLL_MS });
   const back = await snap(page);
   const backHash = frameHash(back);
   gate('G7', back.tick === 0 && backHash === evidence.checkpoints[0].frameHash && frameHash(await gpu(page)) === backHash, 'back did not restore the tick-0 frame');
@@ -240,7 +245,7 @@ try {
   // G15: fullscreen on a user gesture; leaving it restores the layout bit for bit.
   await page.click('button[data-action=fullscreen]');
   // Tolerant wait: a viewer that never reports fullscreen must fail G15 by name, not time out.
-  await page.waitForFunction(() => window.golhexViewer.snapshot().fullscreen === true || document.fullscreenElement !== null, null, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForFunction(() => window.golhexViewer.snapshot().fullscreen === true || document.fullscreenElement !== null, null, { timeout: 5000, polling: POLL_MS }).catch(() => undefined);
   const fsState = await page.evaluate(() => {
     const canvas = document.querySelector('.stage canvas').getBoundingClientRect();
     const button = document.querySelector('button[data-action=fullscreen]');
@@ -252,7 +257,7 @@ try {
   // fullscreen element the button is unreachable -- that IS the G15 finding, so leave via the API.
   if (fsState.buttonsVisible) await page.click('button[data-action=fullscreen]', { timeout: 5000 });
   else await page.evaluate(() => document.exitFullscreen().catch(() => undefined));
-  await page.waitForFunction(() => document.fullscreenElement === null, null, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForFunction(() => document.fullscreenElement === null, null, { timeout: 5000, polling: POLL_MS }).catch(() => undefined);
   await page.click('button[data-action=reset]');
   const afterFullscreen = await image(page);
   const fullscreen = {
@@ -269,17 +274,17 @@ try {
     else Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
     document.dispatchEvent(new Event('visibilitychange'));
   }, state);
-  const settled = () => page.waitForFunction(() => window.golhexViewer.snapshot().pending === 0);
+  const settled = () => page.waitForFunction(() => window.golhexViewer.snapshot().pending === 0, undefined, { polling: POLL_MS });
   await page.click('button[data-action=play]');
   const playStart = (await snap(page)).tick;
-  await page.waitForFunction((t) => window.golhexViewer.snapshot().tick > t + 2, playStart);
+  await page.waitForFunction((t) => window.golhexViewer.snapshot().tick > t + 2, playStart, { polling: POLL_MS });
   await setVisibility('hidden');
   await settled();
   const hiddenA = await snap(page);
   await page.waitForTimeout(400);
   const hiddenB = await snap(page);
   await setVisibility('visible');
-  await page.waitForFunction((t) => window.golhexViewer.snapshot().tick > t + 2, hiddenB.tick);
+  await page.waitForFunction((t) => window.golhexViewer.snapshot().tick > t + 2, hiddenB.tick, { polling: POLL_MS });
   const resumed = await snap(page);
   await setVisibility(null);
   await page.click('button[data-action=play]'); // pause again
@@ -292,7 +297,7 @@ try {
   };
   gate('G16', lifecycle.pausedWhenHidden && lifecycle.noTicksWhileHidden && lifecycle.resumedWhenVisible, JSON.stringify(lifecycle));
   await page.click('button[data-action=back]');
-  await page.waitForFunction(() => window.golhexViewer.snapshot().tick === 0 && window.golhexViewer.snapshot().pending === 0);
+  await page.waitForFunction(() => window.golhexViewer.snapshot().tick === 0 && window.golhexViewer.snapshot().pending === 0, undefined, { polling: POLL_MS });
 
   // G14: axe-core inside the page (evaluate bypasses the page CSP by design; the
   // audit reads the DOM only). WCAG 2.0/2.1 A + AA rule tags.

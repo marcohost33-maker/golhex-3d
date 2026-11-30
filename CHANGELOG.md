@@ -18,15 +18,6 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   Evidenz nach, prueft die Schranke und verlangt, dass jede Evidenz-JSON einen Indikator speist.
   Mutationsprobe 5/5 (Evidenz-Drift, Schnappschuss, Schranke, README-Zeile, Pointer).
 
-### Fixed
-
-- `tools/game-check.mjs` las im Pruefmodus die committete Evidenz nie (verfaelschte Evidenz bestand).
-  Jetzt Vergleich wie im Viewer-Gate (alles ausser dem Browser-String). Erster Lauf fand die
-  bekannte Luecke: `evidence/game/game-browser-chromium.json` beschrieb v0.1.0; alle Gates auf
-  v0.1.1 neu gefahren und bestanden, Evidenz nachgezogen (Version, Datei, sha256).
-
-### Added (frueher)
-
 - **Spielbare Datei v0.1.1** (Codex-Runde auf #45 @ `0fa0976`): Klick/Tipp/Malen trifft die Zelle,
   deren sichtbare Saeule der Sichtstrahl zuerst trifft (`pickRay` in `src/view/ca-frame.ts`, exaktes
   Prisma wie gezeichnet), die Ebene y = 0 nur noch fuer leere Zellen; vorher waehlte ein Klick auf eine
@@ -52,6 +43,22 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   Spielgroessen-Lauf 24x24 mit Hash nach jedem Tick, Alters-Saettigungssegment und zwei
   Gegenbeispiele; CI-Job `producer` erzeugt sie mit `--check` neu. Die Matrix hat 32 Zeilen (alle
   `opt-in-adapter`); `simulation.ts::step()` bleibt PLACEHOLDER (Promotion-Schwelle unberuehrt).
+
+### Fixed
+
+- `tools/game-check.mjs` las im Pruefmodus die committete Evidenz nie (verfaelschte Evidenz bestand).
+  Jetzt Vergleich wie im Viewer-Gate (alles ausser dem Browser-String). Erster Lauf fand die
+  bekannte Luecke: `evidence/game/game-browser-chromium.json` beschrieb v0.1.0; alle Gates auf
+  v0.1.1 neu gefahren und bestanden, Evidenz nachgezogen (Version, Datei, sha256).
+- **Browser-Gates warteten auf Bildwiederholungen statt auf Zustand** (Spiel-Gate G7 im CI 2 von 3
+  Laeufen rot). Die eingebaute Diagnose zeigte im Fehllauf 46081858277: Zelle umgeschaltet und
+  angesagt, trotzdem Zeitueberschreitung. Ursache: Playwrights `waitForFunction` pollt ohne
+  `polling`-Option per `requestAnimationFrame` (playwright-core `types.d.ts`: "Defaults to `raf`"),
+  und die Chrome Headless Shell des Runners liefert zeitweise keine Frames. Alle Wartestellen in
+  Spiel- (#47) und Viewer-Gate pollen jetzt im 50-ms-Intervall; Praedikate und Zeitlimits
+  unveraendert. Neuer Waechter `tests/gate-polling.test.ts` lehnt jedes `waitForFunction` ohne
+  explizites Intervall in `tools/*-check.mjs` ab (Negativkontrolle, Mutante getoetet; meldet auch das
+  `waitWater` aus PR #46).
 
 ### Changed
 
