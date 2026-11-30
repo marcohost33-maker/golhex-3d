@@ -695,9 +695,31 @@ try {
   await phone.page.evaluate(() => window.golhexGame.advance(1));
   const tapCell = 12 * 24 + 10;
   const tp = await phone.page.evaluate((i) => window.golhexGame.cellClientPoint(i), tapCell);
+  // Diagnostics for a failing G5 (CI run 46484196565 failed it once on the first touch of the fresh
+  // phone page while the later water-mode tap worked): which input events reached the page, what it
+  // announced, which cells are alive, and whether the cell toggles late. Reported only on failure.
+  await phone.page.evaluate(() => {
+    window.__g5Events = [];
+    for (const type of ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'pointercancel', 'click']) {
+      document.addEventListener(type, (e) => window.__g5Events.push(`${type}@${Math.round(performance.now())}${e.target instanceof HTMLCanvasElement ? '' : `:${e.target?.nodeName ?? '?'}`}`), { capture: true, passive: true });
+    }
+  });
   await phone.page.touchscreen.tap(tp.x, tp.y);
   const tapped = await waitCell(phone.page, tapCell, 1);
-  gate('G5', tapped, `touch tap at ${JSON.stringify(tp)} did not toggle cell ${tapCell}`);
+  const g5Diag = tapped ? null : await phone.page.evaluate(async (i) => {
+    const s = window.golhexGame.snapshot();
+    const col = window.golhexGame.state()?.col ?? [];
+    const late = await new Promise((done) => {
+      const t0 = performance.now();
+      const timer = setInterval(() => {
+        const on = window.golhexGame.state()?.col[i] === 1;
+        if (on || performance.now() - t0 > 10000) { clearInterval(timer); done({ toggled: on, afterMs: Math.round(performance.now() - t0) }); }
+      }, 50);
+    });
+    return { events: window.__g5Events, said: document.querySelector('.sr-only')?.textContent ?? null, mode: s.mode, pending: s.pending, lastError: s.lastError,
+      population: s.population, alive: col.flatMap((v, k) => (v ? [k] : [])).slice(0, 12), pointNow: window.golhexGame.cellClientPoint(i), late };
+  }, tapCell);
+  gate('G5', tapped, `touch tap at ${JSON.stringify(tp)} did not toggle cell ${tapCell}: ${JSON.stringify(g5Diag)}`);
   await phone.page.evaluate(() => window.golhexGame.load('H:B2/S34|odd-r|torus|single-color|no-modifiers', 24, 24, Array.from({ length: 576 }, (_, i) => (i * 7919) % 10 < 3 ? 1 : 0)));
   const layout = await phone.page.evaluate(shownControls);
   await phone.page.waitForTimeout(300);
