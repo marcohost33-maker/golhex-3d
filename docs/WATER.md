@@ -261,7 +261,7 @@ fuehrt seinen eigenen Cursor.
   falschem Gitter, Diagnosen des ersten statt des letzten Schritts, Randwechsel mit alter Tabelle,
   fehlgeschlagenes `init` nach erfolgreichem, Zaehler fuer Budgetverletzungen, Picking von hinten,
   geparkte Instanz) und sind mit eigenen Tests geschlossen (PR `mutationsprobe-vor-evidenz`).
-- *Browser (Chromium + SwiftShader, headless, nicht im CI):* W1 Paritaet im Worker im Browser (2 Zeilen
+- *Browser (Chromium + SwiftShader, headless, lokal und im CI-Job `browser`):* W1 Paritaet im Worker im Browser (2 Zeilen
   x 13 Checkpoints), W2 Schnittparitaet mit 4 Schichten und `c = 1/8`, WN1 Negativkontrollen, W3
   300 auditierte Schritte eines Zufallsvolumens 24x24x4 ohne Budgetverletzung, W4 Klick, W5 Malen und
   Tastatur, W6 Auswahlfelder und Szenen, W7 Moduswechsel erhalten beide Zustaende, W8 gezeichnet wird

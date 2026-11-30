@@ -97,7 +97,7 @@ Laenge, falschem Typ oder NaN/Inf bricht `applyFrame` ab, bevor das Mesh beruehr
 Startansicht ist bei Seitenverhaeltnissen 16:9, 1, 9:16 und 0.4 eng und vollstaendig und deckt alle
 sichtbaren Ecken der ersten 300 Ticks ab.
 
-**Browser** (`npm run verify:viewer`, Chromium 153 mit SwiftShader-WebGL, headless, nicht im CI;
+**Browser** (`npm run verify:viewer`, Chromium der gepinnten Playwright-Version mit SwiftShader-WebGL, headless, lokal und im CI-Job `browser`;
 Evidenz-Schema `golhex-viewer-browser-gate-v2`):
 
 | Gate | Pruefung | Ergebnis |
@@ -231,7 +231,7 @@ geladen und Tick fuer Tick gefahren, nach jedem Tick ist der Zustands-Hash gleic
 (HexGol `stepLife` @ `631c07d`). Diskriminierung (Werkzeug `diskriminierung.py`, Lauf
 `DK-20261122T124134-69ab9fbd4b1a`, 4/4): Spiel ohne Engine, Regelwechsel wirkungslos, Port hart auf
 B2/S34, fehlende Alters-Saettigung, jeder Mutant macht die Tests rot. Browser (`node tools/game-check.mjs`,
-Chromium + SwiftShader, headless, nicht im CI): G1 Pin, G2 Worker, G3 Paritaet im Browser (32 Profile x
+Chromium + SwiftShader, headless, lokal und im CI-Job `browser`): G1 Pin, G2 Worker, G3 Paritaet im Browser (32 Profile x
 65 Zustaende), G4 Klick, G5 Tipp, G6 Malen, G7 Tastatur, G8 Knoepfe/Auswahl, G9 Hoehenmodus, G10
 FVM-Modus und zurueck, G11 keine CSP-/Konsolenfehler und CSP wirksam, G12 Szene gezeichnet, G13 Telefon
 390 px dunkel, G14 axe ohne schwere Verletzung, G15 reduzierte Bewegung, G16 Version sichtbar, N1
