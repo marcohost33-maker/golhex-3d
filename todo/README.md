@@ -6,7 +6,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 
 | Datum | Thema | Prio | Status |
 |-------|-------|------|--------|
-| <YYYY-MM-DD> | Scaffold mit projekt-spezifischem Inhalt fuellen: ~~`inventar/`~~ (2026-11-19); ~~`compliance/`~~ als **Entwurf** (2026-11-19; Vorschlag T1, Ratifizierung = Marco); offen `messungen/` | P0 | teilweise |
+| <YYYY-MM-DD> | Scaffold mit projekt-spezifischem Inhalt fuellen: ~~`inventar/`~~ (2026-11-19); ~~`compliance/`~~ als **Entwurf** (2026-11-19; Vorschlag T1, Ratifizierung = Marco); ~~`messungen/`~~ (2026-11-27: Indikatoren-Register, im Test nachgerechnet) | P0 | erledigt |
 | 2026-10-19 | ~~Tool3D-Print-Validator-Score fuer GLB-Export dokumentieren (ROADMAP-#13 DoD)~~ erledigt 2026-11-10 (`docs/PRINT_SCORE.md`) | P1 | erledigt |
 | 2026-10-19 | Geometrie-Fehlerzerlegung PR #24 (areaRelError + radiale Envelope) — Mesh-Metriken wiederverwenden | P1 | offen |
 | 2026-10-19 | `oracle`-Job als Required Check (Owner-Gate, Ruleset protect-main) | P1 | Marco |
@@ -35,12 +35,17 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-21 | ~~Nach Merge von HexGol #227: `contracts/golhex-planar-water-golden-v1.pin.json` (`source.commit`) und `HEXGOL_WATER_COMMIT` im CI auf den Merge-Commit setzen~~ erledigt 2026-11-21: Pin `420c7e0` | P2 | erledigt |
 | 2026-11-19 | ~~Wasser im Viewer/Worker anbinden (Tick-Protokoll, Fuellstand -> Hoehe/Farbe)~~ erledigt 2026-11-27 als opt-in-Modus "Wasser" der spielbaren Datei v0.2.0 (`docs/WATER.md`); auf Marcos Auftrag vor der ADR-005-Ratifizierung gebaut, ADR-005 bleibt PROPOSED | P2 | erledigt |
 | 2026-11-27 | Wasser-Modus sichten: `build/game/golhex-3d-v0.2.0.html` bzw. `evidence/game/game-water*.png` (Blickrichtung aufrechtes Blatt, Fuellstand-Darstellung, Farben, CVD) | P1 | Marco (Optik) |
-| 2026-11-27 | ~~`golhex-3d-v0.2.0.html` in `0 Htmls und develop links/GolHex 3D/` ablegen (007acc2-Regel 5)~~ erledigt 2026-11-27: `GolHex 3D/golhex-3d-v0.2.0.html`, 669404 Bytes, sha256 `b62b0ffb…457e0` = Pin `evidence/game/game-build.json` (Ablage ist keine Freigabe) | P2 | erledigt |
+| 2026-11-27 | ~~`golhex-3d-v0.2.0.html` in `0 Htmls und develop links/GolHex 3D/` ablegen (007acc2-Regel 5)~~ erledigt 2026-11-27: `GolHex 3D/golhex-3d-v0.2.0.html`, 669404 Bytes, sha256 `b62b0ffb…457e0` (Build mit three 0.186.1, bleibt unveraendert liegen). **2026-11-30 neu gepinnt** mit three 0.187.0: 672732 Bytes, sha256 `03ce317e…c2114` = Pin `evidence/game/game-build.json`, daneben abgelegt als `golhex-3d-v0.2.0_three0.187_03ce317e.html` (Ablage ist keine Freigabe) | P2 | erledigt |
 | 2026-11-27 | Cross-Family-Review des Wasser-Modus ueber 007acc2 (bisher: eigene Gates und eine unabhaengige Zweitlesung derselben Familie) | P2 | offen |
 | 2026-11-27 | Wasser-Modus auf echtem Touch-Geraet und in Firefox/Safari pruefen (belegt: Chromium/SwiftShader inkl. emuliertem Telefon) | P2 | offen |
-| 2026-11-27 | Browser-Gate im CI (heute lokal: `npm run verify:game`); braucht Chromium im Runner, CI kostet | P3 | offen |
+| 2026-11-27 | ~~Browser-Gate im CI (heute lokal: `npm run verify:game`)~~ erledigt 2026-11-30: CI-Job `browser` (aus #47) faehrt das Spiel-Gate inkl. W1-W12, WN1 und vergleicht die committete Evidenz | P3 | erledigt |
 | 2026-11-19 | float32-Rundungsbudget des Wasserschritts und Erhalt von `[0, 1]` maschinell pruefen (heute hergeleitet bzw. gemessen) | P3 | offen |
 | 2026-11-19 | z-Schwerkraft-Wasser (R02/R03-Forschung, 007acc2): eigener Vertrag, Status `NOT_EQUIVALENT` zur 2D-Engine, Physikmodell benennen | P3 | offen |
 | 2026-11-19 | R03-Archiv-/Viewer-Pruefwerkzeuge (007acc2 `05_REVIEW_BUNDLE`) im echten Repo bewerten; Buendel-Bytes waren in der Cloud-Sitzung nicht uebertragbar | P3 | offen |
+| 2026-11-27 | ~~Browser-Gates (Viewer, Spiel, Worker) nur lokal~~ erledigt 2026-11-27: CI-Job `browser`; `game-check.mjs` vergleicht jetzt die committete Evidenz (war blind, Evidenz beschrieb noch v0.1.0) | P1 | erledigt |
+| 2026-11-27 | ~~Dependabot #44/#48 (three 0.187, playwright 1.65.1, axe 4.14.1, @types) rot wegen Build-Pin-Drift~~ erledigt 2026-11-30: Bump mit Re-Pin Viewer/Spiel und neu geschriebener Browser-Evidenz (Diff nur Hashes, CSP-Skript-Hash, axe-Version, Browser-Angabe); dabei G15-Warte-Wettlauf behoben. #48 nach Merge schliessen. Folge fuer #46 erledigt 2026-11-30: Spiel-Build v0.2.0 mit three 0.187 neu gepinnt, Evidenz neu geschrieben (Diff nur Hashes, Groesse, axe-/Browser-Angabe), `waitWater` pollt im Intervall | P2 | erledigt |
+| 2026-11-27 | ~~Spiel-Gate G7 sporadisch rot im CI~~ geklaert 2026-11-27: Diagnose (Run 46081858277) zeigte Zelle umgeschaltet und angesagt, aber `waitForFunction` (Standard: rAF-Polling) wertete nie aus; Chrome Headless Shell liefert zeitweise keine Frames. Spiel-Gate pollt jetzt im 50-ms-Intervall. Viewer-Gate 2026-11-30 ebenso umgestellt; Waechter `tests/gate-polling.test.ts` | P1 | erledigt |
+| 2026-11-30 | CHANGELOG `[Unreleased]` traegt Altlast doppelte Abschnitte (`### Fixed`/`### Changed` mehrfach) und keine Versionsabschnitte seit v0.1.0; beim naechsten Release-Schnitt (nach #46) nach Keep a Changelog 1.1 ordnen | P3 | offen |
+| 2026-11-27 | Mutationsproben ins CI: ~~`water-mutation-probe.mjs`~~ 2026-11-30 im Job `producer` (mit Produzenten-Gate, ~2 min); offen die Spiel-/App-Proben aus #46 (`water-game-`, `game-app-mutation-probe.mjs`, nach dessen Merge; Laufzeit pruefen, ggf. nightly) | P3 | teilweise |
 
 <Erledigtes nach `archiv/` verschieben oder abhaken.>

@@ -28,6 +28,34 @@ jobs:
       # Committed exact-oracle fixture == fresh run of its generator (ENG06 R11).
       - run: python3 -I evidence/fvm-exact/exact_oracle.py --check evidence/fvm-exact/exact-oracle-vectors.json
 
+  browser:
+    # Browser gates that so far ran only locally (R07 §6): the offline viewer (G1-G18 + N1),
+    # the playable file (G1-G16 + N1, HexGol parity inside the browser) and the real-browser
+    # Web Worker (bit-identical to the Node evidence). Each tool re-derives its committed
+    # evidence JSON in check mode and fails on any drift. Chromium comes from the pinned
+    # playwright devDependency (same version as package-lock.json); WebGL is SwiftShader,
+    # selected by the tools themselves.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Chromium of the pinned Playwright version
+        run: npx --no-install playwright install --with-deps chromium
+      - run: npm run verify:viewer
+      - run: npm run verify:game
+      - run: npm run verify:browser-worker
+      # Check mode may only refresh screenshots (pixels are host-dependent); every other
+      # tracked file must stay byte-identical.
+      - name: No evidence besides screenshots was rewritten
+        run: git diff --exit-code -- . ':(exclude)*.png'
+
   oracle:
     # Recomputes evidence/fvm-neumann-v1.json with the independent numpy oracle
     # and fails on numerical drift (R2, ADR-001). The TS gate additionally pins
@@ -50,7 +78,7 @@ jobs:
     # unmodified producer script; v2 with the producer generator merged in HexGol #222
     # (cc49444), which must equal the vendored generator copy and fixtures byte for byte.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       HEXGOL_COMMIT: cc4944449ada8ad1d5ae33cdb0c9a7a0fbe2332d
       HEXGOL_WATER_COMMIT: 420c7e0ea8a29df7e5f7e8ec0c198d3676b7af0c
@@ -88,6 +116,11 @@ jobs:
         run: node tools/hexgol-differential.mjs --hexgol hexgol
       - name: Water differential test consumer vs producer (random float32 fields, 3D slice contract)
         run: node tools/hexgol-water-differential.mjs --hexgol hexgol
+      # Mutation probe (todo P3, was local-only): 28 mutants of the water consumer, each run against
+      # the unit tests and the producer differential; fails on any unexpected survivor or on a
+      # mutation that no longer applies. Works on a temporary copy; about 2 minutes.
+      - name: Water mutation probe (unit + producer gate)
+        run: node tools/water-mutation-probe.mjs --hexgol hexgol
       # Canonical water contract golhex-planar-water-golden-v1 (ROADMAP-#9) is HexGol's own, from
       # HexGol #227, pinned here and in contracts/golhex-planar-water-golden-v1.pin.json to the
       # #227 merge commit 420c7e0 (contract and generator blobs identical to the reviewed head

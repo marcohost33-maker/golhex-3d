@@ -55,7 +55,8 @@ Stand 2026-11-27 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
   geometrisches Selbstschnitt-Gate, GLB-Export mit Khronos-Validator im CI (`docs/SURFACE_NETS.md`).
 - **CI:** Job `test` (Typecheck inkl. Viewer ohne Node-Typen, alle Tests, Exact-Orakel `--check`,
   bytegleicher Viewer-Nachbau), Job `producer` (HexGol-Golden-Vectors v1/v2 am Pin nachgerechnet) und Job `oracle`
-  (numpy-Neumann-Orakel `--check`). Repo-Audit: `docs/REVIEW_2026-07-11.md`.
+  (numpy-Neumann-Orakel `--check`) sowie Job `browser` (Viewer-, Spiel- und Worker-Gate in Chromium, Evidenz im
+  Pruefmodus nachgerechnet). Indikatoren-Register: `messungen/README.md`. Repo-Audit: `docs/REVIEW_2026-07-11.md`.
   Kanon: `LANDKARTE_VEROSYSTEM_REPOS_v0.1.md` (v0.2).
 
 ## Build / Test
@@ -65,7 +66,8 @@ Stand 2026-11-27 (Details `docs/ROADMAP.md`, offene Faeden `todo/README.md`):
 `npm run evidence:replay:check`. Instanz-/Tick-Evidenz (Viewer-Datenvertrag): `npm run evidence:instances` /
 `npm run evidence:instances:check`. Wasser-Evidenz (Masse-Audit): `npm run evidence:water` /
 `npm run evidence:water:check`. Browser-Worker-Gate (lokal, braucht Chromium fuer das gepinnte Playwright):
-`npm run verify:browser-worker`. Viewer (Offline-Einzeldatei): `npm run build:viewer`, oeffnen
+`npm run verify:browser-worker`. Ohne Download des gepinnten Browsers (z.B. Cloud-Sitzung): `GOLHEX_CHROMIUM=/pfad/zu/chrome`
+setzt fuer die drei Browser-Gates ein anderes Chromium; das CI laesst es leer. Viewer (Offline-Einzeldatei): `npm run build:viewer`, oeffnen
 `build/viewer/golhex-3d-viewer.html`; Browser-Gate `npm run verify:viewer`. Druck-Score (Tool3D-Print,
 lokal, gepinnt): `npm run export:print`, dann `research/tool3d_print_score.py` (`docs/PRINT_SCORE.md`).
 

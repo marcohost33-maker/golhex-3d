@@ -152,7 +152,7 @@ Hypothesen gegen die eigene erste Fassung, jede per Probe bestaetigt oder verwor
 | - | Antworten nicht zuordenbar, wenn ein Client Anfragen pipelined (`recycle` antwortet nur bei Fehler) | optionale `id` (sichere Ganzzahl >= 0), in jeder Antwort inkl. Fehler gespiegelt | id-Test |
 
 **Gegen den echten Konsumenten geprueft (statt gegen die eigene Doku-Lesart):**
-- `tests/three-contract.test.ts` mit **three@0.186.1** (gepinnte devDependency, nur Mathe-/Core-Klassen,
+- `tests/three-contract.test.ts` mit **three@0.187.0** (gepinnte devDependency, nur Mathe-/Core-Klassen,
   kein Renderer): jede Matrix ist elementweise `Matrix4.compose(Mitte, Identitaet, (a, h, a))`,
   `setMatrixAt`/`getMatrixAt` sind bitgleich, `itemSize` 16/3, `DynamicDrawUsage` greift,
   `computeBoundingSphere()` umschliesst jede sichtbare Instanzecke, kollabierte Instanzen haben

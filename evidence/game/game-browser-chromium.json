@@ -2,7 +2,7 @@
   "schema": "golhex-game-browser-gate-v1",
   "version": "0.2.0",
   "file": "build/game/golhex-3d-v0.2.0.html",
-  "sha256": "b62b0ffb223b8af6c7e9fc96468347bcd5059cd50a8332fdc79c6edc147457e0",
+  "sha256": "03ce317ebc23cbaff2dd2d9d4f5dbf116f04599bcbeb96312f91da61c88c2114",
   "parity": {
     "profiles": 32,
     "ticksPerProfile": 65,
@@ -92,14 +92,14 @@
     ]
   },
   "accessibility": {
-    "engine": "axe-core 4.14.0",
+    "engine": "axe-core 4.14.1",
     "desktop": [],
     "desktopWater": [],
     "phone": [],
     "phoneWater": []
   },
   "phoneProblems": 0,
-  "browser": "chromium (playwright 1.63.0), SwiftShader WebGL, headless",
+  "browser": "chromium (playwright 1.65.1), SwiftShader WebGL, headless",
   "gates": {
     "G1": "ok",
     "G2": "ok",
