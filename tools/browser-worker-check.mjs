@@ -14,6 +14,10 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// Optional local override: GOLHEX_CHROMIUM=/path/to/chrome runs the gate with another Chromium
+// build (e.g. a preinstalled one when the pinned Playwright's own browser cannot be downloaded).
+// CI leaves it unset and uses the browser installed for the pinned Playwright version.
+const chromiumOverride = () => (process.env.GOLHEX_CHROMIUM ? { executablePath: process.env.GOLHEX_CHROMIUM } : {});
 
 // fileURLToPath, not URL.pathname: the latter yields '/C:/...' on Windows (Issue #39 F4).
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -41,7 +45,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
   const { chromium } = require('playwright');
-  browser = await chromium.launch();
+  browser = await chromium.launch({ ...chromiumOverride() });
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

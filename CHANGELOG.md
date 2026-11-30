@@ -60,7 +60,20 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   explizites Intervall in `tools/*-check.mjs` ab (Negativkontrolle, Mutante getoetet; meldet auch das
   `waitWater` aus PR #46).
 
+- **Viewer-Gate G15 (Vollbild) wartete auf den Browser statt auf die App.** Das Warte-Praedikat
+  `snapshot().fullscreen || document.fullscreenElement` ist wahr, bevor der `fullscreenchange`-Handler
+  des Viewers `aria-pressed` setzt; rAF-Polling hatte das verdeckt, unter Playwright 1.65.1 fiel G15.
+  Jetzt wird auf Browser-Zustand UND App-Reaktion gewartet (Ein- und Austritt). Negativkontrolle:
+  Viewer ohne `aria-pressed`-Update scheitert namentlich an G15 (14 s, kein Haengen).
+
 ### Changed
+
+- Toolchain (ersetzt Dependabot #44/#48): three 0.186.1 -> 0.187.0, @types/three 0.187.0,
+  playwright 1.63.0 -> 1.65.1, axe-core 4.14.1, @types/node ^26.6.10. Viewer- und Spiel-Build neu
+  gepinnt (`a03387f2…`, `c9a764a3…`), Browser-Evidenz neu geschrieben: Aenderungen nur in Build-Hashes,
+  CSP-Skript-Hash, axe-Version und Browser-Angabe; Paritaet, Zugaenglichkeit, Checkpoints und
+  Instanzpuffer unveraendert. 437 Tests gruen gegen das echte three 0.187. Groessen-Indikatoren
+  nachgezogen. Neu: `GOLHEX_CHROMIUM` als optionaler lokaler Browserpfad fuer die drei Browser-Gates.
 
 - `stepHexGolPlanar`: eine ueberlebende Zelle mit Alter 65535 bleibt bei 65535 (wie der Produzent),
   belegt durch das v3-Saettigungssegment; vorher wurde abgelehnt, weil kein Vektor es zeigte.

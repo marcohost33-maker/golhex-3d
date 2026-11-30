@@ -37,6 +37,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// Optional local override: GOLHEX_CHROMIUM=/path/to/chrome runs the gate with another Chromium
+// build (e.g. a preinstalled one when the pinned Playwright's own browser cannot be downloaded).
+// CI leaves it unset and uses the browser installed for the pinned Playwright version.
+const chromiumOverride = () => (process.env.GOLHEX_CHROMIUM ? { executablePath: process.env.GOLHEX_CHROMIUM } : {});
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -158,7 +162,7 @@ const cameraMoved = (page, before) => page.waitForFunction((b) => {
   return c.some((v, i) => v !== b[i]);
 }, before, { timeout: 5000, polling: POLL_MS });
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], ...chromiumOverride() });
 try {
   // ---------------------------------------------------------------- main run
   const { page, problems } = await openViewer(browser);
@@ -245,7 +249,12 @@ try {
   // G15: fullscreen on a user gesture; leaving it restores the layout bit for bit.
   await page.click('button[data-action=fullscreen]');
   // Tolerant wait: a viewer that never reports fullscreen must fail G15 by name, not time out.
-  await page.waitForFunction(() => window.golhexViewer.snapshot().fullscreen === true || document.fullscreenElement !== null, null, { timeout: 5000, polling: POLL_MS }).catch(() => undefined);
+  // Waits for the browser state AND the viewer's reaction (aria-pressed is set by its
+  // fullscreenchange handler). document.fullscreenElement flips before that event is handled, so
+  // waiting for it alone sampled the gap once polling no longer ran inside rAF (Playwright 1.65.1).
+  const fsReacted = (on) => page.waitForFunction((want) => (document.fullscreenElement !== null) === want
+    && document.querySelector('button[data-action=fullscreen]')?.getAttribute('aria-pressed') === String(want), on, { timeout: 5000, polling: POLL_MS }).catch(() => undefined);
+  await fsReacted(true);
   const fsState = await page.evaluate(() => {
     const canvas = document.querySelector('.stage canvas').getBoundingClientRect();
     const button = document.querySelector('button[data-action=fullscreen]');
@@ -257,7 +266,7 @@ try {
   // fullscreen element the button is unreachable -- that IS the G15 finding, so leave via the API.
   if (fsState.buttonsVisible) await page.click('button[data-action=fullscreen]', { timeout: 5000 });
   else await page.evaluate(() => document.exitFullscreen().catch(() => undefined));
-  await page.waitForFunction(() => document.fullscreenElement === null, null, { timeout: 5000, polling: POLL_MS }).catch(() => undefined);
+  await fsReacted(false);
   await page.click('button[data-action=reset]');
   const afterFullscreen = await image(page);
   const fullscreen = {
