@@ -454,30 +454,56 @@ NOISE_BOUNDS = {
 }
 
 
-def compare(expected, actual, path: str = "$") -> list[str]:
-    """Recursive R2 comparison: numbers within 1e-9 relative (1e-12 absolute floor)."""
+# Cancellation-derived values (approx - exact) / exact with exact = O(lambda): their round-off is
+# delta_lambda / lambda, so they inherit lambda's 1e-9 RELATIVE tolerance as an ABSOLUTE bound. A
+# tolerance relative to the small result (1e-9 * |relError|) sits below LAPACK noise on some CPUs:
+# CI on golhex-3d bc4ea1a (2026-12-01) drifted 6e-12 at cellsPerRadius 32, the size of the split of the
+# D6-degenerate lambda1 pair; main passed the same numpy 2.5.5 (CPU-dependent LAPACK kernels suspected).
+ABS_TOLERANCE_KEYS = {"relativeSplit": 1e-9}
+ABS_TOLERANCE_PREFIX = ("relError", 1e-9)
+# observedOrder = ln(e_c / e_f) / ln(r) of stored inputs that are themselves compared. Propagating the
+# 1e-9 input bound gives at most 9.0e-6 over the committed evidence (worst: verticalRefinement).
+ORDER_TOLERANCE = 1e-5
+
+
+def tolerance(key: str | None, expected: float) -> float:
+    """Allowed |expected - actual| for one number, by the reference size of its round-off."""
+    base = max(1e-12, 1e-9 * abs(expected))
+    if key is None:
+        return base
+    if key in ABS_TOLERANCE_KEYS:
+        return max(base, ABS_TOLERANCE_KEYS[key])
+    if key.startswith(ABS_TOLERANCE_PREFIX[0]):
+        return max(base, ABS_TOLERANCE_PREFIX[1])
+    if key == "observedOrder":
+        return max(base, ORDER_TOLERANCE)
+    return base
+
+
+def compare(expected, actual, path: str = "$", key: str | None = None) -> list[str]:
+    """Recursive R2 comparison: numbers within tolerance(key) (default 1e-9 relative, 1e-12 floor)."""
     problems: list[str] = []
     if isinstance(expected, dict) and isinstance(actual, dict):
         if set(expected) != set(actual):
             problems.append(f"{path}: keys differ {sorted(set(expected) ^ set(actual))}")
-        for key in set(expected) & set(actual):
-            if key in VOLATILE_KEYS:
+        for child in set(expected) & set(actual):
+            if child in VOLATILE_KEYS:
                 continue
-            if key in NOISE_BOUNDS:
-                bound = NOISE_BOUNDS[key]
-                for label, value in (("committed", expected[key]), ("recomputed", actual[key])):
+            if child in NOISE_BOUNDS:
+                bound = NOISE_BOUNDS[child]
+                for label, value in (("committed", expected[child]), ("recomputed", actual[child])):
                     if not abs(value) <= bound:
-                        problems.append(f"{path}.{key}: {label} {value} exceeds noise bound {bound}")
+                        problems.append(f"{path}.{child}: {label} {value} exceeds noise bound {bound}")
                 continue
-            problems += compare(expected[key], actual[key], f"{path}.{key}")
+            problems += compare(expected[child], actual[child], f"{path}.{child}", child)
     elif isinstance(expected, list) and isinstance(actual, list):
         if len(expected) != len(actual):
             problems.append(f"{path}: length {len(expected)} != {len(actual)}")
         for index, (e, a) in enumerate(zip(expected, actual)):
-            problems += compare(e, a, f"{path}[{index}]")
+            problems += compare(e, a, f"{path}[{index}]", key)
     elif isinstance(expected, (int, float)) and isinstance(actual, (int, float)) \
             and not isinstance(expected, bool) and not isinstance(actual, bool):
-        if not abs(expected - actual) <= max(1e-12, 1e-9 * abs(expected)):
+        if not abs(expected - actual) <= tolerance(key, expected):
             problems.append(f"{path}: {expected} != {actual}")
     elif expected != actual:
         problems.append(f"{path}: {expected!r} != {actual!r}")

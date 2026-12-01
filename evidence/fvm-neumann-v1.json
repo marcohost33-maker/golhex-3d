@@ -2,7 +2,7 @@
   "schema": "golhex-3d-fvm-neumann-evidence-v1",
   "issue": "marcohost33-maker/golhex-3d#23",
   "generator": "research/fvm_neumann_oracle.py",
-  "generatorSha256": "6740280ecca9a5fcffd1cad918a185b42062c988e8343ff4bb8601435f6b676f",
+  "generatorSha256": "3c102d07bcd7c0eac1e537ada82e2e1c3b9dfa22aed00d6b9d2bc4736f8a3a0f",
   "provenance": {
     "backend": "CPython + numpy (independent re-implementation, not a TS transpile)",
     "python": "3.13.16",

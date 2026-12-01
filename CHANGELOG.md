@@ -7,6 +7,17 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Orakel-Drift-Toleranz nach Bezugsgroesse** (`research/fvm_neumann_oracle.py`): `relError*`/`relativeSplit`
+  sind Ausloeschungen (Naeherung - exakt)/exakt mit exakt ~ O(lambda); ihr Rundungsfehler ist delta_lambda/lambda,
+  also gilt jetzt 1e-9 absolut statt 1e-9 x |Ergebnis|. `observedOrder` (abgeleitet aus geprueften Feldern) 1e-5
+  absolut, Schranke aus der Evidenz hergeleitet (max 9.0e-6). Anlass: CI auf PR #46 (bc4ea1a) driftete 6e-12 bei
+  `cellsPerRadius` 32 (Groesse wie die Spaltung des D6-entarteten lambda1-Paars; CPU-abhaengige LAPACK-Kernel
+  vermutet, nicht gemessen), `main` bestand mit derselben numpy 2.5.5
+  auf anderer CPU. Neue Diskriminierungspruefung `research/test_fvm_oracle_tolerance.py` (13 Faelle, inkl. NaN und
+  Kontrolle "alte Regel lehnt die CI-Werte ab") im Job `oracle`. Werte der Evidenz unveraendert, nur `generatorSha256`.
+
 ### Added
 
 - **Spielbare Datei v0.2.0: Modus "Wasser"** (ROADMAP-#9, Worker- und Spiel-Anbindung; `docs/WATER.md`,
