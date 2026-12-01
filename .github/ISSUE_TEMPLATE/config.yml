@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Sicherheitsluecke melden (privat)
+    url: https://github.com/marcohost33-maker/golhex-3d/security/advisories/new
+    about: Bitte Sicherheitsluecken nie als oeffentliches Issue melden.

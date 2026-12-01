@@ -40,7 +40,8 @@ Konto, keine Telemetrie im Laufzeitpfad.
 
 - Keine formale Analyse (STRIDE o.ae.), kein Pen-Test.
 - Viewer nur in Chromium geprueft; echte Geraete und andere Browser offen (`todo/README.md`).
-- `SECURITY.md` nennt noch keinen konkreten privaten Meldeweg.
+- `SECURITY.md` nennt GitHubs Private Vulnerability Reporting als Meldeweg; der Weg traegt nur, wenn
+  die Funktion in den Repo-Einstellungen eingeschaltet ist (vor einer Veroeffentlichung pruefen).
 - Supply-Chain der devDependencies wird nur ueber Lockfile und Dependabot gefuehrt.
 
 ## Schutzklassen (5-Tier)

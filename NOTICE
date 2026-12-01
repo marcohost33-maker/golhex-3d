@@ -1,0 +1,8 @@
+GolHex 3D
+Copyright 2026 Coworkerz (marcohost33-maker)
+
+The golden vectors under contracts/ were produced by the HexGol engine
+(https://github.com/marcohost33-maker/HexGol, Apache-2.0).
+
+Builds of the playable file bundle three.js (https://threejs.org),
+Copyright 2010-2026 Three.js Authors, MIT License.
