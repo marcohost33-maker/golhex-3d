@@ -23,7 +23,7 @@ runtime. Status: **pre-release**, documentation mostly in German.
   unabhaengiges numpy-Orakel (`docs/FVM_operator.md`, `docs/FVM_neumann_VV.md`).
 - **Wasser** als opt-in-Adapter: HexGol-`stepWater` bitgleich nachgebaut, geschichtete 3D-Erweiterung mit
   exaktem Masse-Audit (`docs/WATER.md`). Seit v0.2.0 als Modus "Wasser" in der spielbaren Datei (Worker-Engine,
-  aufrechtes Hexfeld mit Schichten als Tiefe, Masse-Audit in jedem Schritt; ADR-005 bleibt PROPOSED). Kein
+  aufrechtes Hexfeld mit Schichten als Tiefe, Masse-Audit in jedem Schritt; ADR-005 ACCEPTED seit 2026-12-01). Kein
   Hydrodynamik-Claim; getrennt vom Repo `wasser-matrix` (IAPWS-95), siehe `docs/WATER.md` "Abgrenzung".
 - **Geometrie:** Zahlenfeld `v2(3n+1)` und Hoehenfeld -> geschlossenes Saeulen-Netz, Surface Nets auf dem
   Prismen-Dual, kombinatorisches Manifold-Gate, exaktes Selbstschnitt-Gate, GLB-Export mit Khronos-Validator
@@ -102,7 +102,7 @@ Jeder Ordner ist ein Prozess mit eigener Betriebsfrage (`00_landkarte/README.md`
 - `ADR/ADR-001-reproduzierbarkeit.md` — R1/R2/R3 + Provenienz + Gate-Stufung.
 - `ADR/ADR-002-prismen-saeulen.md` — Prismen-Saeulen (8 Nachbarn) statt HCP.
 - `ADR/ADR-003-sprache-und-bake.md` — TS-only L0-L1 / WASM ab L2; Surface Nets + Manifold-Gate.
-- `ADR/ADR-005-wasser-modellwahl.md` — Wasser-Modellwahl und Schnittvertrag (PROPOSED).
+- `ADR/ADR-005-wasser-modellwahl.md` — Wasser-Modellwahl und Schnittvertrag (ACCEPTED 2026-12-01).
 - `FVM_operator.md`, `FVM_neumann_VV.md` — 3D-FVM-Laplace, Stabilitaet, Neumann-Rand-V&V.
 - `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze.
 - `L1_FIELD_OBJECT.md` — Zahlenfeld `v2(3n+1)` + Hoehenfeld -> geschlossenes Saeulen-Netz.

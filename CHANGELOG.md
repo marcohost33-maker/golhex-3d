@@ -7,6 +7,11 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **ADR-005 (Wasser-Modellwahl) ACCEPTED** - Marco-Entscheid 2026-12-01 (Merge von #46 als 9d90ee45). Nur Status-
+  zeile; die Promotion ueber den opt-in-Adapter hinaus bleibt ein eigener Marco-Entscheid.
+
 ### Fixed
 
 - **Orakel-Drift-Toleranz nach Bezugsgroesse** (`research/fvm_neumann_oracle.py`): `relError*`/`relativeSplit`
