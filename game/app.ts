@@ -1,10 +1,13 @@
-// GolHex 3D, playable offline file (version from package.json; v0.1.1 since the Codex round on #45 at 0fa0976).
+// GolHex 3D, playable offline file (version from package.json; v0.1.1 since the Codex round on #45 at 0fa0976, v0.2.0 adds the mode "Wasser").
 //
 // Mode "Spiel": HexGol's 16 totalistic hex rules (B/S) on an odd-r board, edge or torus,
 // shown as 3D columns (height = age or state). Every tick runs in a Web Worker through the
 // parity-gated port stepHexGolPlanar() (src/worker/ca-engine.ts); the Golden Vectors come
 // from HexGol's production stepLife(). Mode "Diffusion": the verified FVM diffusion of the
-// L1 viewer, unchanged (src/worker/tick-engine.ts).
+// L1 viewer, unchanged (src/worker/tick-engine.ts). Mode "Wasser" (v0.2.0): HexGol's water rule
+// stepWater as a layered volume, an upright hex sheet with the layers as depth; every tick runs
+// through the parity-gated adapter stepHexGolWaterVolume() (src/worker/water-engine.ts) and is
+// mass-audited exactly. A game automaton, not hydrodynamics (docs/WATER.md, ADR-005).
 //
 // Single-file build: tools/build-game.mjs (hash-only CSP, connect-src 'none', Trusted Types).
 // window.golhexGame is a read-only diagnostics API for the browser gate (tools/game-check.mjs);
@@ -12,17 +15,23 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { HEXGOL_PLANAR_PROFILES, HEXGOL_TOTALISTIC_RULES, type HexGolPlanarBoundary } from '../src/engines/hexgol-planar.js';
+import { HEXGOL_WATER_PROFILES, type HexGolWaterBoundary } from '../src/engines/hexgol-water.js';
 import { referenceTickInit } from '../src/object/reference-scene.js';
 import { createInstanceLayout } from '../src/object/instances.js';
 import { CA_PROTOCOL, CA_SIZES, type CaFrame } from '../src/worker/ca-engine.js';
 import { createGameHandler, type GameReply } from '../src/worker/game-handler.js';
 import { TICK_PROTOCOL, type TickFrame } from '../src/worker/tick-engine.js';
+import { WATER_PROTOCOL, type WaterFrame, type WaterScene, type WaterSceneKind } from '../src/worker/water-engine.js';
 import { boardLayout, columnHeight, pickRay, writeCaInstances, writeFloorInstances, type BoardLayout, type HeightMode } from '../src/view/ca-frame.js';
 import { applyFrame, createInstancedPrisms, createPrismGeometry, framePoints, homeView } from '../src/view/instanced-frame.js';
 import { START_DENSITY, createPointerGate, createTempoClock, startCaBoard } from '../src/view/game-input.js';
+import {
+  depthColumn, depthColumnFilled, pickWater, waterCellPoint, waterCursor, waterHomeView, waterLayout, writeWaterBackplate, writeWaterInstances,
+  type WaterLayout,
+} from '../src/view/water-frame.js';
 
 type WorkerMode = 'worker' | 'main-thread';
-type GameMode = 'ca' | 'fvm';
+type GameMode = 'ca' | 'fvm' | 'water';
 interface Port { post(message: unknown, transfer?: Transferable[]): void; close(): void }
 interface Pending { resolve(reply: GameReply): void; reject(error: Error): void }
 
@@ -98,24 +107,42 @@ const edgeSelect = select('boundary', 'Rand', [['torus', 'Torus (umlaufend)'], [
 const sizeSelect = select('size', 'Grösse', CA_SIZES.map(([r, c]) => [`${r}x${c}`, `${r} × ${c}`] as const));
 const heightSelect = select('height', 'Säulenhöhe', [['age', 'Alter'], ['state', 'Zustand']]);
 const tempoSelect = select('tempo', 'Tempo', TEMPI.map((t) => [String(t), `${t}/s`] as const));
-const modeSelect = select('mode', 'Modus', [['ca', 'Spiel (HexGol-Regeln)'], ['fvm', 'Diffusion (FVM)']]);
+const modeSelect = select('mode', 'Modus', [['ca', 'Spiel (HexGol-Regeln)'], ['water', 'Wasser (HexGol-Regel)'], ['fvm', 'Diffusion (FVM)']]);
+// Mode "Wasser": own controls, shown only in that mode (the CA controls are hidden there).
+const waterEdgeSelect = select('water-boundary', 'Rand', [['edge', 'Becken (Wände)'], ['torus', 'Torus (seitlich umlaufend)']]);
+const waterSizeSelect = select('water-size', 'Grösse', CA_SIZES.map(([r, c]) => [`${r}x${c}`, `${r} × ${c}`] as const));
+const layersSelect = select('layers', 'Schichten', [['1', '1 (eben)'], ['4', '4'], ['8', '8']]);
+const exchangeSelect = select('exchange', 'Schichtausgleich', [['0', '0 (getrennt)'], ['0.0625', '1/16'], ['0.125', '1/8']]);
+const sceneSelect = select('scene', 'Szene', [['drop', 'Tropfen (mittlere Schicht)'], ['dam', 'Dammbruch'], ['random', 'Zufall'], ['empty', 'Leer']]);
+const caFields = [ruleSelect.wrap, edgeSelect.wrap, sizeSelect.wrap, heightSelect.wrap];
+const waterFields = [waterEdgeSelect.wrap, waterSizeSelect.wrap, layersSelect.wrap, exchangeSelect.wrap, sceneSelect.wrap];
+for (const field of waterFields) field.hidden = true;
 sizeSelect.select.value = '24x24';
+waterSizeSelect.select.value = '24x24';
+layersSelect.select.value = '4';
+exchangeSelect.select.value = '0.125';
 tempoSelect.select.value = reducedMotion ? '2' : '10';
 
 const barRun = el('div', 'bar');
 barRun.append(buttons.play, buttons.step, buttons.random, buttons.clear, buttons.paint, tempoSelect.wrap);
 const barSetup = el('div', 'bar');
-barSetup.append(ruleSelect.wrap, edgeSelect.wrap, sizeSelect.wrap, heightSelect.wrap, modeSelect.wrap, buttons.reset, buttons.fullscreen);
+barSetup.append(modeSelect.wrap, ...caFields, ...waterFields, buttons.reset, buttons.fullscreen);
 const status = el('div', 'status');
 const tickLabel = el('span', 'tick', 'Tick 0');
 const popLabel = el('span', '', 'Lebend 0');
 const ruleLabel = el('span');
+const auditLabel = el('span');
 const workerLabel = el('span', 'mode');
-status.append(tickLabel, popLabel, ruleLabel, workerLabel);
+status.append(tickLabel, popLabel, ruleLabel, auditLabel, workerLabel);
 const legend = el('div', 'legend');
 const ramp = el('span', 'ramp');
 ramp.setAttribute('aria-hidden', 'true');
 legend.append(el('span', '', 'Farbe = Alter: jung'), ramp, el('span', '', 'alt (ab 32)'));
+const waterLegend = el('div', 'legend');
+const waterRamp = el('span', 'ramp water');
+waterRamp.setAttribute('aria-hidden', 'true');
+waterLegend.append(el('span', '', 'Farbe und Fläche = Füllstand: wenig'), waterRamp, el('span', '', 'voll'));
+waterLegend.hidden = true;
 const help = el('details', 'help');
 const helpSummary = el('summary', '', 'Kurzhilfe');
 const helpList = el('ul');
@@ -127,13 +154,19 @@ for (const line of [
   'Regeln: B = Geburt bei so vielen lebenden Nachbarn, S = Überleben. Jede Zelle hat 6 Nachbarn. H:B2/S34 ist das klassische Hex-Leben (Carter Bays).',
   'Torus: was rechts hinausläuft, kommt links wieder herein. Rand: ausserhalb ist alles tot.',
   'Säulenhöhe „Alter“: je länger eine Zelle lebt, desto höher (bis 32 Ticks). „Zustand“: alle lebenden Zellen gleich hoch.',
-  'Diffusion: der zweite Modus zeigt die geprüfte Wärmeleitung (FVM) auf einem 12×12-Zahlenfeld, ohne Zeichnen.',
+  'Diffusion: dieser Modus zeigt die geprüfte Wärmeleitung (FVM) auf einem 12×12-Zahlenfeld, ohne Zeichnen.',
+  'Wasser: das Hexfeld steht aufrecht, die Schwerkraft zieht nach unten. Wasser fällt in die zwei unteren Nachbarzellen und gleicht sich in der Reihe aus; die Schichten liegen hintereinander und tauschen über den „Schichtausgleich“ aus.',
+  'Wasser bedienen: Klick oder Tipp füllt eine Zelle durch alle Schichten oder leert sie, „Malen“ zieht Striche. „Zufall“ und „Leeren“ wechseln die Szene. Fläche und Farbe einer Zelle zeigen ihren Füllstand.',
+  'Wasser prüfen: Die Statuszeile zählt, in wie vielen Schritten die exakt nachgerechnete Wassermenge das Rundungsbudget verlassen hat (erwartet: 0), und ob alle Schichten gleich sind.',
 ]) helpList.append(el('li', '', line));
 help.append(helpSummary, helpList, el('p', 'note',
   'Grenzen: Das ist das ebene HexGol-Leben als 3D-Säulen, kein dreidimensionaler Automat. '
-  + 'Jeder Tick läuft durch die Engine, die gegen Golden-Vektoren aus GolHex bitgleich geprüft ist (16 Regeln × Torus/Rand).'));
+  + 'Jeder Tick läuft durch die Engine, die gegen Golden-Vektoren aus GolHex bitgleich geprüft ist (16 Regeln × Torus/Rand).'),
+el('p', 'note',
+  'Grenzen Wasser: ein Spiel-Zellautomat (die Wasserregel aus GolHex, in jeder Schicht bitgleich; der Schichtausgleich ist eine Zutat dieses Programms). '
+  + 'Keine Strömungsphysik, keine Einheiten, keine Kalibrierung, keine Stoffdaten von Wasser.'));
 const footer = el('p', 'note build', `GolHex 3D v${VERSION} · ${__GOLHEX_BUILD__}`);
-root.append(barRun, stage, status, legend, help, barSetup, footer, announcer);
+root.append(barRun, stage, status, legend, waterLegend, help, barSetup, footer, announcer);
 
 function announce(text: string): void {
   announcer.textContent = text;
@@ -175,6 +208,28 @@ let columns: THREE.InstancedMesh | null = null;
 let caFrame: CaFrame | null = null;
 let heightMode: HeightMode = 'age';
 
+// Mode "Wasser": one instance per volume cell plus a static back plate (src/view/water-frame.ts).
+let wLayout: WaterLayout = waterLayout(24, 24, 4);
+let waterMesh: THREE.InstancedMesh | null = null;
+let waterPlate: THREE.InstancedMesh | null = null;
+let waterFrame: WaterFrame | null = null;
+
+function buildWater(rows: number, cols: number, layers: number): void {
+  if (waterPlate) { scene.remove(waterPlate); waterPlate.geometry.dispose(); waterPlate.dispose(); }
+  if (waterMesh) { scene.remove(waterMesh); waterMesh.geometry.dispose(); (waterMesh.material as THREE.Material).dispose(); waterMesh.dispose(); }
+  wLayout = waterLayout(rows, cols, layers);
+  const sheet = rows * cols;
+  waterPlate = new THREE.InstancedMesh(createPrismGeometry(), floorMaterial, sheet);
+  writeWaterBackplate(wLayout, waterPlate.instanceMatrix.array as Float32Array);
+  waterPlate.instanceMatrix.needsUpdate = true;
+  waterPlate.computeBoundingSphere();
+  waterMesh = createInstancedPrisms(sheet * layers);
+  waterPlate.visible = waterMesh.visible = gameMode === 'water'; // a late reply must not show the water over another mode
+  scene.add(waterPlate, waterMesh);
+  if (gameMode === 'water') setCursor(Math.min(cursorIndex, sheet - 1));
+  updateAria();
+}
+
 function buildBoard(rows: number, cols: number): void {
   if (floor) { scene.remove(floor); floor.geometry.dispose(); floor.dispose(); }
   if (columns) { scene.remove(columns); columns.geometry.dispose(); (columns.material as THREE.Material).dispose(); columns.dispose(); }
@@ -189,21 +244,39 @@ function buildBoard(rows: number, cols: number): void {
   // meshes back (Codex P2 on #45): new meshes take the visibility of the current mode.
   floor.visible = columns.visible = gameMode === 'ca';
   scene.add(floor, columns);
-  setCursor(Math.min(cursorIndex, n - 1));
+  if (gameMode !== 'water') setCursor(Math.min(cursorIndex, n - 1));
   updateAria();
 }
 
 let cursorIndex = 0;
 function setCursor(i: number): void {
   cursorIndex = i;
+  if (gameMode === 'water') {
+    // The sheet stands upright: the cursor tile lies in the x/y plane. It sits on what a click at
+    // its centre hits (front-most drawn water of the cell, else its back plate tile), so in the
+    // oblique view it marks the cell that click would edit (second reading 2026-11-27, B3).
+    const b = wLayout.board;
+    const { point, level } = waterCursor(wLayout, drawnWater(), i);
+    cursor.rotation.set(Math.PI / 2, 0, 0);
+    cursor.position.set(point[0], point[1], point[2] + 0.01);
+    cursor.scale.set(b.edge * 0.98, 0.06, b.edge * 0.98 * Math.max(level, 0.3));
+    return;
+  }
+  cursor.rotation.set(0, 0, 0);
   cursor.position.set(layout.centres[i * 2]!, 0.01, layout.centres[i * 2 + 1]!);
   cursor.scale.set(layout.edge * 0.98, 0.06, layout.edge * 0.98);
 }
 
+/** Rows and columns of the grid the cell cursor moves on in the current mode. */
+const grid = (): { rows: number; cols: number } => (gameMode === 'water' ? wLayout.board : layout);
+const massText = (mass: number): string => mass.toFixed(3);
+
 function updateAria(): void {
   const what = gameMode === 'ca'
     ? `Spielfeld ${layout.rows} × ${layout.cols} Hexzellen, ${caFrame?.population ?? 0} lebend, Tick ${caFrame?.tick ?? 0}. Säulen sind lebende Zellen. Pfeiltasten bewegen den Zellcursor, Eingabe schaltet die Zelle.`
-    : `Diffusion: 144 Hexsäulen, Höhe und Farbe zeigen den Feldwert.`;
+    : gameMode === 'water'
+      ? `Wasser: aufrechtes Hexfeld ${wLayout.board.rows} × ${wLayout.board.cols}, ${wLayout.layers} Schichten hintereinander, Wassermenge ${massText(waterFrame?.massFloat64 ?? 0)}, Tick ${waterFrame?.tick ?? 0}. Fläche und Farbe zeigen den Füllstand. Pfeiltasten bewegen den Zellcursor, Eingabe füllt oder leert die Zelle.`
+      : `Diffusion: 144 Hexsäulen, Höhe und Farbe zeigen den Feldwert.`;
   canvas.setAttribute('aria-label', `3D-Ansicht. ${what} Ziehen dreht, Mausrad zoomt.`);
 }
 
@@ -217,6 +290,9 @@ let gameMode: GameMode = 'ca';
 let paint = false;
 let tempo = Number(tempoSelect.select.value);
 let randomSeed = 1;
+let waterSeed = 0;
+// Each mode keeps its own cell cursor (a 32x32 Spiel cursor must not come back clamped to a 16x16 water sheet).
+const savedCursor: Record<GameMode, number> = { ca: 0, water: 0, fvm: 0 };
 const pending = new Map<number, Pending>();
 let resolveFirstFrame!: () => void;
 const firstFrame = new Promise<void>((resolve) => { resolveFirstFrame = resolve; });
@@ -255,7 +331,7 @@ function boardPoints(): THREE.Vector3[] {
 }
 
 function setHome(): void {
-  const view = homeView(gameMode === 'ca' ? boardPoints() : fvmHome, FOV, camera.aspect);
+  const view = gameMode === 'water' ? waterHomeView(wLayout, FOV, camera.aspect) : homeView(gameMode === 'ca' ? boardPoints() : fvmHome, FOV, camera.aspect);
   camera.position.set(...view.position);
   controls.target.set(...view.target);
   controls.update();
@@ -295,6 +371,42 @@ function onCaFrame(frame: CaFrame): void {
   }
 }
 
+const waterProfileId = (boundary: HexGolWaterBoundary): string => HEXGOL_WATER_PROFILES.find((p) => p.boundary === boundary)!.id;
+const currentWaterProfileId = (): string => waterProfileId(waterEdgeSelect.select.value as HexGolWaterBoundary);
+const currentWaterSize = (): [number, number] => waterSizeSelect.select.value.split('x').map(Number) as [number, number];
+const exchangeText = (c: number): string => (c === 0 ? '0' : `1/${Math.round(1 / c)}`);
+
+function drawWater(): void {
+  if (!waterFrame || !waterMesh) return;
+  writeWaterInstances(wLayout, waterFrame.water, waterMesh.instanceMatrix.array as Float32Array, waterMesh.instanceColor!.array as Float32Array);
+  waterMesh.instanceMatrix.needsUpdate = true;
+  waterMesh.instanceColor!.needsUpdate = true;
+  waterMesh.computeBoundingSphere();
+}
+
+function waterLabels(frame: WaterFrame): void {
+  tick = frame.tick;
+  tickLabel.textContent = `Tick ${frame.tick}`;
+  popLabel.textContent = `Wassermenge ${massText(frame.massFloat64)}`;
+  const row = HEXGOL_WATER_PROFILES.find((p) => p.id === frame.profileId);
+  ruleLabel.textContent = `Wasser · ${row?.boundary === 'torus' ? 'Torus' : 'Becken'} · ${frame.layers} ${frame.layers === 1 ? 'Schicht' : 'Schichten'} · Ausgleich ${exchangeText(frame.layerExchange)}`;
+  const a = frame.audit;
+  auditLabel.textContent = `Mengen-Audit: ${a.steps} Schritte, ${a.outsideBudget} ausserhalb des Rundungsbudgets`
+    + (frame.layers > 1 ? ` · Schichten ${frame.layersIdentical ? 'gleich' : 'verschieden'}` : '');
+  updateAria();
+}
+
+function onWaterFrame(frame: WaterFrame): void {
+  const b = wLayout.board;
+  if (!waterMesh || frame.rows !== b.rows || frame.cols !== b.cols || frame.layers !== wLayout.layers) buildWater(frame.rows, frame.cols, frame.layers);
+  waterFrame = frame;
+  drawWater();
+  if (gameMode === 'water') {
+    waterLabels(frame);
+    setCursor(cursorIndex); // the cursor follows the water level of its cell
+  }
+}
+
 function onFvmFrame(frame: TickFrame): void {
   applyFrame(fvmMesh, frame);
   if (gameMode === 'fvm') {
@@ -321,6 +433,7 @@ function onReply(reply: GameReply): void {
     return;
   }
   if (reply.type === 'ca-frame') onCaFrame(reply);
+  else if (reply.type === 'water-frame') onWaterFrame(reply);
   else onFvmFrame(reply);
   if (!homeSet) setHome();
   render();
@@ -401,6 +514,7 @@ function request(message: Record<string, unknown>, transfer: Transferable[] = []
 const quiet = (promise: Promise<unknown>): void => { promise.catch(() => undefined); }; // errors are shown in the UI
 const ca = (message: Record<string, unknown>, transfer: Transferable[] = []): Promise<GameReply> => request({ ...message, protocol: CA_PROTOCOL }, transfer);
 const fvm = (message: Record<string, unknown>, transfer: Transferable[] = []): Promise<GameReply> => request({ ...message, protocol: TICK_PROTOCOL }, transfer);
+const water = (message: Record<string, unknown>, transfer: Transferable[] = []): Promise<GameReply> => request({ ...message, protocol: WATER_PROTOCOL }, transfer);
 
 // Board and random fill in ONE init message (Codex P2 on #45): see startCaBoard(). While a
 // start is in flight the visible board (and its layout) is the old one, so cell edits computed
@@ -415,13 +529,31 @@ async function startCa(randomize: boolean): Promise<void> {
     startsInFlight -= 1;
   }
 }
+// Volume and start filling in ONE init message, like the CA board; edits computed from the old
+// layout are dropped while a start is in flight.
+const currentScene = (): WaterScene => {
+  const kind = sceneSelect.select.value as WaterSceneKind;
+  return kind === 'random' ? { kind, seed: waterSeed } : { kind };
+};
+async function startWater(): Promise<void> {
+  const [rows, cols] = currentWaterSize();
+  startsInFlight += 1;
+  try {
+    await water({
+      type: 'init', profileId: currentWaterProfileId(), rows, cols, layers: Number(layersSelect.select.value),
+      layerExchange: Number(exchangeSelect.select.value), scene: currentScene(),
+    });
+  } finally {
+    startsInFlight -= 1;
+  }
+}
 function startFvm(): Promise<GameReply> {
   const heights = Float64Array.from(fvmInit.heights);
   return fvm({ type: 'init', init: { ...fvmInit, heights } }, [heights.buffer]);
 }
 
 function advance(steps: number): Promise<GameReply> {
-  return gameMode === 'ca' ? ca({ type: 'advance', steps }) : fvm({ type: 'advance', steps });
+  return gameMode === 'ca' ? ca({ type: 'advance', steps }) : gameMode === 'water' ? water({ type: 'advance', steps }) : fvm({ type: 'advance', steps });
 }
 
 // ---------------------------------------------------------------- loop with tempo
@@ -445,12 +577,26 @@ function togglePlay(): void {
 function stepOnce(): void {
   if (!busy()) quiet(advance(1).then(() => announce(`Tick ${tick}`)));
 }
+function setWaterScene(kind: WaterSceneKind): void {
+  setPlaying(false);
+  sceneSelect.select.value = kind;
+  if (kind === 'random') waterSeed = (waterSeed % 0xffff_fffe) + 1;
+  const said = kind === 'random' ? `Zufallsszene ${waterSeed}` : kind === 'empty' ? 'Becken geleert' : kind === 'dam' ? 'Szene Dammbruch' : 'Szene Tropfen';
+  // Until the new scene arrived the drawn volume is the old one: a click would be judged
+  // ("filled or not") against it, so cell edits are dropped meanwhile, as during a board start.
+  startsInFlight += 1;
+  quiet(water({ type: 'scene', scene: currentScene() })
+    .then(() => announce(`${said}: Wassermenge ${massText(waterFrame?.massFloat64 ?? 0)}`))
+    .finally(() => { startsInFlight -= 1; }));
+}
 function randomize(): void {
+  if (gameMode === 'water') { setWaterScene('random'); return; }
   if (gameMode !== 'ca') return;
   randomSeed = (randomSeed % 0xffff_fffe) + 1;
   quiet(ca({ type: 'random', seed: randomSeed, density: START_DENSITY }).then(() => announce(`Zufallsfeld ${randomSeed}: ${caFrame?.population ?? 0} lebende Zellen`)));
 }
 function clearBoard(): void {
+  if (gameMode === 'water') { setWaterScene('empty'); return; }
   if (gameMode !== 'ca') return;
   setPlaying(false);
   quiet(ca({ type: 'clear' }).then(() => announce('Feld geleert')));
@@ -460,7 +606,7 @@ function setPaint(on: boolean): void {
   buttons.paint.setAttribute('aria-pressed', String(on));
   buttons.paint.textContent = on ? 'Malen: an' : 'Malen';
   controls.enableRotate = !on; // painting uses the primary pointer; rotate again when off
-  announce(on ? 'Malen an: ziehen setzt oder löscht Zellen' : 'Malen aus: ziehen dreht die Ansicht');
+  announce(on ? (gameMode === 'water' ? 'Malen an: ziehen füllt oder leert Zellen' : 'Malen an: ziehen setzt oder löscht Zellen') : 'Malen aus: ziehen dreht die Ansicht');
 }
 function setHeightMode(mode: HeightMode): void {
   heightMode = mode;
@@ -477,22 +623,46 @@ function setTempo(value: number): void {
 function setGameMode(mode: GameMode): void {
   if (mode === gameMode) return;
   setPlaying(false);
+  savedCursor[gameMode] = cursorIndex;
+  cursorIndex = savedCursor[mode];
   gameMode = mode;
   modeSelect.select.value = mode;
   const isCa = mode === 'ca';
-  fvmMesh.visible = !isCa;
+  const isWater = mode === 'water';
+  fvmMesh.visible = mode === 'fvm';
   if (floor) floor.visible = isCa;
   if (columns) columns.visible = isCa;
+  if (waterPlate) waterPlate.visible = isWater;
+  if (waterMesh) waterMesh.visible = isWater;
   cursor.visible = false;
-  for (const node of [buttons.random, buttons.clear, buttons.paint, ruleSelect.select, edgeSelect.select, sizeSelect.select, heightSelect.select]) node.disabled = !isCa;
+  for (const node of [buttons.random, buttons.clear, buttons.paint]) node.disabled = mode === 'fvm';
+  for (const node of [ruleSelect.select, edgeSelect.select, sizeSelect.select, heightSelect.select]) node.disabled = !isCa;
+  for (const field of caFields) field.hidden = isWater;
+  for (const field of waterFields) field.hidden = !isWater;
   legend.hidden = !isCa;
-  if (!isCa && paint) setPaint(false);
+  waterLegend.hidden = !isWater;
+  auditLabel.textContent = '';
+  if (mode === 'fvm' && paint) setPaint(false);
   homeSet = false;
   if (isCa) {
+    setCursor(Math.min(cursorIndex, layout.rows * layout.cols - 1));
     setHome();
     if (caFrame) onCaFrame(caFrame);
     render();
     announce('Modus Spiel');
+  } else if (isWater) {
+    setCursor(Math.min(cursorIndex, wLayout.board.rows * wLayout.board.cols - 1));
+    if (waterFrame) {
+      // The volume is kept across mode switches (like the CA board).
+      setHome();
+      waterLabels(waterFrame);
+      render();
+      announce('Modus Wasser');
+    } else {
+      popLabel.textContent = '';
+      ruleLabel.textContent = 'Wasser';
+      quiet(startWater().then(() => { if (gameMode !== 'water') return; setHome(); render(); announce('Modus Wasser'); }));
+    }
   } else {
     popLabel.textContent = '';
     ruleLabel.textContent = 'FVM-Diffusion, Zahlenfeld 12 × 12';
@@ -522,6 +692,25 @@ sizeSelect.select.addEventListener('change', () => {
 heightSelect.select.addEventListener('change', () => setHeightMode(heightSelect.select.value as HeightMode));
 tempoSelect.select.addEventListener('change', () => setTempo(Number(tempoSelect.select.value)));
 modeSelect.select.addEventListener('change', () => setGameMode(modeSelect.select.value as GameMode));
+waterEdgeSelect.select.addEventListener('change', () => {
+  quiet(water({ type: 'profile', profileId: currentWaterProfileId() }).then(() => announce(`Rand: ${waterEdgeSelect.select.selectedOptions[0]?.textContent ?? ''}`)));
+});
+exchangeSelect.select.addEventListener('change', () => {
+  quiet(water({ type: 'exchange', layerExchange: Number(exchangeSelect.select.value) }).then(() => announce(`Schichtausgleich ${exchangeText(Number(exchangeSelect.select.value))}`)));
+});
+sceneSelect.select.addEventListener('change', () => setWaterScene(sceneSelect.select.value as WaterSceneKind));
+for (const s of [waterSizeSelect.select, layersSelect.select]) {
+  s.addEventListener('change', () => {
+    setPlaying(false);
+    homeSet = false;
+    quiet(startWater().then(() => {
+      if (gameMode !== 'water') return;
+      setHome();
+      render();
+      announce(`Wasser ${wLayout.board.rows} × ${wLayout.board.cols}, ${wLayout.layers} ${wLayout.layers === 1 ? 'Schicht' : 'Schichten'}`);
+    }));
+  });
+}
 controls.addEventListener('change', render);
 new ResizeObserver(resize).observe(stage);
 
@@ -534,13 +723,28 @@ function cellAt(clientX: number, clientY: number): number {
   const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const { origin: o, direction: d } = raycaster.ray;
+  if (gameMode === 'water') return pickWater(wLayout, [o.x, o.y, o.z], [d.x, d.y, d.z], drawnWater());
   const drawn = caFrame && caFrame.rows === layout.rows && caFrame.cols === layout.cols ? caFrame : null;
   return pickRay(layout, [o.x, o.y, o.z], [d.x, d.y, d.z], drawn, heightMode, COLUMN_MAX);
 }
+/** The water levels as drawn, or null while the frame does not match the layout. */
+function drawnWater(): Float32Array | null {
+  const b = wLayout.board;
+  return waterFrame && waterFrame.rows === b.rows && waterFrame.cols === b.cols && waterFrame.layers === wLayout.layers ? waterFrame.water : null;
+}
+/** Whether a cell counts as "on": a living cell, or a sheet cell at least half full over its depth. */
+function cellOn(i: number): boolean {
+  if (gameMode === 'water') { const w = drawnWater(); return w !== null && depthColumnFilled(wLayout, w, i); }
+  return caFrame !== null && caFrame.col[i] !== 0;
+}
+const hasFrame = (): boolean => (gameMode === 'water' ? drawnWater() !== null : caFrame !== null);
+const onOff = (value: 0 | 1): string => (gameMode === 'water' ? (value === 1 ? 'gefüllt' : 'leer') : (value === 1 ? 'lebend' : 'leer'));
 /** Sends a cell edit; false (nothing sent) while a board start is in flight (stale layout). */
 function edit(cells: number[], value: 0 | 1): boolean {
   if (cells.length === 0 || startsInFlight > 0) return false;
-  quiet(ca({ type: 'edit', cells, value }));
+  // Water: an edit fills or empties the sheet cell through every layer (what is clicked is a column of depth).
+  if (gameMode === 'water') quiet(water({ type: 'pour', cells: cells.flatMap((i) => depthColumn(wLayout, i)), value }));
+  else quiet(ca({ type: 'edit', cells, value }));
   return true;
 }
 interface Stroke { id: number; x: number; y: number; value: 0 | 1 | null; seen: Set<number>; moved: boolean }
@@ -553,12 +757,12 @@ window.addEventListener('pointerup', (e) => pointerGate.up(e.pointerId));
 window.addEventListener('pointercancel', (e) => pointerGate.up(e.pointerId));
 canvas.addEventListener('pointerdown', (e) => {
   if (!pointerGate.down(e.pointerId)) { stroke = null; return; }
-  if (gameMode !== 'ca' || (e.pointerType === 'mouse' && e.button !== 0) || stroke !== null) return;
+  if (gameMode === 'fvm' || (e.pointerType === 'mouse' && e.button !== 0) || stroke !== null) return;
   stroke = { id: e.pointerId, x: e.clientX, y: e.clientY, value: null, seen: new Set(), moved: false };
   if (paint) {
     const i = cellAt(e.clientX, e.clientY);
-    if (i >= 0 && caFrame) {
-      stroke.value = caFrame.col[i] !== 0 ? 0 : 1;
+    if (i >= 0 && hasFrame()) {
+      stroke.value = cellOn(i) ? 0 : 1;
       if (edit([i], stroke.value)) stroke.seen.add(i);
     }
     canvas.setPointerCapture(e.pointerId);
@@ -570,7 +774,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (!paint || stroke.value === null) {
     if (paint && stroke.value === null) {
       const i = cellAt(e.clientX, e.clientY);
-      if (i >= 0 && caFrame) { stroke.value = caFrame.col[i] !== 0 ? 0 : 1; if (edit([i], stroke.value)) stroke.seen.add(i); }
+      if (i >= 0 && hasFrame()) { stroke.value = cellOn(i) ? 0 : 1; if (edit([i], stroke.value)) stroke.seen.add(i); }
     }
     return;
   }
@@ -583,18 +787,18 @@ function endStroke(e: PointerEvent, cancelled: boolean): void {
   stroke = null;
   if (cancelled) return;
   if (paint) {
-    if (s.seen.size > 0) announce(`${s.seen.size} Zellen ${s.value === 1 ? 'gesetzt' : 'gelöscht'}`);
+    if (s.seen.size > 0) announce(`${s.seen.size} Zellen ${gameMode === 'water' ? (s.value === 1 ? 'gefüllt' : 'geleert') : (s.value === 1 ? 'gesetzt' : 'gelöscht')}`);
     return;
   }
   // View mode: a still tap toggles one cell; a moved pointer was a rotation. No time limit:
   // a busy main thread (slow device) must not turn a tap into nothing (first gate run, G4).
   if (!s.moved) {
     const i = cellAt(e.clientX, e.clientY);
-    if (i >= 0 && caFrame) {
-      const value = caFrame.col[i] !== 0 ? 0 : 1;
+    if (i >= 0 && hasFrame()) {
+      const value = cellOn(i) ? 0 : 1;
       if (!edit([i], value)) { announce('Feld wird neu aufgebaut, bitte erneut tippen'); return; }
       setCursor(i);
-      announce(`Reihe ${Math.floor(i / layout.cols) + 1}, Spalte ${(i % layout.cols) + 1}: ${value === 1 ? 'lebend' : 'leer'}`);
+      announce(`Reihe ${Math.floor(i / grid().cols) + 1}, Spalte ${(i % grid().cols) + 1}: ${onOff(value)}`);
     }
   }
 }
@@ -607,27 +811,28 @@ const typing = (target: EventTarget | null): boolean =>
 document.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || typing(e.target)) return;
   const onButton = e.target instanceof HTMLButtonElement || (e.target instanceof HTMLElement && e.target.tagName === 'SUMMARY');
-  if (e.target === canvas && gameMode === 'ca') {
-    const r = Math.floor(cursorIndex / layout.cols);
-    const c = cursorIndex % layout.cols;
+  if (e.target === canvas && gameMode !== 'fvm') {
+    const { rows: gridRows, cols: gridCols } = grid();
+    const r = Math.floor(cursorIndex / gridCols);
+    const c = cursorIndex % gridCols;
     const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     const move = moves[e.key];
     if (move) {
       e.preventDefault();
-      const nr = Math.min(layout.rows - 1, Math.max(0, r + move[0]));
-      const nc = Math.min(layout.cols - 1, Math.max(0, c + move[1]));
-      setCursor(nr * layout.cols + nc);
+      const nr = Math.min(gridRows - 1, Math.max(0, r + move[0]));
+      const nc = Math.min(gridCols - 1, Math.max(0, c + move[1]));
+      setCursor(nr * gridCols + nc);
       cursor.visible = true;
       render();
-      announce(`Reihe ${nr + 1}, Spalte ${nc + 1}: ${caFrame?.col[cursorIndex] ? 'lebend' : 'leer'}`);
+      announce(`Reihe ${nr + 1}, Spalte ${nc + 1}: ${onOff(cellOn(cursorIndex) ? 1 : 0)}`);
       return;
     }
     if (e.key === 'Enter') {
       e.preventDefault();
-      const value = caFrame?.col[cursorIndex] ? 0 : 1;
+      const value = cellOn(cursorIndex) ? 0 : 1;
       cursor.visible = true;
       if (!edit([cursorIndex], value)) { announce('Feld wird neu aufgebaut, bitte erneut versuchen'); return; }
-      announce(`Reihe ${r + 1}, Spalte ${c + 1}: ${value === 1 ? 'lebend' : 'leer'}`);
+      announce(`Reihe ${r + 1}, Spalte ${c + 1}: ${onOff(value)}`);
       return;
     }
   }
@@ -637,14 +842,14 @@ document.addEventListener('keydown', (e) => {
     case 'n': case 'N': stepOnce(); break;
     case 'r': case 'R': randomize(); break;
     case 'c': case 'C': clearBoard(); break;
-    case 'm': case 'M': if (gameMode === 'ca') setPaint(!paint); break;
+    case 'm': case 'M': if (gameMode !== 'fvm') setPaint(!paint); break;
     case 'h': case 'H': if (gameMode === 'ca') setHeightMode(heightMode === 'age' ? 'state' : 'age'); break;
     case '+': { const i = TEMPI.indexOf(tempo as (typeof TEMPI)[number]); setTempo(TEMPI[Math.min(TEMPI.length - 1, i + 1)]!); break; }
     case '-': { const i = TEMPI.indexOf(tempo as (typeof TEMPI)[number]); setTempo(TEMPI[Math.max(0, i - 1)]!); break; }
     default: break;
   }
 });
-canvas.addEventListener('focus', () => { if (gameMode === 'ca') { cursor.visible = true; render(); } });
+canvas.addEventListener('focus', () => { if (gameMode !== 'fvm') { cursor.visible = true; render(); } });
 canvas.addEventListener('blur', () => { cursor.visible = false; render(); });
 
 // ---------------------------------------------------------------- context loss
@@ -655,7 +860,7 @@ canvas.addEventListener('webglcontextlost', () => {
 });
 canvas.addEventListener('webglcontextrestored', () => {
   contextLost = false;
-  for (const mesh of [fvmMesh, columns, floor]) {
+  for (const mesh of [fvmMesh, columns, floor, waterMesh, waterPlate]) {
     if (!mesh) continue;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -716,9 +921,28 @@ Object.defineProperty(window, 'golhexGame', {
     /** Loads an explicit board (0/1 per cell) under an evidenced profile; resolves after the frame arrived. */
     load: (profileId: string, rows: number, cols: number, live: number[]) =>
       ca({ type: 'init', profileId, rows, cols, live: Uint8Array.from(live) }).then(() => undefined),
+    /** Loads explicit water levels (binary32 bit patterns per volume cell) under an evidenced row; resolves after the frame arrived. */
+    loadWater: (profileId: string, rows: number, cols: number, layers: number, layerExchange: number, bits: number[]) =>
+      water({ type: 'init', profileId, rows, cols, layers, layerExchange, water: new Float32Array(Uint32Array.from(bits).buffer) }).then(() => undefined),
+    /** Copy of the water state as bit patterns (for per-tick parity checks against the contract). */
+    waterState: () => (waterFrame
+      ? { tick: waterFrame.tick, profileId: waterFrame.profileId, rows: waterFrame.rows, cols: waterFrame.cols, layers: waterFrame.layers,
+        layerExchange: waterFrame.layerExchange, massFloat64: waterFrame.massFloat64, layersIdentical: waterFrame.layersIdentical,
+        diagnostics: { ...waterFrame.diagnostics }, audit: { ...waterFrame.audit },
+        wBits: Array.from(new Uint32Array(waterFrame.water.buffer, waterFrame.water.byteOffset, waterFrame.water.length)) }
+      : null),
     advance: (steps: number) => advance(steps).then(() => undefined),
-    /** Screen point of cell i's visible top (column top if alive, floor otherwise); picking is by visible geometry. */
+    /**
+     * Screen point of cell i's visible top (column top if alive, floor otherwise); picking is by visible geometry.
+     * Water: the centre of the cell's front-most drawn water (else its back plate tile). From an oblique view
+     * water of ANOTHER cell in a layer in front can cover that point; the gates use it on volumes where it cannot.
+     */
     cellClientPoint: (i: number) => {
+      if (gameMode === 'water') {
+        const v = new THREE.Vector3(...waterCellPoint(wLayout, drawnWater(), i)).project(camera);
+        const rect = canvas.getBoundingClientRect();
+        return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
+      }
       const y = caFrame && caFrame.col[i] ? columnHeight(true, caFrame.age[i] ?? 0, heightMode, COLUMN_MAX) : 0;
       const v = new THREE.Vector3(layout.centres[i * 2]!, y, layout.centres[i * 2 + 1]!).project(camera);
       const rect = canvas.getBoundingClientRect();
@@ -737,6 +961,15 @@ Object.defineProperty(window, 'golhexGame', {
       col: caFrame ? Array.from(caFrame.col) : [], age: caFrame ? Array.from(caFrame.age) : [],
       columnMatrices: columns ? Array.from(columns.instanceMatrix.array) : [],
       fvmMatrices: Array.from(fvmMesh.instanceMatrix.array),
+      waterTick: waterFrame?.tick ?? 0, waterRows: waterFrame?.rows ?? 0, waterCols: waterFrame?.cols ?? 0, waterLayers: waterFrame?.layers ?? 0,
+      waterProfileId: waterFrame?.profileId ?? '', waterExchange: waterFrame?.layerExchange ?? 0, waterMass: waterFrame?.massFloat64 ?? 0,
+      waterSeed, waterScene: sceneSelect.select.value, waterAudit: waterFrame ? { ...waterFrame.audit } : null,
+      waterLayersIdentical: waterFrame?.layersIdentical ?? null,
+      waterVisible: waterMesh?.visible ?? false, columnsVisible: columns?.visible ?? false,
+      plateVisible: waterPlate?.visible ?? false, floorVisible: floor?.visible ?? false, fvmVisible: fvmMesh.visible,
+      cursorUpright: cursor.rotation.x !== 0, cursorPosition: cursor.position.toArray(),
+      legendShown: !legend.hidden, waterLegendShown: !waterLegend.hidden, startsInFlight,
+      waterMatrices: waterMesh ? Array.from(waterMesh.instanceMatrix.array) : [],
       memory: { ...renderer.info.memory },
     }),
   }),

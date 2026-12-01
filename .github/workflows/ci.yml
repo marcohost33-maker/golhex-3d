@@ -25,6 +25,11 @@ jobs:
       # The offline viewer HTML is byte-reproducible from the commit (pin: evidence/view/viewer-build.json).
       - run: npm run build:viewer:check
       - run: npm run build:game:check
+      # Mutation probe for the water mode of the playable file (worker engine and view): 61 mutants,
+      # each compiled in a temporary copy and run against tests/water-engine and tests/water-frame;
+      # fails if a mutant survives or a mutation no longer applies. About 1-2 minutes.
+      - name: Water-mode mutation probe (engine and view)
+        run: node tools/water-game-mutation-probe.mjs
       # Committed exact-oracle fixture == fresh run of its generator (ENG06 R11).
       - run: python3 -I evidence/fvm-exact/exact_oracle.py --check evidence/fvm-exact/exact-oracle-vectors.json
 

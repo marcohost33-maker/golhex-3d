@@ -1,6 +1,6 @@
 # ROADMAP — golhex-3d (`ENG-06`)
 
-Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-11-19 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
+Status: **M1 aktiv** (M0 abgeschlossen; M2-#8 und M3-#11..#13 weitgehend umgesetzt, siehe je Ticket) · Stand 2026-11-27 · Basis: cwzl-Analyse Roadmap v0.1 (advisory), CONCEPT v0.1
 Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cert.
 
 > **Nummerierungs-Hinweis:** `#1-#17` sind ROADMAP-Ticket-Nummern, KEINE GitHub-Issue-Nummern.
@@ -102,7 +102,16 @@ Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cer
     **Offen:** Ratifizierung der Modellwahl (ADR-005: Schwerkraft im Blatt, nicht entlang der
     Saeulenachse) = Marco; z-Schwerkraft-Modell (R02-Forschung) ist `NOT_EQUIVALENT` zur 2D-Engine und
     braucht einen eigenen Vertrag; Vertrags-Pins stehen auf dem HexGol-#227-Merge-Commit `420c7e0`;
-    Viewer-/Worker-Anbindung; Rundungsbudget maschinell pruefen. Keine Hydrodynamik-Aussage.
+    Rundungsbudget maschinell pruefen. Keine Hydrodynamik-Aussage.
+  - **Worker- und Spiel-Anbindung umgesetzt (2026-11-27, `docs/WATER.md`, `docs/VIEWER.md`):** Modus "Wasser"
+    der spielbaren Datei v0.2.0. Wasser-Engine im Worker (`src/worker/water-engine.ts`, Protokoll
+    `golhex-water-protocol-v1`), jeder Tick durch den Adapter und in jedem Schritt exakt masse-auditiert;
+    Ansicht als aufrechtes Hexfeld mit Schichten als Tiefe (`src/view/water-frame.ts`). Node: beide
+    Vertragszeilen ueber das Protokoll bitgleich, Schnittparitaet, Negativkontrollen (31 Tests);
+    Mutationsprobe 61/61 (`tools/water-game-mutation-probe.mjs`); unabhaengige Zweitlesung ohne schweren
+    Befund, ihre Befunde behoben; Browser-Gate W1-W12 gruen
+    (`evidence/game/game-browser-chromium.json`). Opt-in, `step()` bleibt PLACEHOLDER, ADR-005 bleibt
+    PROPOSED. **Offen:** Sicht-Gate und Blickrichtung (Marco), Geraetetest.
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
   identische Event-Liste -> identischer Hash; Ergebnis-Labels sensitive/unstable/stochastic
   (nicht "Chaos"-Behauptung).

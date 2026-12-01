@@ -66,3 +66,8 @@ Archiv- und Viewer-Pruefwerkzeuge aus R03 sind ein eigenes Thema und hier nicht 
 - Wer Wasser entlang der Saeulenachse will (Objekt "fuellt sich von unten"), braucht Option B oder D mit
   eigenem ADR, eigenem Vertrag und dem Status `NOT_EQUIVALENT` zur 2D-Engine.
 - Die Blickrichtung im Viewer ist offen: Bei Option A steht das Hexfeld senkrecht.
+  **Vorschlag umgesetzt 2026-11-27** (spielbare Datei v0.2.0, Modus "Wasser", `docs/WATER.md`): aufrechtes
+  Hexfeld, Reihe 0 oben, Schichten als Tiefe, Zellen von unten gefuellt gezeichnet. Der Modus ist opt-in
+  und aendert den Status dieses ADR nicht; Ratifizierung der Modellwahl und Sicht-Gate bleiben bei Marco.
+- Abgrenzung: Option A ist ein Spiel-Zellautomat. Die Thermodynamik realen Wassers liegt im getrennten
+  Repo `wasser-matrix` (IAPWS-95) und wird hier weder verwendet noch behauptet (`docs/WATER.md`, "Abgrenzung").

@@ -22,7 +22,9 @@ runtime. Status: **pre-release**, documentation mostly in German.
   Praedikat, exakte binary64-Masse- und Energie-Audits, Isotropie- und Neumann-Rand-V&V gegen ein
   unabhaengiges numpy-Orakel (`docs/FVM_operator.md`, `docs/FVM_neumann_VV.md`).
 - **Wasser** als opt-in-Adapter: HexGol-`stepWater` bitgleich nachgebaut, geschichtete 3D-Erweiterung mit
-  exaktem Masse-Audit (`docs/WATER.md`). Kein Hydrodynamik-Claim.
+  exaktem Masse-Audit (`docs/WATER.md`). Seit v0.2.0 als Modus "Wasser" in der spielbaren Datei (Worker-Engine,
+  aufrechtes Hexfeld mit Schichten als Tiefe, Masse-Audit in jedem Schritt; ADR-005 bleibt PROPOSED). Kein
+  Hydrodynamik-Claim; getrennt vom Repo `wasser-matrix` (IAPWS-95), siehe `docs/WATER.md` "Abgrenzung".
 - **Geometrie:** Zahlenfeld `v2(3n+1)` und Hoehenfeld -> geschlossenes Saeulen-Netz, Surface Nets auf dem
   Prismen-Dual, kombinatorisches Manifold-Gate, exaktes Selbstschnitt-Gate, GLB-Export mit Khronos-Validator
   (`docs/L1_FIELD_OBJECT.md`, `docs/SURFACE_NETS.md`).
@@ -53,7 +55,7 @@ gepinnten Playwright-Version; `GOLHEX_CHROMIUM=/pfad/zu/chrome` setzt ein andere
 
 Stand 2026-12-01, Details in `docs/ROADMAP.md`, offene Faeden in `todo/README.md`.
 
-- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Version im Spiel: 0.1.1.
+- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Version im Spiel: 0.2.0.
 - **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004). **M1:** Paritaetsvertrag HexGol Golden Vector
   v1-v3 (ROADMAP-#5, `docs/HEXGOL_PLANAR_PARITY_V1.md`, `..._V2.md`), Zahlen-/Hoehenfeld (ROADMAP-#6/#7),
   Three.js-Renderer als Offline-Einzeldatei (ROADMAP-#4/#6, `docs/VIEWER.md`). Offen: Sicht-Gate des Viewers.
@@ -105,7 +107,7 @@ Jeder Ordner ist ein Prozess mit eigener Betriebsfrage (`00_landkarte/README.md`
 - `SURFACE_NETS.md` — Iso-Flaeche auf dem Prismen-Dual, Manifold-Beweisskizze.
 - `L1_FIELD_OBJECT.md` — Zahlenfeld `v2(3n+1)` + Hoehenfeld -> geschlossenes Saeulen-Netz.
 - `HEXGOL_PLANAR_PARITY_V1.md`, `HEXGOL_PLANAR_PARITY_V2.md` — Paritaetsvertrag mit HexGol, Profilmatrix.
-- `WATER.md` — HexGol-Wasser: planare Paritaet, geschichtete 3D-Erweiterung, Schranken.
+- `WATER.md` — HexGol-Wasser: planare Paritaet, geschichtete 3D-Erweiterung, Schranken, Worker-/Spiel-Anbindung, Abgrenzung zu `wasser-matrix`.
 - `VIEWER.md` — Three.js-Renderer, Offline-Einzeldatei mit Hash-CSP, Browser-Gates, spielbare Datei.
 - `EVENT_REPLAY.md` — Event-Log, A/B-Replay, Kontraktions-Zertifikat, Differenzfeld-SVG.
 - `PRINT_SCORE.md` — Tool3D-Print-Validator-Score der GLB-Exporte.

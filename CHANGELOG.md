@@ -20,6 +20,25 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Spielbare Datei v0.2.0: Modus "Wasser"** (ROADMAP-#9, Worker- und Spiel-Anbindung; `docs/WATER.md`,
+  `docs/VIEWER.md`). Die HexGol-Wasserregel als geschichtetes Volumen: `src/worker/water-engine.ts`
+  (Protokoll `golhex-water-protocol-v1`; jeder Tick durch `stepHexGolWaterVolume()`, in jedem Schritt
+  exaktes Masse-Audit mit laufender Summe; Szenen `empty`/`dam`/`drop`/`random`; fail-closed),
+  `src/worker/game-handler.ts` routet drei Protokolle, `src/view/water-frame.ts` (aufrechtes Hexfeld,
+  Schichten als Tiefe, Zellen von unten gefuellt, Picking ueber sichtbares Wasser, Startansicht),
+  `game/app.ts` (eigene Felder Rand/Groesse/Schichten/Schichtausgleich/Szene, Klick/Tipp/Malen/Tastatur,
+  Statuszeile mit Mengen-Audit). Tests `tests/water-engine.test.ts` (21) und `tests/water-frame.test.ts`
+  (10): beide Zeilen des kanonischen HexGol-Wasservertrags ueber das Protokoll bitgleich, Schnittparitaet,
+  Negativkontrollen. Mutationsprobe `tools/water-game-mutation-probe.mjs` 61/61 (erster Lauf 44/51, Luecken
+  geschlossen). Unabhaengige Zweitlesung am Stand `b897f98`: kein schwerer Befund; behoben sind der
+  Tastatur-Cursor (lag an der Stapelfront, jetzt auf dem Klickziel der Zelle), einmaliges Lesen von
+  Aufruferobjekten in der Engine, eigener Cursor je Modus, Edits waehrend eines Szenenwechsels, und blinde
+  Flecken des Browser-Gates (neue Gates W10-W12, Probe `tools/game-app-mutation-probe.mjs`: 15/15, jeder
+  Mutant von einem fuer ihn benannten Gate gefunden).
+  Browser-Gate `tools/game-check.mjs` um W1-W12 und WN1 erweitert und an v0.2.0 neu gefahren
+  (alle Gates gruen), Evidenz `evidence/game/game-browser-chromium.json`, Screenshots
+  `evidence/game/game-water*.png`. Opt-in: `step()` bleibt PLACEHOLDER, ADR-005 bleibt PROPOSED. Ein
+  Spiel-Zellautomat, keine Physik; getrennt vom Repo `wasser-matrix` (`docs/WATER.md`, "Abgrenzung").
 - **CI-Job `browser`**: Viewer- (G1-G18 + N1), Spiel- (G1-G16 + N1, HexGol-Paritaet im Browser) und
   Browser-Worker-Gate laufen jetzt bei jedem Push/PR mit Chromium der gepinnten Playwright-Version
   (SwiftShader); danach darf ausser Screenshots keine Datei veraendert sein. Bisher liefen sie nur lokal.
@@ -79,6 +98,9 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Changed
 
+- Browser-Gate G13: gemessen werden nur die sichtbaren Bedienelemente (die Felder des anderen Modus sind
+  ausgeblendet); G14 (axe) laeuft zusaetzlich im Wasser-Modus. `rayColumn` in `src/view/ca-frame.ts` ist
+  exportiert (von `water-frame.ts` mitbenutzt), Verhalten unveraendert.
 - Toolchain (ersetzt Dependabot #44/#48): three 0.186.1 -> 0.187.0, @types/three 0.187.0,
   playwright 1.63.0 -> 1.65.1, axe-core 4.14.1, @types/node ^26.6.10. Viewer- und Spiel-Build neu
   gepinnt (`a03387f2…`, `c9a764a3…`), Browser-Evidenz neu geschrieben: Aenderungen nur in Build-Hashes,
