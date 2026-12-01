@@ -1,6 +1,7 @@
 {
   "name": "@coworkerz/golhex-3d",
   "version": "0.2.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -32,7 +33,7 @@
     "export:print": "node tools/export-print-glbs.mjs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
     "@types/three": "0.187.0",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",

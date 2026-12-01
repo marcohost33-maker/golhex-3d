@@ -1,10 +1,14 @@
 version: 2
+# cooldown: neue Upstream-Versionen erst nach 7 Tagen vorschlagen (Schutz gegen frisch
+# kompromittierte Releases; zizmor dependabot-cooldown). Sicherheitsupdates sind nicht betroffen.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
       development-toolchain:
         dependency-type: development
@@ -14,9 +18,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
