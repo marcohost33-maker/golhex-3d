@@ -8,8 +8,8 @@ gut begruendete Aenderungen sind willkommen.
 - **Sicherheitsluecken** nie als oeffentliches Issue melden, sondern nach `SECURITY.md`.
 - Groessere Aenderungen zuerst als Issue skizzieren; der Rahmen steht in `docs/CHARTER.md`,
   die Grenzen in `docs/non-goals.md`.
-- Es ist noch **keine Lizenz** erteilt (siehe `README.md`, Abschnitt Lizenz). Beitraege koennen
-  erst uebernommen werden, wenn die Lizenz feststeht.
+- Das Projekt steht unter der [Apache License 2.0](LICENSE). Wer einen Pull Request einreicht,
+  stellt seinen Beitrag nach Abschnitt 5 dieser Lizenz unter dieselben Bedingungen.
 
 ## Entwicklung
 
