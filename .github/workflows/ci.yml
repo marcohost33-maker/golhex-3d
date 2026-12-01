@@ -70,6 +70,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: 'python -m pip install --require-hashes --only-binary=:all: -r research/requirements.txt'
+      - run: python -I research/test_fvm_oracle_tolerance.py
       - run: python -I research/fvm_neumann_oracle.py --check
 
   producer:
