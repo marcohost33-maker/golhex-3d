@@ -1,6 +1,6 @@
 # ADR-005 — Wasser: Modellwahl und Schnittvertrag (ROADMAP-#9)
 
-- **Status:** PROPOSED (Umsetzung als opt-in-Adapter liegt vor; Ratifizierung und Promotion = Marco)
+- **Status:** ACCEPTED (Marco 2026-12-01, Klick "Ready, Codex, dann mergen; ADR-005 wird ACCEPTED", Vero-Log E1201b-06; umgesetzt mit PR #46 -> 9d90ee45). Promotion ueber opt-in hinaus bleibt Marco-Entscheid.
 - **Datum:** 2026-11-19
 - **Geltung:** `src/engines/hexgol-water.ts`, `docs/WATER.md`
 - **Belegt nicht:** physikalische Richtigkeit, eine Einheit, eine Kalibrierung

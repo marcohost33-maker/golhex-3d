@@ -198,7 +198,7 @@ schliesst sie. `<=` gegen `<` an der Schwelle ist ein aequivalenter Mutant: `1e-
 
 Das Wasser ist als dritter Modus "Wasser" in der spielbaren Einzeldatei angebunden (`docs/VIEWER.md`,
 Abschnitt "Spielbare Datei v0.2.0"). Es bleibt ein **opt-in-Adapter**: Die Profile tragen weiter
-`support: 'opt-in-adapter'`, `step()` bleibt PLACEHOLDER, ADR-005 bleibt PROPOSED.
+`support: 'opt-in-adapter'`, `step()` bleibt PLACEHOLDER, ADR-005 ist ACCEPTED (Marco 2026-12-01); die Promotion ueber opt-in hinaus ist ein eigener Entscheid.
 
 | Teil | Datei |
 |---|---|
