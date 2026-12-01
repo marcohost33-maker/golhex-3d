@@ -117,9 +117,9 @@ Jeder Ordner ist ein Prozess mit eigener Betriebsfrage (`00_landkarte/README.md`
 
 ## Lizenz
 
-**Noch keine Lizenz erteilt.** Ohne Lizenzdatei gilt das Urheberrecht des Rechteinhabers: Lesen ist
-erlaubt, Kopieren, Veraendern und Weitergeben nicht. Die Lizenzwahl ist ein offener Entscheid des
-Rechteinhabers. Eingebundene Drittsoftware im Build (three.js) steht unter ihrer eigenen Lizenz (MIT).
+[Apache License 2.0](LICENSE), siehe auch [NOTICE](NOTICE). Eingebundene Drittsoftware im Build
+(three.js) steht unter ihrer eigenen Lizenz (MIT); ihr Lizenzvermerk bleibt in den gebauten Dateien
+erhalten.
 
 ## Sicherheit und Mitwirken
 
