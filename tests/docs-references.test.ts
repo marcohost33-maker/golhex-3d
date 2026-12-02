@@ -64,9 +64,13 @@ test('negative control: the bare-#5 detector actually detects', () => {
  */
 const CURRENT_STATE_DOCS = ['docs/VIEWER.md', 'docs/L1_FIELD_OBJECT.md'] as const;
 
+/** Escapes every RegExp metacharacter, including the backslash itself. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function staleVersionMentions(text: string, name: string, pinned: string): string[] {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const mentions = [...text.matchAll(new RegExp(`(?<![\\w/@.-])${escaped}[@ ](\\d+\\.\\d+\\.\\d+)\\b`, 'g'))];
+  const mentions = [...text.matchAll(new RegExp(`(?<![\\w/@.-])${escapeRegExp(name)}[@ ](\\d+\\.\\d+\\.\\d+)\\b`, 'g'))];
   return mentions.filter((m) => m[1] !== pinned).map((m) => m[0]);
 }
 
@@ -80,7 +84,7 @@ test('current-state docs name the pinned three and axe-core versions', () => {
     for (const relative of CURRENT_STATE_DOCS) {
       const text = readFileSync(join(root, relative), 'utf8');
       assert.deepEqual(staleVersionMentions(text, name, pinned), [], `${relative} names a ${name} version other than the pinned ${pinned}`);
-      mentions += [...text.matchAll(new RegExp(`\\b${name}[@ ]${pinned.replace(/\./g, '\\.')}\\b`, 'g'))].length;
+      mentions += [...text.matchAll(new RegExp(`\\b${escapeRegExp(name)}[@ ]${escapeRegExp(pinned)}\\b`, 'g'))].length;
     }
   }
   assert.ok(mentions >= 3, `expected the docs to name the pinned versions, found ${mentions} mentions`);
@@ -89,6 +93,11 @@ test('current-state docs name the pinned three and axe-core versions', () => {
 test('negative control: a stale version mention is detected, the pinned one and other packages are not', () => {
   assert.deepEqual(staleVersionMentions('gegen echtes three@0.186.1 und three 0.187.0', 'three', '0.187.0'), ['three@0.186.1']);
   assert.deepEqual(staleVersionMentions('axe-core 4.14.1, @types/three 0.100.0x', 'axe-core', '4.14.1'), []);
+  // The escape is literal: neither '.' nor '\' keeps a RegExp meaning.
+  for (const literal of ['0.187.0', 'a\\d.b']) {
+    assert.match(literal, new RegExp(`^${escapeRegExp(literal)}$`));
+    assert.doesNotMatch(literal.replaceAll('.', 'x').replaceAll('\\d', '7'), new RegExp(`^${escapeRegExp(literal)}$`));
+  }
   assert.deepEqual(staleVersionMentions('threejs 1.2.3 and three-mesh 1.2.3', 'three', '0.187.0'), []);
   assert.deepEqual(staleVersionMentions('@types/three 0.186.0 is a different package', 'three', '0.187.0'), []);
 });

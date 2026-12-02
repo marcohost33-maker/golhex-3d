@@ -76,7 +76,7 @@ test('canonical log: encode/decode is the identity and non-canonical text is rej
   const negZero = encodeEventLog({ header, events: [{ kind: 'set', cell: 1, value: -0 }] });
   const decoded = decodeEventLog(negZero).events[0];
   assert.ok(decoded?.kind === 'set' && Object.is(decoded.value, -0));
-  assert.throws(() => decodeEventLog(text.replace('\n', ' \n')), TypeError, 'trailing whitespace');
+  assert.throws(() => decodeEventLog(text.replaceAll('\n', ' \n')), TypeError, 'trailing whitespace');
   assert.throws(() => decodeEventLog(JSON.stringify(JSON.parse(text), null, 1)), TypeError, 'pretty-printed');
   assert.throws(() => decodeEventLog(text.replace('golhex-fvm-event-log-v1', 'golhex-fvm-event-log-v2')), TypeError);
   assert.throws(() => decodeEventLog(text.replace('3ff0000000000000', '3FF0000000000000')), TypeError);
