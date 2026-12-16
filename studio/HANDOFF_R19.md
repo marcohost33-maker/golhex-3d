@@ -14,12 +14,12 @@ Quelle: `G:\Meine Ablage\007acc2\` (00_EINGANG Handoffs, 05_REVIEW_BUNDLE ZIPs, 
 | R18.2 | 761fc599…61cf0 = | 868809bb…661c = Handoff | 12/12 |
 | R18.3 | 6a135054…f8b8 = | fe4d916b…224 = Handoff | 16/16 |
 | R18.4 | c7decb53…2539 = | f54b0760…358 = Handoff | 22/22 |
-| R18.5 | eed5fc3d…465f = | a588f1fc…a15d (kein Soll im Handoff) | 33/33 |
-| R18.5.1 | 55a743c3…e7a = | 1b9ecba5…a15d (kein Soll) | 39/39 |
+| R18.5 | eed5fc3d…465f = | a588f1fc…6997a (kein Soll im Handoff) | 33/33 |
+| R18.5.1 | 55a743c3…e7a = | 1b9ecba5…26a15d (kein Soll) | 39/39 |
 | R18.6 | 8a723180…bc20 = | ec380365…205f (kein Soll) | 47/47 |
-| R18.7 | 80748f9d…2766 = | 059389a1…26a (kein Soll) | 48/48 |
-| R18.7.1 | 8aebf914…774b = | 65b749a8…ffa (kein Soll) | 58/58 |
-| R18.8 | b0873a76…ab = | 8ce26aae…c2d38 (kein Soll) | 58/58 |
+| R18.7 | 80748f9d…2766 = | 059389a1…c26a (kein Soll) | 48/48 |
+| R18.7.1 | 8aebf914…774b = | 65b749a8…4ffa (kein Soll) | 58/58 |
+| R18.8 | b0873a76…c0ab = | 8ce26aae…2d38 (kein Soll) | 58/58 |
 | R19-RC1 | afd6ca0c…10a7 = | Review 05a4024a…f93f51, OfflineApp cef3016e…cd93 (kein Soll) | manifest_rc1 95/95 |
 
 - R18-Evidence.json 2dc2e4ec… = Handoff. 06_WISSEN R19-RC1 (6 TSV + REVIEW_R19.md) byte-identisch zu den Bundle-Kopien.
