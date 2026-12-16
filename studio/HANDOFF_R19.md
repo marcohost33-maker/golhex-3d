@@ -162,3 +162,11 @@ kein pages.dev, nur der Workflow ci.yml.
 AUSSENAKTION-Vorschläge (NICHT ausgeführt, je einzeln):
 1. `AUSSENAKTION: push repo=marcohost33-maker/golhex-3d branch=vero/studio-r19 erwarteter_remote_kopf=<keiner, git ls-remote leer> neuer_kopf=<git -C C:/Users/marco/dev/golhex-3d-r19 rev-parse vero/studio-r19> befehl="git -C C:/Users/marco/dev/golhex-3d-r19 push -u origin vero/studio-r19" gates=<LOKAL_GRUEN, CI-Kette lokal Block 3, DK siehe Block 1-3> owner_gate=nicht_betroffen`
 2. `AUSSENAKTION: pr repo=marcohost33-maker/golhex-3d branch=vero/studio-r19 -> main`. Erst nach 1, als Draft, danach Equalita (equalita-produkte) und Codex-Runde. Merge erst hinter der letzten Prüfrunde. owner_gate: offen für E1 (Deploy).
+
+### Block 5 Schlusslauf (23:10, Vordergrund, Skript `final_run.sh` im Scratchpad)
+- Kopf 63fb1a0fbef11afba00b676f2b34dfde5e7075ec. Seit dem DK-Kopf 1d11f45 wurden nur CHANGELOG.md und diese Datei geändert (`git diff --stat`).
+- `npm run build` 0. `node --test dist/tests/studio-static.test.js` ergibt 6/6, exit 0. `node tools/build-studio.mjs` 0 (0ce79e03…).
+- `node tools/studio-check.mjs --gpu=hardware --port=5191` → exit 0, **15/15 PASS auf echter GPU**.
+  Renderer: ANGLE Intel UHD D3D11, Chromium 159.0.8154.6.
+- Weiter offen (E4, Owner): G01 file:// auf dem Zielgerät, G04 physische Geräte/iPhone. Ebenfalls offen: G03 Khronos-Validator, G06,
+  Firefox (BLOCKED, siehe B2), Equalita, Cross-Family, echte CI.
