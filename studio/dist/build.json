@@ -1,0 +1,75 @@
+{
+  "studioVersion": "R19.1",
+  "original": {
+    "file": "studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html",
+    "sha256": "afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7"
+  },
+  "css": {
+    "file": "studio/src/ui-hardening.css",
+    "sha256": "7cbbff42b88e98ab03eae047bd7394a0c337d063510c4bae40ade94e9244108b"
+  },
+  "output": {
+    "file": "studio/dist/index.html",
+    "sha256": "0ce79e033af501c30880a7ae453ae610a76896a4023021339c449cf1e8f93b1e",
+    "bytes": 251860
+  },
+  "csp": "default-src 'none'; connect-src 'none'; script-src 'sha256-bBGgIemytk6spOV7/uzTD/jmvdK+yDfqBTo0ZX6MG/g='; worker-src blob:; style-src 'sha256-6YsOOaJxgr9t+DKnVqVJKm4pGAE9q1DRjGulNOanrDk='; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
+  "replacements": [
+    {
+      "desc": "title: studio version, core identity kept at the end (self test checks endsWith R19-RC1)",
+      "count": 1
+    },
+    {
+      "desc": "header tag",
+      "count": 1
+    },
+    {
+      "desc": "status bar version",
+      "count": 1
+    },
+    {
+      "desc": "skip link as first focus stop (absolute, outside the grid flow)",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: worker switch",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: inline check fields",
+      "count": 2
+    },
+    {
+      "desc": "style attr -> class: 19px checkboxes",
+      "count": 2
+    },
+    {
+      "desc": "style attr -> class: help button",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> CSS: mission progress start width",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: kv spacing",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: lab buttons span the grid",
+      "count": 4
+    },
+    {
+      "desc": "style attr -> class: lab canvases (inside script templates)",
+      "count": 2
+    },
+    {
+      "desc": "no account name in the artefact: repository-relative source",
+      "count": 1
+    },
+    {
+      "desc": "generator meta",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+/* ===== R19.1 UI-Haertung (angehaengt durch tools/build-studio.mjs; Original R19-RC1 unveraendert) ===== */
+/* 1:1-Ersatz der frueheren style-Attribute (CSP ohne 'unsafe-inline'); !important bildet den Vorrang
+   eines Inline-Stils nach. */
+.u-inline-check{width:auto!important;vertical-align:middle!important}
+.u-check19{width:19px!important;height:19px!important;margin:0!important;accent-color:var(--a)!important}
+.u-field-inline{grid-template-columns:auto 1fr!important;align-items:center!important}
+.u-full{width:100%!important}
+.u-mb12{margin-bottom:12px!important}
+.u-span-all{grid-column:1/-1!important}
+.u-canvas-fluid{width:100%!important;height:auto!important;display:block!important}
+#missionProgress{width:0%}
+
+/* Skip-Link: erster Tabstopp, nur bei Fokus sichtbar. */
+.skip-link{position:absolute;left:8px;top:-200px;z-index:100;display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#62dfc6;color:#04121a;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0008}
+.skip-link:focus{top:8px;outline:3px solid #ffffff;outline-offset:2px}
+
+/* Sichtbarer Fokus auch fuer das 3D-Feld: die Regel #scene{outline:none} (ID-Spezifitaet) schlug
+   canvas:focus-visible; Ring nach innen, damit er im overflow:hidden-Rahmen sichtbar bleibt. */
+#scene:focus-visible{outline:3px solid #91fff0;outline-offset:-5px}
+
+/* Zwischen 841 und ~1200 px war die Datei-Leiste breiter als der Kopf: die Grid-Spur wuchs mit, die
+   ganze App wurde ~1210 px breit (horizontaler Bildlauf, rechte Seitenleiste abgeschnitten; Befund am
+   Original). Spur auf Viewport begrenzen, Leiste scrollt in sich. */
+@media (min-width:841px){.app{grid-template-columns:minmax(0,1fr)}.top{min-width:0}.top-actions{min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}}
+
+/* Primaeraktionen mindestens 44 x 44 CSS-px (Datei-Aktionen, Wiedergabe, Hauptschaltflaechen,
+   Navigationsdock, Dialog schliessen). */
+.top-actions button,.playbar button,button.primary,.mobile-toggle,#closeModal,.mobile-dock button{min-height:44px}
+.playbar button,.mobile-toggle.iconbtn{min-width:44px}
+@media (max-width:840px) and (max-height:520px){.app{grid-template-rows:48px minmax(0,1fr) 52px 25px}}
+@media (max-width:350px){.mobile-toggle.iconbtn{min-width:44px;padding:5px 6px}.top{gap:2px}.playbar{gap:3px;padding:5px}.playbar .gen{font-size:9px}}
+
+/* ===== Hellmodus fuer den Bedienrahmen (Kopf, Seitenleisten, Statuszeile, Dock, Dateimenue).
+   Die 3D-Buehne und die Labor-Dialoge bleiben bewusst dunkel: ihre Farbskalen sind auf dunklen
+   Grund kalibriert; sie setzen die dunklen Variablen fuer ihren Teilbaum zurueck. ===== */
+@media (prefers-color-scheme: light){
+  :root{color-scheme:light;--bg:#f3f6f9;--panel:#ffffff;--panel2:#eef3f7;--line:#c3d0da;--muted:#475a68;--txt:#0f1f2b;--a:#0a6c61;--b:#1d5f9e;--orange:#8a4b00;--red:#9b1c22}
+  .canvas-wrap,.dialog-backdrop{color-scheme:dark;--bg:#081019;--panel:#0c1723;--panel2:#122131;--line:#263747;--muted:#8ea3b5;--txt:#e9f3fa;--a:#62dfc6;--b:#71afff;--orange:#ffb36a;--red:#f47a7f;color:var(--txt)}
+  html,body{background:#f3f6f9;color:#0f1f2b}
+  .top{background:#ffffff;box-shadow:inset 0 -1px #c3d0da;border-bottom-color:#c3d0da}
+  .logo{background:#dff3ef;border-color:#0a6c61;color:#0a6c61;box-shadow:none}
+  .brand-name em{color:#0a6c61}
+  .tag{background:#e2f4f0;border-color:#0a6c61;color:#064c44}
+  .sub{color:#475a68}
+  .sidebar{background:#ffffff}
+  .left{border-right-color:#c3d0da}.right{border-left-color:#c3d0da}
+  .section h2{color:#2c4152}.section h2:after{background:#c3d0da}.section h2 small,.section small,.controls small{color:#475a68}
+  label.field,.water-controls label{color:#22384a}
+  label.field output{color:#0a6c61}
+  input[type=range]{accent-color:#0a6c61}
+  .top button,.sidebar button,.top-actions button,.status button,.sidebar select,.sidebar input[type=number],.top select{background:#eef3f7;color:#0f1f2b;border-color:#6b8394}
+  .top button:hover:not(:disabled),.sidebar button:hover:not(:disabled),.top-actions button:hover:not(:disabled){background:#e0ebf1;border-color:#0a6c61}
+  .top button.primary,.sidebar button.primary,.top-actions button.primary{background:#0a6c61;color:#ffffff;border-color:#064c44}
+  .top button.active,.sidebar button.active{background:#d6f2ec;color:#064c44;border-color:#0a6c61}
+  .top :focus-visible,.sidebar :focus-visible,.top-actions :focus-visible,.status :focus-visible,.mobile-dock :focus-visible{outline:3px solid #0a4f8f;outline-offset:2px}
+  .mode-btn{background:transparent;border-color:transparent}
+  .mode-btn small{color:#475a68}
+  .mode-btn span.ico{background:#e3edf3;border-color:#9fb3c1;color:#1d4f73}
+  .mode-btn.active{background:#dff3ef;border-color:#0a6c61;box-shadow:inset 3px 0 0 #0a6c61}
+  .mode-btn.active span.ico{background:#c9ece5;color:#064c44;border-color:#0a6c61}
+  .kv{background:#f1f6f9;border-color:#c3d0da}.kv b{color:#0a6c61}.kv .dim{color:#475a68}
+  .smallhelp{color:#475a68}.sep{border-top-color:#c3d0da}
+  .status{background:#e9eff4;border-top-color:#c3d0da;color:#3d505e}.status strong{color:#0a6c61}.status .warn{color:#8a4b00}
+  #msg[style*="color"]{color:#9b1c22!important}
+  .top-actions{background:#ffffff;border-color:#c3d0da}
+  .mobile-dock{background:#ffffff;border-top-color:#c3d0da;box-shadow:0 -5px 20px #0f1f2b14}
+  .mobile-dock button{color:#22384a;background:transparent}
+  .mobile-dock button.active{background:#d6f2ec;color:#064c44}
+  .mission-card{background:#f1f6f9;border-color:#8aa3b3;box-shadow:none}
+  .mission-eyebrow{color:#0a6c61}.mission-card h3{color:#0f1f2b}.mission-card p{color:#2c4152}
+  .mission-kpis span{background:#ffffff;border-color:#8aa3b3;color:#1d3342}
+  .mission-result{background:#ffffff;border-color:#8aa3b3;color:#1d3342}
+  .mission-result.good{background:#e3f7ef;border-color:#2d8a68;color:#0c5a3c}
+  .mission-result.invalid{background:#fdeced;border-color:#b5545b;color:#8c1d24}
+  .mission-result.pending{background:#eaf1f8;border-color:#6387a8;color:#23415e}
+  .mission-levels button{background:#ffffff;border-color:#8aa3b3;color:#1d3342}
+  .mission-levels button.active{background:#d6f2ec;color:#064c44;border-color:#0a6c61;box-shadow:none}
+  .mission-coach{background:#e8f6f3;color:#1d3342;border-left-color:#0a6c61}
+  .mission-disclaimer{border-top-color:#c3d0da}
+  .minimap-readout{color:#0a6c61}
+  .gpu-options{background:#f1f6f9;border-color:#8aa3b3}
+  .gpu-options button{border-color:#6b8394}
+  .gpu-options button[aria-pressed=true]{background:#d6f2ec;border-color:#0a6c61;color:#064c44}
+  .gpu-title{color:#0f1f2b}.gpu-title span{color:#475a68}
+}
+
+/* Erzwungene Farben (Windows-Kontrastmodus): Systemfarben, Fokus als Highlight, Skalen unveraendert. */
+@media (forced-colors: active){
+  :focus-visible,#scene:focus-visible,.skip-link:focus{outline:3px solid Highlight!important}
+  .chip,.kv,.playbar,.dialog,.top-actions,.mission-card,.gpu-options,.scene-legend{border:1px solid CanvasText}
+  .swatch,.legend-bar,.lab-legend,.hud-progress span,canvas{forced-color-adjust:none}
+}
+
+/* Druck: Bedienelemente ausblenden, Inhalte schwarz auf weiss, Buehne als Bild. */
+@media print{
+  html,body{height:auto!important;background:#ffffff!important;color:#000000!important}
+  .app{display:block!important;height:auto!important;min-height:0!important}
+  .skip-link,.top-actions,.mobile-toggle,.playbar,.mobile-dock,.view-toolbar,.preset-strip,.tool-strip,.panel-scrim,.scenehint,.dialog-backdrop,.mission-buttons,.mission-levels{display:none!important}
+  .top{background:#ffffff!important;box-shadow:none!important;border-bottom:1px solid #000000}
+  .top *{color:#000000!important;background:transparent!important;box-shadow:none!important}
+  .workspace{display:block!important;overflow:visible!important}
+  .canvas-wrap{height:60vh!important;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .sidebar{position:static!important;transform:none!important;width:auto!important;height:auto!important;overflow:visible!important;box-shadow:none!important;background:#ffffff!important;border:0!important;break-inside:avoid}
+  .sidebar *,.status *{color:#000000!important;background:transparent!important;box-shadow:none!important;border-color:#777777!important}
+  .status{background:#ffffff!important;color:#000000!important;border-top:1px solid #000000}
+}

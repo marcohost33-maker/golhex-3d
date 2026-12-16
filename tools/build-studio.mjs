@@ -1,0 +1,115 @@
+// Builds the GolHex 3D Studio R19.1 page (studio/dist/index.html) from the UNCHANGED 007acc2 original
+// studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html plus studio/src/ui-hardening.css.
+//
+// The transform is a fixed list of exact text replacements (each must match its expected number of
+// times, otherwise the build fails) + the appended CSS + a recomputed hash-based CSP. Numerical code
+// (CA / water / FVM / strict JSON / workspace hashing) is never touched; tests/studio-static.test.ts
+// proves byte identity of those regions.
+//
+//   node tools/build-studio.mjs           check: rebuild in memory, compare with studio/dist/index.html
+//   node tools/build-studio.mjs --write   write studio/dist/index.html (+ studio/dist/build.json)
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+export const ORIGINAL_FILE = 'studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html';
+export const ORIGINAL_SHA256 = 'afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7';
+export const ORIGINAL_SCRIPT_HASH = 'sha256-Etr4eVOITsYlKaNNH05U/jyH/ccGfKSz5qsIeD3ALfg=';
+export const STUDIO_VERSION = 'R19.1';
+const CSS_FILE = 'studio/src/ui-hardening.css';
+const OUT = 'studio/dist/index.html';
+const OUT_META = 'studio/dist/build.json';
+
+const sha256hex = (b) => createHash('sha256').update(b).digest('hex');
+const cspHash = (text) => `sha256-${createHash('sha256').update(Buffer.from(text, 'utf8')).digest('base64')}`;
+
+// [description, old, new, expected occurrences]
+export const REPLACEMENTS = [
+  ['title: studio version, core identity kept at the end (self test checks endsWith R19-RC1)',
+    '<title>GolHex 3D · Offline Studio R19-RC1</title>', `<title>GolHex 3D · Offline Studio ${STUDIO_VERSION} · Kern R19-RC1</title>`, 1],
+  ['header tag', '<span class="tag">R19-RC1 · OFFLINE STUDIO</span>', `<span class="tag">${STUDIO_VERSION} · OFFLINE STUDIO</span>`, 1],
+  ['status bar version', '<span>16.12.2026 · R19-RC1 · Standalone ', `<span>16.12.2026 · ${STUDIO_VERSION} (Kern R19-RC1) · Standalone `, 1],
+  ['skip link as first focus stop (absolute, outside the grid flow)',
+    '<body>\n<div class="app">', '<body>\n<div class="app"><a class="skip-link" href="#scene">Zum 3D-Feld springen</a>', 1],
+  ['style attr -> class: worker switch', '<input type="checkbox" id="workerSwitch" style="width:auto;vertical-align:middle"', '<input type="checkbox" id="workerSwitch" class="u-inline-check"', 1],
+  ['style attr -> class: inline check fields', '<label class="field" style="grid-template-columns:auto 1fr;align-items:center"', '<label class="field u-field-inline"', 2],
+  ['style attr -> class: 19px checkboxes', ' style="width:19px;height:19px;margin:0;accent-color:var(--a)"', ' class="u-check19"', 2],
+  ['style attr -> class: help button', '<button id="helpBtn" style="width:100%">', '<button id="helpBtn" class="u-full">', 1],
+  ['style attr -> CSS: mission progress start width', '<span id="missionProgress" style="width:0%">', '<span id="missionProgress">', 1],
+  ['style attr -> class: kv spacing', '<div class="kv" style="margin-bottom:12px">', '<div class="kv u-mb12">', 1],
+  ['style attr -> class: lab buttons span the grid', 'class="primary" style="grid-column:1/-1"', 'class="primary u-span-all"', 4],
+  ['style attr -> class: lab canvases (inside script templates)', ' style="width:100%;height:auto;display:block"', ' class="u-canvas-fluid"', 2],
+  ['no account name in the artefact: repository-relative source', '<code>marcohost33-maker/golhex-3d/docs/ROADMAP.md</code>', '<code>golhex-3d: docs/ROADMAP.md</code>', 1],
+  ['generator meta', '<meta name="viewport" ', `<meta name="generator" content="GolHex 3D Studio ${STUDIO_VERSION} (Kern R19-RC1 ${ORIGINAL_SHA256.slice(0, 12)}, tools/build-studio.mjs)">\n<meta name="viewport" `, 1],
+];
+
+const count = (hay, needle) => { let n = 0, i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { n++; i += needle.length; } return n; };
+const one = (re, text, what) => { const m = [...text.matchAll(re)]; if (m.length !== 1) throw new Error(`expected exactly one ${what}, found ${m.length}`); return m[0]; };
+
+/** Pure transform. Returns { html: Buffer, meta }. Throws on any unexpected input shape. */
+export function buildStudio(originalBytes, css = readFileSync(join(root, CSS_FILE), 'utf8')) {
+  const original = new TextDecoder('utf-8', { fatal: true }).decode(originalBytes);
+  // Positive control of the hash function: it must reproduce the original's own script hash.
+  const origScript = one(/<script>([\s\S]*?)<\/script>/g, original, '<script> block')[1];
+  if (cspHash(origScript) !== ORIGINAL_SCRIPT_HASH) throw new Error(`CSP hash function does not reproduce the original script hash (${cspHash(origScript)})`);
+  let html = original;
+  const applied = [];
+  for (const [desc, oldText, newText, expected] of REPLACEMENTS) {
+    const n = count(html, oldText);
+    if (n !== expected) throw new Error(`replacement "${desc}": expected ${expected} match(es), found ${n}`);
+    html = html.split(oldText).join(newText);
+    applied.push({ desc, count: n });
+  }
+  if (count(html, '</style>') !== 1) throw new Error('expected exactly one </style>');
+  if (css.includes('</style') || css.includes('<')) throw new Error('CSS must not contain markup');
+  html = html.replace('</style>', `${css}</style>`);
+  if (/\sstyle="/.test(html)) throw new Error('an inline style attribute survived the transform');
+  const script = one(/<script>([\s\S]*?)<\/script>/g, html, '<script> block')[1];
+  const style = one(/<style>([\s\S]*?)<\/style>/g, html, '<style> block')[1];
+  const cspOld = one(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/g, html, 'CSP meta')[1];
+  const expectedOld = `default-src 'none'; connect-src 'none'; script-src '${ORIGINAL_SCRIPT_HASH}'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  if (cspOld !== expectedOld) throw new Error(`unexpected CSP in the original: ${cspOld}`);
+  const csp = `default-src 'none'; connect-src 'none'; script-src '${cspHash(script)}'; worker-src blob:; style-src '${cspHash(style)}'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  html = html.replace(`content="${cspOld}"`, `content="${csp}"`);
+  const out = Buffer.from(html, 'utf8');
+  return {
+    html: out,
+    meta: {
+      studioVersion: STUDIO_VERSION,
+      original: { file: ORIGINAL_FILE, sha256: sha256hex(originalBytes) },
+      css: { file: CSS_FILE, sha256: sha256hex(Buffer.from(css, 'utf8')) },
+      output: { file: OUT, sha256: sha256hex(out), bytes: out.length },
+      csp,
+      replacements: applied,
+    },
+  };
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const originalBytes = readFileSync(join(root, ORIGINAL_FILE));
+  const got = sha256hex(originalBytes);
+  if (got !== ORIGINAL_SHA256) { console.error(`original pin mismatch: ${got}`); process.exit(1); }
+  const { html, meta } = buildStudio(originalBytes);
+  const metaText = `${JSON.stringify(meta, null, 2)}\n`;
+  if (process.argv.includes('--write')) {
+    mkdirSync(join(root, 'studio/dist'), { recursive: true });
+    for (const [file, data] of [[OUT, html], [OUT_META, metaText]]) {
+      const tmp = join(root, `${file}.tmp`);
+      writeFileSync(tmp, data);
+      renameSync(tmp, join(root, file));
+    }
+    console.log(`wrote ${OUT} sha256 ${meta.output.sha256} (${meta.output.bytes} bytes)`);
+  } else {
+    let ok = true;
+    for (const [file, data] of [[OUT, html], [OUT_META, Buffer.from(metaText)]]) {
+      let cur = null;
+      try { cur = readFileSync(join(root, file)); } catch { /* missing */ }
+      if (!cur || !cur.equals(Buffer.from(data))) { console.error(`${file} is not reproducible from the original + transform (run with --write)`); ok = false; }
+    }
+    if (!ok) process.exit(1);
+    console.log(`OK ${OUT} reproducible, sha256 ${meta.output.sha256}`);
+  }
+}

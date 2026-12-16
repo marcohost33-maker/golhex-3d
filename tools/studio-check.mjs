@@ -203,22 +203,28 @@ try {
   });
 
   await check('skiplink', async () => {
-    await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
-    await page.keyboard.press('Tab');
-    const first = await page.evaluate(() => { const el = document.activeElement, r = el.getBoundingClientRect(); return { tag: el.tagName, cls: el.className, href: el.getAttribute('href'), text: el.textContent.trim(), vis: r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight }; });
-    assert.equal(first.tag, 'A', `first Tab stop is ${first.tag}.${first.cls}, not a skip link`);
-    assert.ok(first.href && first.href.startsWith('#'), 'skip link has no in-page target');
-    assert.ok(first.vis, 'focused skip link is not visible');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(50);
-    const after = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
-    assert.equal(after, first.href.slice(1), `skip link moved focus to ${after}`);
-    return { first, after };
+    const res = {};
+    for (const [label, vp, o] of [['desktop', { width: 1440, height: 900 }, {}], ['phone', { width: 390, height: 844 }, { isMobile: true, hasTouch: true }]]) {
+      const { ctx, page: p } = await open(vp, url, o); // fresh page: the first Tab starts at the document
+      await p.keyboard.press('Tab');
+      const first = await p.evaluate(() => { const el = document.activeElement, r = el.getBoundingClientRect(); return { tag: el.tagName, cls: el.className, href: el.getAttribute('href'), text: el.textContent.trim(), vis: r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; });
+      assert.equal(first.tag, 'A', `${label}: first Tab stop is ${first.tag}.${first.cls}, not a skip link`);
+      assert.ok(first.href && first.href.startsWith('#'), `${label}: skip link has no in-page target`);
+      assert.ok(first.vis, `${label}: focused skip link is not fully visible`);
+      await p.keyboard.press('Enter');
+      await p.waitForTimeout(80);
+      const after = await p.evaluate(() => ({ focus: document.activeElement?.id || document.activeElement?.tagName, shifted: [document.scrollingElement, document.querySelector('.workspace'), document.querySelector('.canvas-wrap')].map((e) => e.scrollTop + e.scrollLeft) }));
+      await ctx.close();
+      assert.equal(after.focus, first.href.slice(1), `${label}: skip link moved focus to ${after.focus}`);
+      assert.deepEqual(after.shifted, [0, 0, 0], `${label}: skip link scrolled an overflow:hidden container ${after.shifted}`);
+      res[label] = { first: first.text, focus: after.focus };
+    }
+    return res;
   });
 
   await check('focus', async (note) => {
     const res = note;
-    for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+    for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['tablet', { width: 1024, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
       const { ctx, page: p } = await open(vp, url, label === 'phone' ? { isMobile: true, hasTouch: true } : {});
       const stops = await focusStops(p, 140);
       await ctx.close();
@@ -258,7 +264,7 @@ try {
   const PRIMARY = '.top-actions button, .playbar button, button.primary, .mobile-dock button, #closeModal, .mobile-toggle';
   await check('targets', async (note) => {
     const res = note;
-    for (const [label, vp, o] of [['desktop', { width: 1440, height: 900 }, {}], ['phone', { width: 390, height: 844 }, { isMobile: true, hasTouch: true }]]) {
+    for (const [label, vp, o] of [['desktop', { width: 1440, height: 900 }, {}], ['phone', { width: 390, height: 844 }, { isMobile: true, hasTouch: true }], ['landscape', { width: 740, height: 360 }, { isMobile: true, hasTouch: true }], ['narrow', { width: 320, height: 640 }, { isMobile: true, hasTouch: true }]]) {
       const { ctx, page: p } = await open(vp, url, o);
       res[label] = await p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]')).map((e) => { const r = e.getBoundingClientRect(); return { id: e.id || e.className, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 }; }), PRIMARY);
       await ctx.close();
@@ -271,9 +277,9 @@ try {
 
   await check('overflow', async () => {
     const res = {};
-    for (const w of [320, 360]) {
-      const { ctx, page: p } = await open({ width: w, height: w === 320 ? 640 : 740 }, url, { isMobile: true, hasTouch: true });
-      res[w] = await p.evaluate(() => {
+    for (const [w, h] of [[320, 640], [360, 740], [740, 360], [1024, 768]]) {
+      const { ctx, page: p } = await open({ width: w, height: h }, url, w < 900 ? { isMobile: true, hasTouch: true } : {});
+      res[`${w}x${h}`] = await p.evaluate(() => {
         const vw = document.documentElement.clientWidth;
         const out = [...document.querySelectorAll('header *, nav.mobile-dock *, .playbar *')].filter((e) => e.getClientRects().length && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.top-actions:not(.open)')).map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)).map(({ e, r }) => `${e.id || e.tagName}:${Math.round(r.left)}..${Math.round(r.right)}`);
         return { vw, scrollWidth: document.documentElement.scrollWidth, bodyScroll: document.body.scrollWidth, outside: out };
