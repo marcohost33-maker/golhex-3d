@@ -72,3 +72,15 @@ Quelle 007acc2 und `0 Htmls und develop links` (nur gelesen). Alle Hashes wurden
 - Bundle-Python ohne `-X utf8` unter Windows; SwiftShader-Ergebnisse als GPU-Beleg werten.
 - `studio/dist` ohne die Ausnahme in .gitignore anlegen (`dist/` würde es schlucken).
 - Für die Hintergrundprüfung des Themes axe-Werte „incomplete“ als PASS lesen. Dunkel: 85 Knoten, nicht messbar (Gradients).
+
+## R19.1 Abschluss 2026-12-16 abends (begonnen 22:18 +01:00)
+Weiterhin keine Aussenaktion (kein Push, PR, Deploy, wrangler). Test-Port 5191.
+
+### Block 0 Bestand (22:18)
+- `git status --porcelain` leer; HEAD 68e5e0596321404107bd7d91d05a3e24a1235ad6 auf vero/studio-r19.
+- `git fetch origin` exit 0; origin/main = 8cce57d8e987f63389b0a49b23e41ace3eb55e29 (= Basis, merge-base identisch).
+  `git rev-list --left-right --count HEAD...origin/main` → `6 0` (6 eigene Commits, 0 hinter main).
+- `gh pr list -R marcohost33-maker/golhex-3d --state all`: offen nur #56 (playwright 1.65.2) und #55 (setup-node 7.2.0), beide Dependabot vom 2026-12-11; keine Kollision.
+- 007acc2/02_ANTWORTEN: jüngste GolHex-Datei 2026-11-30 → keine neue Lieferung heute.
+- Ursache D1/D2 aus dem Ledger erhärtet: beide Mutanten starben nach 0,95 s bzw. 1,24 s (Grundlinie 4,1 s / 3,1 s),
+  also vor dem Browserstart. Das passt zur Vermutung (Positivkontrolle in `buildStudio` wirft bei mutiertem Original).
