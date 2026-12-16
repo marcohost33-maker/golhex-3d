@@ -25,6 +25,14 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Added
 
+- **Studio-Linie R19.1** (`studio/`, Kern R19-RC1 aus 007acc2, Pin afd6ca0c im Original unveraendert):
+  `tools/build-studio.mjs` baut `studio/dist/index.html` byte-reproduzierbar aus Original + `studio/src/ui-hardening.css`
+  (feste Ersetzungen mit Trefferzahl, CSP nur mit Hashes ohne `unsafe-*`, Skip-Link, Fokusring 3D-Feld, 44-px-Ziele,
+  Hellmodus fuer den Bedienrahmen, forced-colors, Print, Ueberlauf-Fix 841-1200 px). Numerik-Regionen byte-gleich
+  (Waechter S4). Gates: `tests/studio-static.test.ts` S1-S6, Browser-Gate `tools/studio-check.mjs` (15 Gruppen,
+  `--gpu=hardware` lehnt Software-Rasterer ab), CI-Schritte `build:studio:check` (Job test) und `verify:studio`
+  (Job browser). Herkunft und offene Punkte: `studio/HANDOFF_R19.md`, `studio/PROVENANCE.json`.
+
 - **Spielbare Datei v0.2.0: Modus "Wasser"** (ROADMAP-#9, Worker- und Spiel-Anbindung; `docs/WATER.md`,
   `docs/VIEWER.md`). Die HexGol-Wasserregel als geschichtetes Volumen: `src/worker/water-engine.ts`
   (Protokoll `golhex-water-protocol-v1`; jeder Tick durch `stepHexGolWaterVolume()`, in jedem Schritt

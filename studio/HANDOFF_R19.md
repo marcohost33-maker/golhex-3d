@@ -112,3 +112,25 @@ Weiterhin keine Aussenaktion (kein Push, PR, Deploy, wrangler). Test-Port 5191.
 - **DK-20261216T213129-62cd96a531d2 (head 1d11f45, VOLL): G1 DISKRIMINIERT.** Die Grundlinie mit echter GPU war grün.
 - Grenze: Die Erkennung läuft über eine Regex auf dem UNMASKED-Renderer. Ein Treiber, der sich nicht als
   SwiftShader, llvmpipe, softpipe, WARP oder „Basic Render“ ausweist, würde durchrutschen. Das ist nicht gemessen.
+
+### Block 3 DK Teil B, S6-DK, lokale CI-Kette, CHANGELOG (22:36–23:05)
+- **DK-20261216T213330-eb8540a80453 (head 0256019, VOLL): C1 CSP, T1 Ziele, K1 Skip-Link, H1 Hellkontrast 4/4 DISKRIMINIERT** (ERR_ASSERTION, je `--only=<gruppe>`).
+- **DK-20261216T213453-1948f66a802c (head 0256019, VOLL): S6a (Vorgabe kippt) und S6b (CSP-Formprüfung aus) 2/2 DISKRIMINIERT.**
+  Lauf mit `node --test --test-name-pattern=^S6 `; die Vorprüfung zeigte tests 1 / pass 1.
+- Lokale Nachfahrt von `.github/workflows/ci.yml` am Kopf 0256019aff4d9295dc6229a273c4a93d8eeb237a mit Node v24.17.0
+  (CI nutzt Node 22) und Python 3.14.4 (`py -I` statt `python3 -I`). Skripte `ci_test_job.sh` und `ci_browser_job.sh` liegen im Scratchpad.
+  - Job test: `npm ls --all` 0; `npm run ci` 0 (node --test 476/476 pass, 0 fail); `build:viewer:check` 0 (a03387f2…).
+    `build:game:check` 0 (03ce317e…); `build:studio:check` 0 (0ce79e03…); `water-game-mutation-probe` 0 (61/61 gefangen).
+    `exact_oracle.py --check` 0.
+  - Job browser: `verify:viewer` 0 (alle Gates, Chromium 159.0.8154.6, SwiftShader). `verify:game` 0. `verify:browser-worker` 0.
+    `build-studio && studio-check --port=5191` 0 (15/15 PASS). `git diff --exit-code -- . ':(exclude)*.png'` 0.
+    9 Screenshots (*.png) wurden wie vorgesehen neu geschrieben. Sie liegen gesichert unter Scratchpad `ci/png_local/`
+    und wurden danach mit `git restore` auf HEAD zurückgesetzt.
+  - OFFEN, mit Grund:
+    - `npm ci --ignore-scripts` nicht nachgefahren: Es löscht node_modules und lädt über den schwachen Hotspot neu.
+      Ersatzbeleg ist `npm ls --all` exit 0.
+    - `playwright install --with-deps` gilt nur für Linux; lokal ist Chromium 159 vorhanden.
+    - Die Jobs oracle (numpy-venv) und producer (HexGol-Checkout) sind nicht Teil des Auftrags.
+    - Ubuntu und Node 22 bleiben bis zum echten CI-Lauf offen.
+  - **Merge-Verdikt: LOKAL_GRUEN** (kein Push, keine CI, kein Review am Kopf).
+- CHANGELOG [Unreleased]/Added: Eintrag „Studio-Linie R19.1“. `node --test dist/tests/docs-references.test.js` → 4/4, exit 0.
