@@ -98,7 +98,7 @@ Weiterhin keine Aussenaktion (kein Push, PR, Deploy, wrangler). Test-Port 5191.
 - **DK-20261216T212953-265885ec179b (head 1d11f45, VOLL): D1 und D2 DISKRIMINIERT** (ERR_ASSERTION, `--only=dialog`).
   Todesursache gegengelesen an Mutanten-Seiten aus `write_mutants.mjs` mit `studio-check --html … --only=dialog`.
   D1 stirbt an `after Escape {"open":true,"focus":"closeModal"}`, D2 an `after Escape {"open":false,"focus":""}`.
-  Beide Male ist es die Escape-Zusicherung (studio-check.mjs:257). Grundlinie dist: dialog PASS, exit 0.
+  Beide Male ist es die Escape-Zusicherung (studio-check.mjs:259 am Kopf 1d11f45; GPU-Zusicherung :360). Grundlinie dist: dialog PASS, exit 0.
 - Port-Beleg: Port 5191 war frei. Die über `http://127.0.0.1:5191/` ausgelieferte Seite hat sha256 0ce79e03…
   und ist damit identisch mit studio/dist/index.html (curl während `--only=focus`, exit 0).
 
