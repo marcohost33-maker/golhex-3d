@@ -84,3 +84,31 @@ Weiterhin keine Aussenaktion (kein Push, PR, Deploy, wrangler). Test-Port 5191.
 - 007acc2/02_ANTWORTEN: jüngste GolHex-Datei 2026-11-30 → keine neue Lieferung heute.
 - Ursache D1/D2 aus dem Ledger erhärtet: beide Mutanten starben nach 0,95 s bzw. 1,24 s (Grundlinie 4,1 s / 3,1 s),
   also vor dem Browserstart. Das passt zur Vermutung (Positivkontrolle in `buildStudio` wirft bei mutiertem Original).
+
+### Block 1 D1/D2 Ursache + Fix (22:20–22:31), Commit 1d11f45c2c41c41722a13c0ada67ce9f58cabac6
+- Ursache GEMESSEN (nicht mehr vermutet): Skript `probe_d1_cause.mjs` (Scratchpad) ruft `buildStudio` mit den
+  D1/D2-Mutanten auf → beide werfen `Error: CSP hash function does not reproduce the original script hash`.
+  Das ist kein `ERR_ASSERTION`, daher stufte das DK-Werkzeug korrekt „ROT (Art unbestimmt)“ ein.
+- Fix: `buildStudio(bytes, css, { verifyOriginal })`, Vorgabe `true` (CLI-Build und CI unverändert streng).
+  Nur `studio-check --from-source` übergibt `false`. Auch dann muss die Original-CSP exakt ihre Form haben; nur
+  der Skript-Hash darf abweichen. `node tools/build-studio.mjs` → exit 0, dist weiter 0ce79e03… (byte-gleich).
+- Neuer Wächter S6 in `tests/studio-static.test.ts`. Er prüft drei Dinge: Die Vorgabe wirft bei mutiertem Skript.
+  `false` baut die CSP mit dem neuen Hash. `false` am unveränderten Original ergibt dist byte-gleich (Positivkontrolle).
+  `false` mit veränderter CSP-Form wirft. `npm run build` exit 0; `node --test dist/tests/studio-static.test.js` 6/6 pass, exit 0.
+- **DK-20261216T212953-265885ec179b (head 1d11f45, VOLL): D1 und D2 DISKRIMINIERT** (ERR_ASSERTION, `--only=dialog`).
+  Todesursache gegengelesen an Mutanten-Seiten aus `write_mutants.mjs` mit `studio-check --html … --only=dialog`.
+  D1 stirbt an `after Escape {"open":true,"focus":"closeModal"}`, D2 an `after Escape {"open":false,"focus":""}`.
+  Beide Male ist es die Escape-Zusicherung (studio-check.mjs:257). Grundlinie dist: dialog PASS, exit 0.
+- Port-Beleg: Port 5191 war frei. Die über `http://127.0.0.1:5191/` ausgelieferte Seite hat sha256 0ce79e03…
+  und ist damit identisch mit studio/dist/index.html (curl während `--only=focus`, exit 0).
+
+### Block 2 GPU-Gate `--gpu=hardware` (22:31–22:36)
+- Positivkontrolle: `node tools/studio-check.mjs --only=webgl --gpu=hardware --port=5191` → exit 0, Chromium 159.0.8154.6.
+  Renderer `ANGLE (Intel, Intel(R) UHD Graphics (0x00008A56) Direct3D11 vs_5_0 ps_5_0, D3D11)`, software=false.
+- Software-Modus (`--gpu=software`): exit 0, Renderer `… SwiftShader Device (Subzero) …`, software=true.
+  Dieser Modus protokolliert nur und urteilt nicht. CI nutzt ihn.
+- Negativkontrolle: `hwArgs` von Hand auf SwiftShader gesetzt, dann zurückgesetzt (`git status` leer).
+  Ergebnis exit 1 mit `hardware GPU requested, got software renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader …`, ERR_ASSERTION.
+- **DK-20261216T213129-62cd96a531d2 (head 1d11f45, VOLL): G1 DISKRIMINIERT.** Die Grundlinie mit echter GPU war grün.
+- Grenze: Die Erkennung läuft über eine Regex auf dem UNMASKED-Renderer. Ein Treiber, der sich nicht als
+  SwiftShader, llvmpipe, softpipe, WARP oder „Basic Render“ ausweist, würde durchrutschen. Das ist nicht gemessen.
