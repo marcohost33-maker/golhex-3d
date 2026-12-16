@@ -134,3 +134,31 @@ Weiterhin keine Aussenaktion (kein Push, PR, Deploy, wrangler). Test-Port 5191.
     - Ubuntu und Node 22 bleiben bis zum echten CI-Lauf offen.
   - **Merge-Verdikt: LOKAL_GRUEN** (kein Push, keine CI, kein Review am Kopf).
 - CHANGELOG [Unreleased]/Added: Eintrag „Studio-Linie R19.1“. `node --test dist/tests/docs-references.test.js` → 4/4, exit 0.
+
+### Block 4 Entscheide (nur aufbereitet, NICHT entschieden) und Aussenaktion (23:05)
+Das Repo ist PUBLIC (`gh repo view`), Default-Branch main. Im Repo gibt es kein Deploy-Ziel: kein wrangler,
+kein pages.dev, nur der Workflow ci.yml.
+- **E1 Deploy-Ziel.**
+  - A: kein Hosting, nur die Offline-Datei im Repo (`studio/dist/index.html`).
+    Kosten 0. Dagegen: Marco kann nicht am Gerät testen (G04), und file:// auf dem iPhone ist eingeschränkt.
+  - B: GitHub Pages des öffentlichen Repos. Kosten: Pages-Einrichtung, das ist eine Sichtbarkeits- und Marco-Sache.
+    Dagegen: Die Seite ist sofort öffentlich und indexierbar, und echte CSP-Header gibt es nicht (nur meta).
+  - C (Empfehlung): eigenes Cloudflare-Pages-Projekt als noindex-Vorschau, Muster nma-studio.
+    Kosten: neues Projekt plus `_headers` (CSP als Header, `X-Robots-Tag: noindex`), das gibt es noch nicht.
+    Dagegen: ein weiteres Projekt zu pflegen; Deploy bleibt Marco-Gate.
+- **E2 Name.**
+  - A (Empfehlung): „R19.1“ wie gebaut, Titel „… R19.1 · Kern R19-RC1“, Version im Bauwerkzeug.
+    Dagegen: „.1“ auf einem RC-Kern ist ungewöhnlich.
+  - B: „R19“ (final). Dagegen: Der Kern ist laut 007acc2 ein Release-Kandidat; das wäre überclaimt.
+  - C: „R19-RC2“. Dagegen: Der Kern selbst ist unverändert RC1. RC2 suggeriert eine neue Kernlieferung, die es nicht gibt.
+- **E3 Hellmodus.**
+  - A (Empfehlung): nur der Bedienrahmen hell; 3D-Bühne und Labor-Dialoge bleiben dunkel. Ist-Stand, H1 diskriminiert.
+    Dagegen: Der Mischzustand wirkt im Hellmodus uneinheitlich.
+  - B: auch die Labor-Dialoge hell. Kosten: neuer Umfang, Kontrastmessung der Canvas-Labels, Eingriff nahe Numerik-UI.
+    Dagegen: höheres Risiko, und Canvas-Farben stehen im Original-Skript.
+  - C: kein Hellmodus. Kosten: Die Gate-Gruppe `themes` müsste fallen.
+    Dagegen: Rückschritt bei `prefers-color-scheme`. Das ist zwar kein WCAG-AA-Muss, war aber ein Befund der Grundlinie.
+
+AUSSENAKTION-Vorschläge (NICHT ausgeführt, je einzeln):
+1. `AUSSENAKTION: push repo=marcohost33-maker/golhex-3d branch=vero/studio-r19 erwarteter_remote_kopf=<keiner, git ls-remote leer> neuer_kopf=<git -C C:/Users/marco/dev/golhex-3d-r19 rev-parse vero/studio-r19> befehl="git -C C:/Users/marco/dev/golhex-3d-r19 push -u origin vero/studio-r19" gates=<LOKAL_GRUEN, CI-Kette lokal Block 3, DK siehe Block 1-3> owner_gate=nicht_betroffen`
+2. `AUSSENAKTION: pr repo=marcohost33-maker/golhex-3d branch=vero/studio-r19 -> main`. Erst nach 1, als Draft, danach Equalita (equalita-produkte) und Codex-Runde. Merge erst hinter der letzten Prüfrunde. owner_gate: offen für E1 (Deploy).
