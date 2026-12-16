@@ -1,0 +1,39 @@
+{
+  "schema": "golhex3d-studio-provenance/1",
+  "line": "GolHex 3D Studio (kanonische Studio-Linie, Nutzerentscheid: R17 Offline Studio = App-Basis)",
+  "original": {
+    "file": "studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html",
+    "release": "R19-RC1",
+    "sha256": "afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7",
+    "source": "007acc2/00_EINGANG/2026-12-16_GolHex3D_R19_RC1_VERO_HANDOFF.md; HTML aus '0 Htmls und develop links', identisch in 05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R19_RC1_OfflineApp.zip und _ReviewBundle.zip",
+    "status_at_handoff": "RELEASE_HOLD",
+    "engineReferencePin": "8cce57d8e987f63389b0a49b23e41ace3eb55e29"
+  },
+  "derived": {
+    "release": "R19.1",
+    "file": "studio/dist/index.html",
+    "builder": "tools/build-studio.mjs",
+    "inputs": ["studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html", "studio/src/ui-hardening.css"],
+    "note": "sha256 der Ausgabe steht in studio/dist/build.json (byte-reproduzierbar, geprueft durch tests/studio-static.test.ts S2)"
+  },
+  "chain": [
+    { "release": "R17", "htmlSha256": "60df3c1ea72586220de73e90355fe10d8f6a955053b81ca411908fe015b28307", "html": "GolHex3D_R17_Offline_Studio_2026-11-06.html", "bundle": null },
+    { "release": "R18", "htmlSha256": "229669b5ea11a40ec00158fbacf2ebdf7ba19bca115ee365b0984b707d5d6120", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_ReviewBundle.zip", "bundleSha256": "7ee630afe6253fbefee12278d46c9e39a96fcc189286d303e98fae8fe2752ae5", "manifest": "none" },
+    { "release": "R18.1", "htmlSha256": "1f9a95dcc101d6c27e0159b84ccc168fc8f0d72c9c2b09385fb4527889092274", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_1_ReviewBundle.zip", "bundleSha256": "18587cebca381002fa139263393d16a506bc483620f09dd9d51837f2e0f7eb3c", "manifest": "11/11" },
+    { "release": "R18.2", "htmlSha256": "761fc599bc2a99f23a308903af6a6825efc44a8dd05b15de35119abf99f61cf0", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_2_ReviewBundle.zip", "bundleSha256": "868809bb5edbab670c9f9a16ac14414b0c0d5cc89f6f0fd31385020b3672661c", "manifest": "12/12" },
+    { "release": "R18.3", "htmlSha256": "6a1350540192294d68c0d08f6503e9b977addee540baa10e64112429e6d7f8b8", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_3_ReviewBundle.zip", "bundleSha256": "fe4d916b6efed18d45928c5f60d7786e6a67e450eea361ffc7c4481f7650e224", "manifest": "16/16" },
+    { "release": "R18.4", "htmlSha256": "c7decb534cdba628a7a7780b7864ae2071f6f9959592d9aba6a4c3b4855f2539", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_4_ReviewBundle.zip", "bundleSha256": "f54b076011557dc08812b05e5bdcf277d7f3a40e526dd1c27e28e98e28dd4358", "manifest": "22/22" },
+    { "release": "R18.5", "htmlSha256": "eed5fc3d19fbdf9e19f5469ba3ce795033b1562e72e48d0b64c1298aa177465f", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_5_ReviewBundle.zip", "bundleSha256": "a588f1fc77ae6a84871a7b729af1cf33b14824f8eb692df143883a4affa6997a", "manifest": "33/33" },
+    { "release": "R18.5.1", "htmlSha256": "55a743c3f676aac6c207c4bbf5eb718ec768ff94e121561a10fc0cc6a748ae7a", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_5_1_ReviewBundle.zip", "bundleSha256": "1b9ecba590534ff47834929a98b9698c9a48ccc1f1e6c409431ea600d926a15d", "manifest": "39/39" },
+    { "release": "R18.6", "htmlSha256": "8a723180b8e6c8a8139432d113c6171d665d740a177ee2a749c41dc40ef4bc20", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_6_ReviewBundle.zip", "bundleSha256": "ec3803656d7ab716cd49c158b40701e1fa417ea9fb66fec3e7617334ba30205f", "manifest": "47/47" },
+    { "release": "R18.7", "htmlSha256": "80748f9da237bf606a24584f23e12a299d7f4876e67b352088e1d22cd47d2766", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_7_ReviewBundle.zip", "bundleSha256": "059389a1368c901794aa8507299e812b9d689d1375e62c16c52a3df2e586c26a", "manifest": "48/48" },
+    { "release": "R18.7.1", "htmlSha256": "8aebf9141cf6c819d45f06d292c4c9301a8db3d0dd05dbcef03e3a1eadb7774b", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_7_1_ReviewBundle.zip", "bundleSha256": "65b749a85d21b24eb81f18d12791806d6aa1711064898d67fe35425c43284ffa", "manifest": "58/58" },
+    { "release": "R18.8", "htmlSha256": "b0873a762e44377e41b2cf21a90eb6fb4d245615c5873c23e51c38c6ae18c0ab", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R18_8_ReviewBundle.zip", "bundleSha256": "8ce26aaea69929389b750757a0548039c709fc23e5e819bc864d11f5c9dc2d38", "manifest": "58/58" },
+    { "release": "R19-RC1", "htmlSha256": "afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7", "bundle": "05_REVIEW_BUNDLE/2026-12-16_GolHex3D_R19_RC1_ReviewBundle.zip", "bundleSha256": "05a4024aa461e4a3618731841efb8e0beb33ded99fbca50dbfb7405f8ca93f51", "offlineAppSha256": "cef3016ed57b371fb63282b5b6314766ee921b4d7bf8218e2e0668633af1cd93", "manifest": "95/95" }
+  ],
+  "notes": [
+    "Alle HTML-SHA-256 der Kette am 2026-12-16 gegen die Handoff-Angaben geprueft (eigener Lauf, sha256sum): 14/14 gleich.",
+    "Bundle-SHA ab R18.5 hat keinen unabhaengigen Soll-Wert in einem Handoff; Integritaet = internes Manifest, kein Herkunftsnachweis.",
+    "Eine GolHex-Fassung 'R18.9' existiert in 007acc2 nicht (einziger R18_9-Treffer: NIGIN VegetationLab, anderes Projekt)."
+  ]
+}
