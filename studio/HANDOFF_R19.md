@@ -1,39 +1,74 @@
-# HANDOFF R19 — GolHex 3D Studio-Linie (Zweig vero/studio-r19)
+# HANDOFF R19: GolHex 3D Studio-Linie (Zweig vero/studio-r19, lokal, NICHT gepusht)
 
-Stand: 2026-12-16. Basis: origin/main 8cce57d8e987f63389b0a49b23e41ace3eb55e29. Keine Aussenaktion (kein Push/PR/Deploy).
+Stand 2026-12-16. Basis: origin/main 8cce57d8e987f63389b0a49b23e41ace3eb55e29. Code-Kopf vor diesem Handoff-Commit:
+563ecc13625892decc9a25f997dee2ebff37b24a. Für den Commit dieser Datei gilt `git log -1`.
+Es gab keine Aussenaktion (kein Push, PR, Deploy oder wrangler).
+studio/dist/index.html sha256 0ce79e033af501c30880a7ae453ae610a76896a4023021339c449cf1e8f93b1e (aus Original und Transform byte-reproduzierbar, `node tools/build-studio.mjs` → OK).
 
-## B1 Intake (abgeschlossen)
-Quelle: `G:\Meine Ablage\007acc2\` (00_EINGANG Handoffs, 05_REVIEW_BUNDLE ZIPs, 06_WISSEN Register) und
-`G:\Meine Ablage\0 Htmls und develop links\` (HTML). Alles nur gelesen, Kopien im Scratchpad gehasht (sha256sum, eigener Lauf).
+## B1 Intake (erledigt)
+Quelle 007acc2 und `0 Htmls und develop links` (nur gelesen). Alle Hashes wurden aus Scratchpad-Kopien mit sha256sum im eigenen Lauf gebildet.
+- 14/14 HTML-Stände (R17, R17.1, R18 … R18.8, R19-RC1) stimmen mit den SHA-256 aus den Handoffs überein. Die Kette steht in `studio/PROVENANCE.json`.
+- Die Bundles R18 … R18.4 haben laut Handoff denselben Ist-Hash. R18.5 … R19-RC1 haben keinen Soll-Hash im Handoff.
+- Interne Manifeste: 11/11, 12/12, 16/16, 22/22, 33/33, 39/39, 47/47, 48/48, 58/58, 58/58 und R19-RC1 95/95. R18 hat kein Manifest.
+- 06_WISSEN R19-RC1 (6 TSV + REVIEW_R19.md) ist byte-identisch zu den Kopien im Bundle.
+- **GolHex „R18.9“: nicht vorhanden.** Der einzige Treffer für R18_9 ist NIGIN VegetationLab (2026-12-04), ein anderes Projekt.
+- Offene Gates laut ROADMAP.tsv: G01 file://, G02 WebGL2, G03 Khronos und G04 Geräte (alle P0). Dazu P1 G05–G10 und P2 G11–G13.
 
-| Stand | HTML SHA-256 (Handoff = Ist) | Bundle-ZIP SHA-256 (Ist) | internes Manifest |
-|---|---|---|---|
-| R17 (Basis) | 60df3c1e…b28307 = | (in R18-Bundle) | – |
-| R18 | 229669b5…6d6120 = | 7ee630af…2ae5 = Handoff | KEIN Manifest (bekannt) |
-| R18.1 | 1f9a95dc…092274 = | 18587ceb…eb3c = Handoff | 11/11 |
-| R18.2 | 761fc599…61cf0 = | 868809bb…661c = Handoff | 12/12 |
-| R18.3 | 6a135054…f8b8 = | fe4d916b…224 = Handoff | 16/16 |
-| R18.4 | c7decb53…2539 = | f54b0760…358 = Handoff | 22/22 |
-| R18.5 | eed5fc3d…465f = | a588f1fc…6997a (kein Soll im Handoff) | 33/33 |
-| R18.5.1 | 55a743c3…e7a = | 1b9ecba5…26a15d (kein Soll) | 39/39 |
-| R18.6 | 8a723180…bc20 = | ec380365…205f (kein Soll) | 47/47 |
-| R18.7 | 80748f9d…2766 = | 059389a1…c26a (kein Soll) | 48/48 |
-| R18.7.1 | 8aebf914…774b = | 65b749a8…4ffa (kein Soll) | 58/58 |
-| R18.8 | b0873a76…c0ab = | 8ce26aae…2d38 (kein Soll) | 58/58 |
-| R19-RC1 | afd6ca0c…10a7 = | Review 05a4024a…f93f51, OfflineApp cef3016e…cd93 (kein Soll) | manifest_rc1 95/95 |
+## B2 lokale Verifikation am Original afd6ca0c… (erledigt)
+- Node-Suite + oracle.py (Bundle-Skripte, Scratchpad): 9/9 mit rc=0.
+  - Strict: 511+22 = 533; Hash: 144.
+  - CA: 32 Profile, 2496 Zustände, 13 Negativfälle; 96 SHA-Sequenzen.
+  - Wasser: 26 Checkpoints, 1080+1080, 10 Negativfälle.
+  - FVM: 137 Fälle, 15 Negativfälle; Oracle 137/37740; Geometrie: 2400 Strahlen.
+- Python-Browser-Suites: 8/8 PASS mit Python-Playwright 1.66 in einer venv im Scratchpad, headless-shell 159 und echter GPU über `--use-angle=d3d11`.
+  - Mit SwiftShader: 6/8. test_golhex_r18_2 scheitert an der Export-Gruppe (Timeout 12 s unter SwiftShader bei aktivem WebGL2-Stapel mit 6536 Instanzen). test_r184 ist zeitlich instabil (2 von 6 Läufen rot) → P3, Test-Timing, kein Produktdefekt.
+  - Nötige Anpassungen an den Kopien: `/usr/bin/chromium` → Umgebungsvariable; `-X utf8`, weil `read_text()` ohne encoding unter cp1252 bricht (P3-Portabilitätsbefund der Bundle-Skripte).
+- **Echtes WebGL2:** `ANGLE (Intel, Intel(R) UHD Graphics (0x00008A56) Direct3D11 vs_5_0 ps_5_0, D3D11)`.
+  - test_gpu_device.py über file:// mit Chromium 156 headed: PASS, rc=0 (Framebuffer, Kontextverlust und -wiederherstellung).
+  - **P2:** test_gpu_device.py besteht auch auf SwiftShader. Das Gate unterscheidet keine Software-GPU und protokolliert nur den maskierten Wert „WebKit WebGL“. tools/studio-check.mjs `--gpu=hardware` schliesst diese Lücke.
+- Firefox: BLOCKED. Installiert ist firefox-1543, Playwright 1.65 braucht 1572 (Protokollfehler); kein Download.
+- UI-Grundlinie am Original (studio-check): 9/15 PASS.
+  - FAIL: csp (style-src 'unsafe-inline'), Skip-Link fehlt, #scene ohne sichtbaren Fokusring (`#scene{outline:none}` schlägt `canvas:focus-visible`, WCAG 2.4.7), Ziele 40 px, kein Hellmodus, kein Print.
+  - Neuer Befund **P2:** Bei 841–1200 px ist die Kopfleiste breiter als der Viewport. Die App wird ~1212 px breit, mit horizontalem Bildlauf und abgeschnittener rechter Seitenleiste.
 
-- R18-Evidence.json 2dc2e4ec… = Handoff. 06_WISSEN R19-RC1 (6 TSV + REVIEW_R19.md) byte-identisch zu den Bundle-Kopien.
-- HTML in OfflineApp-ZIP, ReviewBundle und HTML-Ordner: alle drei afd6ca0c… (identisch).
-- **„R18.9“ für GolHex: NICHT gefunden** (00/01/02/05/06 + HTML-Ordner). Der einzige Treffer für R18_9 ist NIGIN VegetationLab
-  (2026-12-04), ein anderes Projekt. R19-RC1 ist der direkte Nachfolger von R18.8.
-- Integrität ≠ Herkunftsnachweis: Die Bundle-ZIPs ab R18.5 haben keinen Soll-Hash in einem unabhängigen Kanal.
+## B3/B4 Integration + Härtung (erledigt)
+- `studio/original/…R19_RC1….html` liegt unverändert vor (Pin afd6ca0c…). `studio/dist/index.html` = R19.1, erzeugt aus `tools/build-studio.mjs` + `studio/src/ui-hardening.css`.
+  - Der Transform besteht aus exakten Ersetzungen mit fester Trefferzahl, angehängtem CSS und neu berechneten CSP-Hashes.
+  - Den Hash `Etr4eV…` des Original-Skripts reproduziert er als Positivkontrolle.
+- Änderungen:
+  - CSP ohne unsafe-* (style-src als Hash); 14 style-Attribute → Klassen, 2 davon in Skript-Templates.
+  - Skip-Link → #scene; Fokusring für #scene.
+  - 44-px-Primäraktionen auf Desktop, Telefon, im Querformat und bei 320 px.
+  - Hellmodus für den Bedienrahmen. 3D-Bühne und Labor-Dialoge bleiben bewusst dunkel.
+  - forced-colors, Print, Überlauf-Fix für 841–1200 px.
+  - Kontoname aus dem About-Text entfernt; Version R19.1 (Kern R19-RC1). Der Titel endet weiter auf R19-RC1, weil der Selbsttest das prüft.
+- Der eigene Dialog des Originals (role=dialog, aria-modal, Tab-Falle, Esc, Fokus-Rückgabe) ist geprüft und **unverändert**. confirm/alert/prompt kommen nicht vor.
+- Parität am Build 0ce79e03…:
+  - Node-Suite 9/9; die Ausgabe ist identisch zum Original (ohne Zeiten und Hashes).
+  - Python 8/8 mit echter GPU; Evidenz-JSON identisch zum Original (5 Dateien verglichen).
+  - test_gpu_device file:// headed: PASS.
 
-### Offene Gates (ROADMAP.tsv R19-RC1)
-P0: G01 file:// BLOCKED · G02 echte WebGL2-Pipeline BLOCKED · G03 Khronos-Validator BLOCKED · G04 Geräteabnahme OPEN.
-P1: G05 UTF-8/Mehrfachfehler · G06 CA-Einzelparität gegen gepinnten Checkout · G07 Rand-V&V FVM · G08 Replay-Migration · G09 WCAG/Datenschutz · G10 weitere Profile.
-P2: G11 Surface nets/Print · G12 WASM/Forschung · G13 Transfer.
+## B5 Tests/CI (weitgehend erledigt)
+- `tests/studio-static.test.ts` S1–S5: 5/5 PASS (tsc und node --test).
+  - S1 Pin und Provenienz; S2 Reproduzierbarkeit; S3 CSP-Hash.
+  - S4: 6 Numerik-Regionen byte-gleich, und das Skript weicht nur um die deklarierten Ersetzungen ab.
+  - S5: keine nativen Dialoge, keine Pfade oder Kontonamen.
+- `tools/studio-check.mjs` mit 15 Gruppen am Build: 15/15 PASS (SwiftShader).
+- npm: build:studio, build:studio:check, verify:studio. ci.yml: Schritt im Job test und im Job browser (CI nicht gelaufen → lokal grün, CI offen).
+- Diskriminierung:
+  - DK-20261216T130843-b99176dc0bf5: S3/S4/S5 3/3 DISKRIMINIERT.
+  - DK-20261216T130917-d27b9f0e1470: F1 fixierter Kopf verdeckt den Fokus und F2 Fokusring diskriminieren. D1 Escape und D2 Fokus-Rückgabe sind **ROT, Art unbestimmt**.
+    - Vermutete Ursache (nicht gemessen): Die Positivkontrolle in `buildStudio` wirft bei mutiertem Original, bevor der Browser läuft. Das wäre ein falscher Grund, gleiche Klasse wie „Wächter enthielt X“.
 
-## B2 lokale Verifikation (laufend)
-- Node-Suite + oracle.py am Original (Kommando `tools/run_node_suite.sh`, Scratchpad): 9/9 rc=0. Strict 511+22=533, Hash 144,
-  CA 32 Profile/2496 Zustände/13 neg., SHA 96 Sequenzen, Wasser 26 Checkpoints/1080/1080/10 neg., FVM 137 Fälle/15 neg.,
-  Geometrie 2400 Strahlen (597/1803, maxErr 1.22e-15), Reaudit-Geometrie, Oracle 137/37740.
+## OFFEN / Nächster Schritt
+1. `buildStudio(bytes,{verifyOriginal:false})` für `--from-source` einführen (Hash-Kontrolle und CSP-Altvergleich nur im CLI-Pfad), danach D1/D2 erneut fahren. Spec: Scratchpad `dk/spec_browser_a.json`.
+2. DK-Teil B noch nicht gefahren: C1 CSP im Browser, T1 Ziele, K1 Skip-Link, H1 Hellkontrast (`dk/spec_browser_b.json`).
+3. Volle Repo-CI-Kette lokal noch nicht gefahren (npm run ci, build:viewer:check, build:game:check, Mutationsprobe, exact_oracle, verify:*, oracle-Job). Davor nicht „grün“ melden.
+4. CHANGELOG-Eintrag [Unreleased] „Studio-Linie R19.1“ fehlt noch.
+5. Equalita und Cross-Family (007acc2) auf diesen Zweig. Danach Deploy-Entscheid durch Marco.
+6. Offen aus 007acc2: G01 auf dem Zielgerät, G03 Khronos-Validator, G04 physische Geräte, G06 verify_original_fixtures gegen einen gepinnten Checkout.
+
+## Nicht wiederholen
+- Bundle-Python ohne `-X utf8` unter Windows; SwiftShader-Ergebnisse als GPU-Beleg werten.
+- `studio/dist` ohne die Ausnahme in .gitignore anlegen (`dist/` würde es schlucken).
+- Für die Hintergrundprüfung des Themes axe-Werte „incomplete“ als PASS lesen. Dunkel: 85 Knoten, nicht messbar (Gradients).
