@@ -30,7 +30,10 @@
     "build:game": "node tools/build-game.mjs --write",
     "build:game:check": "node tools/build-game.mjs",
     "verify:game": "npm run build && node tools/build-game.mjs && node tools/game-check.mjs",
-    "export:print": "node tools/export-print-glbs.mjs"
+    "export:print": "node tools/export-print-glbs.mjs",
+    "build:studio": "node tools/build-studio.mjs --write",
+    "build:studio:check": "node tools/build-studio.mjs",
+    "verify:studio": "node tools/build-studio.mjs && node tools/studio-check.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
