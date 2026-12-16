@@ -43,7 +43,7 @@ const originalText = original.toString('utf8');
 const distText = dist.toString('utf8');
 
 type Build = {
-  buildStudio: (b: Buffer) => { html: Buffer; meta: { output: { sha256: string } } };
+  buildStudio: (b: Buffer, css?: string, opts?: { verifyOriginal?: boolean }) => { html: Buffer; meta: { output: { sha256: string } } };
   REPLACEMENTS: Array<[string, string, string, number]>;
 };
 const loadBuild = async (): Promise<Build> => (await import(pathToFileURL(join(root, 'tools/build-studio.mjs')).href)) as Build;
@@ -115,6 +115,19 @@ test('S4 numerical engine regions are byte-identical; script differs only by dec
     expected = expected.split(oldText).join(newText);
   }
   assert.equal(sha256(ds), sha256(expected), 'the script differs from the original beyond the declared replacements');
+});
+
+test('S6 verifyOriginal: default rejects a mutated original script; false (DK path only) rebuilds its CSP hash and still pins the CSP shape', async () => {
+  const { buildStudio } = await loadBuild();
+  const mutated = Buffer.from(originalText.replace("if(e.key==='Escape'){e.preventDefault();closeModal();return}", "if(e.key==='Escape'){e.preventDefault();return}"), 'utf8');
+  assert.notEqual(sha256(mutated), PIN, 'mutation applied');
+  assert.throws(() => buildStudio(mutated), /does not reproduce the original script hash/);
+  const built = buildStudio(mutated, undefined, { verifyOriginal: false }).html.toString('utf8');
+  assert.match(built, new RegExp(`script-src '${cspHash(block(built, 'script')).replace(/[+/=]/g, '\\$&')}'`));
+  // positive control: verifyOriginal:false on the untouched original gives the pinned dist byte for byte
+  assert.equal(sha256(buildStudio(original, undefined, { verifyOriginal: false }).html), sha256(dist));
+  const otherCsp = Buffer.from(originalText.replace("style-src 'unsafe-inline'", "style-src 'self'"), 'utf8');
+  assert.throws(() => buildStudio(otherCsp, undefined, { verifyOriginal: false }), /unexpected CSP in the original/);
 });
 
 test('S5 no native dialogs; no local path or account name in the artefact', () => {

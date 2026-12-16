@@ -27,7 +27,8 @@
 //   node tools/studio-check.mjs [--html studio/dist/index.html] [--from-source] [--only a,b]
 //                               [--gpu=software|hardware] [--port 5194] [--browser chromium|firefox]
 // --from-source builds the page in memory from studio/original + tools/build-studio.mjs (no pin
-// check) -- used by the discrimination runs, which mutate the transform inputs.
+// check, no original-script-hash check: buildStudio(..., { verifyOriginal: false })) -- used by the
+// discrimination runs, which mutate the transform inputs including the original's own script.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -63,7 +64,8 @@ assert.ok(['chromium', 'firefox'].includes(browserName), `--browser must be chro
 let html;
 if (has('from-source')) {
   const { buildStudio } = await import(pathToFileURL(join(root, 'tools/build-studio.mjs')).href);
-  html = buildStudio(readFileSync(join(root, 'studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html'))).html;
+  // verifyOriginal:false -- a mutated original script must reach the browser (DK runs D1/D2).
+  html = buildStudio(readFileSync(join(root, 'studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html')), undefined, { verifyOriginal: false }).html;
 } else {
   html = readFileSync(join(root, arg('html', 'studio/dist/index.html')));
 }

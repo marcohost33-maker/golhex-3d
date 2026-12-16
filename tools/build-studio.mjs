@@ -48,12 +48,20 @@ export const REPLACEMENTS = [
 const count = (hay, needle) => { let n = 0, i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { n++; i += needle.length; } return n; };
 const one = (re, text, what) => { const m = [...text.matchAll(re)]; if (m.length !== 1) throw new Error(`expected exactly one ${what}, found ${m.length}`); return m[0]; };
 
-/** Pure transform. Returns { html: Buffer, meta }. Throws on any unexpected input shape. */
-export function buildStudio(originalBytes, css = readFileSync(join(root, CSS_FILE), 'utf8')) {
+/**
+ * Pure transform. Returns { html: Buffer, meta }. Throws on any unexpected input shape.
+ *
+ * opts.verifyOriginal (default true): the input must carry the pinned R19-RC1 script (positive control
+ * of the hash function against ORIGINAL_SCRIPT_HASH, and the exact original CSP). Only the
+ * discrimination runs (tools/studio-check.mjs --from-source) pass false: they mutate the original's
+ * script on purpose, and the check must then die in the browser at its own assertion, not here.
+ * With false the original CSP must still have the exact original shape; only its script hash may differ.
+ */
+export function buildStudio(originalBytes, css = readFileSync(join(root, CSS_FILE), 'utf8'), { verifyOriginal = true } = {}) {
   const original = new TextDecoder('utf-8', { fatal: true }).decode(originalBytes);
   // Positive control of the hash function: it must reproduce the original's own script hash.
   const origScript = one(/<script>([\s\S]*?)<\/script>/g, original, '<script> block')[1];
-  if (cspHash(origScript) !== ORIGINAL_SCRIPT_HASH) throw new Error(`CSP hash function does not reproduce the original script hash (${cspHash(origScript)})`);
+  if (verifyOriginal && cspHash(origScript) !== ORIGINAL_SCRIPT_HASH) throw new Error(`CSP hash function does not reproduce the original script hash (${cspHash(origScript)})`);
   let html = original;
   const applied = [];
   for (const [desc, oldText, newText, expected] of REPLACEMENTS) {
@@ -69,7 +77,7 @@ export function buildStudio(originalBytes, css = readFileSync(join(root, CSS_FIL
   const script = one(/<script>([\s\S]*?)<\/script>/g, html, '<script> block')[1];
   const style = one(/<style>([\s\S]*?)<\/style>/g, html, '<style> block')[1];
   const cspOld = one(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/g, html, 'CSP meta')[1];
-  const expectedOld = `default-src 'none'; connect-src 'none'; script-src '${ORIGINAL_SCRIPT_HASH}'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
+  const expectedOld = `default-src 'none'; connect-src 'none'; script-src '${verifyOriginal ? ORIGINAL_SCRIPT_HASH : /script-src '(sha256-[A-Za-z0-9+/=]{44})'/.exec(cspOld)?.[1]}'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
   if (cspOld !== expectedOld) throw new Error(`unexpected CSP in the original: ${cspOld}`);
   const csp = `default-src 'none'; connect-src 'none'; script-src '${cspHash(script)}'; worker-src blob:; style-src '${cspHash(style)}'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
   html = html.replace(`content="${cspOld}"`, `content="${csp}"`);
