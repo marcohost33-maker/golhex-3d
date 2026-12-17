@@ -1,0 +1,155 @@
+{
+  "studioVersion": "R19.4",
+  "original": {
+    "file": "studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html",
+    "sha256": "afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7"
+  },
+  "css": {
+    "file": "studio/src/ui-hardening.css",
+    "sha256": "42e91cf344523d9ba7fec350934a044fd62cb31a5f891c30faf67a92b59fde87"
+  },
+  "output": {
+    "file": "studio/dist/index.html",
+    "sha256": "14838d6eb11c90fe1dd397be41be820c970c3bb80e0138b7b4b817b53a8f9806",
+    "bytes": 253679
+  },
+  "csp": "default-src 'none'; connect-src 'none'; script-src 'sha256-+N/4fZDohVbM4653IkBQMh7lGxHb25GgXEohu2grd+Y='; worker-src blob:; style-src 'sha256-VdlRXcz8cYLUa6OdU3E1vOU6LEGO/sIXLRB5g54bh2U='; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
+  "replacements": [
+    {
+      "desc": "title: studio version, core identity kept at the end (self test checks endsWith R19-RC1)",
+      "count": 1
+    },
+    {
+      "desc": "header tag",
+      "count": 1
+    },
+    {
+      "desc": "status bar version",
+      "count": 1
+    },
+    {
+      "desc": "skip link as first focus stop (absolute, outside the grid flow)",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: worker switch",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: inline check fields",
+      "count": 2
+    },
+    {
+      "desc": "style attr -> class: 19px checkboxes",
+      "count": 2
+    },
+    {
+      "desc": "style attr -> class: help button",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> CSS: mission progress start width",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: kv spacing",
+      "count": 1
+    },
+    {
+      "desc": "style attr -> class: lab buttons span the grid",
+      "count": 4
+    },
+    {
+      "desc": "style attr -> class: lab canvases (inside script templates)",
+      "count": 2
+    },
+    {
+      "desc": "no account name in the artefact: repository-relative source",
+      "count": 1
+    },
+    {
+      "desc": "generator meta",
+      "count": 1
+    },
+    {
+      "desc": "xss: escapeHtml helper next to the only HTML sink (escapes & < > \" ')",
+      "count": 1
+    },
+    {
+      "desc": "xss: water lab rows",
+      "count": 1
+    },
+    {
+      "desc": "xss: water lab cols",
+      "count": 1
+    },
+    {
+      "desc": "xss: water lab layers",
+      "count": 1
+    },
+    {
+      "desc": "xss: water lab c",
+      "count": 1
+    },
+    {
+      "desc": "xss: water lab layer max",
+      "count": 1
+    },
+    {
+      "desc": "xss: CA lab rows",
+      "count": 1
+    },
+    {
+      "desc": "xss: CA lab cols",
+      "count": 1
+    },
+    {
+      "desc": "xss: FVM lab parameter values",
+      "count": 1
+    },
+    {
+      "desc": "xss: FVM lab layer max",
+      "count": 1
+    },
+    {
+      "desc": "xss: FVM lab layer start",
+      "count": 1
+    },
+    {
+      "desc": "xss: mesh audit shells",
+      "count": 1
+    },
+    {
+      "desc": "xss: mesh audit triangles",
+      "count": 1
+    },
+    {
+      "desc": "xss: mesh audit vertices",
+      "count": 1
+    },
+    {
+      "desc": "xss: mesh audit Euler",
+      "count": 1
+    },
+    {
+      "desc": "xss: mesh audit volume",
+      "count": 1
+    },
+    {
+      "desc": "xss: self test summary",
+      "count": 1
+    },
+    {
+      "desc": "xss: self test lines (names + error messages)",
+      "count": 1
+    },
+    {
+      "desc": "xss: worker consistency count",
+      "count": 1
+    },
+    {
+      "desc": "download: content-type allowlist before the blob: URL",
+      "count": 1
+    }
+  ]
+}

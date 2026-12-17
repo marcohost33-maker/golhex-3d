@@ -23,7 +23,41 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   auf anderer CPU. Neue Diskriminierungspruefung `research/test_fvm_oracle_tolerance.py` (13 Faelle, inkl. NaN und
   Kontrolle "alte Regel lehnt die CI-Werte ab") im Job `oracle`. Werte der Evidenz unveraendert, nur `generatorSha256`.
 
+- **Studio R19.2: kein horizontaler Ueberlauf auf schmalen Telefonen, unabhaengig von der Plattformschrift**
+  (`studio/src/ui-hardening.css`). CI R19.1 (Run 49917091429, Linux) mass 362/360 bei 360x740, Windows bestand:
+  bis 840 px fehlte der `.app`-Spur die Begrenzung, die implizite auto-Spur nahm die min-content-Breite des Kopfs an
+  (nowrap-Titel + Luecken + 44-px-Knoepfe), mit DejaVu 362.4 px. Jetzt `minmax(0,1fr)`, Titel darf umbrechen,
+  Kopf-Mindestluecke bis 400 px 6 px; Kopf bei 320/360/390 px (hell/dunkel) und 800 px pixelgleich zu R19.1.
+  `tools/studio-check.mjs` `overflow` laeuft zusaetzlich mit WCAG-1.4.12-Textabstand (320/360/390/740 px),
+  damit der Fehler auch unter Windows-Schriften rot wird (vorher 381/360).
+
+- **Studio R19.3: Marke darf bis 840 px schrumpfen** (`studio/src/ui-hardening.css`). CI R19.2 (Run 50043376266,
+  Linux) mass mit WCAG-1.4.12-Textabstand 366/360 bei 360x740: das Original setzt global `.brand{flex-shrink:0}`,
+  dadurch griff der Titelumbruch aus R19.2 nie und `#showRight` ragte hinaus. Jetzt `.brand{flex-shrink:1}` bis
+  840 px; lokal mit Verdana als Linux-Schriftersatz + Textabstand vorher 366/360, nachher 360/360.
+
+- **Studio R19.4: kein Datei-/Zustandstext mehr unescaped in Dialog-HTML** (`tools/build-studio.mjs`). CodeQL
+  `js/xss-through-dom` #3-#6 am Kopf 06db275: `modal()` schreibt den Body per `innerHTML` (einzige HTML-Senke des
+  Skripts); Labor-Parameter aus Datei-/Arbeitsbereich-Import (Wasser, CA, FVM), Netz-Audit-Zahlen und
+  Selbsttest-Zeilen kamen dort ohne Escaping an. Die Import-Validatoren halten sie heute numerisch, der Dialog
+  verlaesst sich nicht mehr darauf: alle 19 dynamischen Interpolationen laufen durch `escapeHtml` (& < > " ').
+  `download()` gibt nur noch json/csv/png/glb als blob:-Link heraus (kein text/html oder SVG). Waechter
+  `tests/studio-static.test.ts` S8 (eine HTML-Senke; jede Body-Interpolation escaped oder rein literal; kein
+  unquotiertes, URL-, Event- oder style-Attribut, kein script/style; Helfer verlustfrei) und S9 (Typ-Allowlist);
+  Browser-Gate `tools/studio-check.mjs` `xss` (Probe-Kopie schreibt feindlichen Text am Validator vorbei in den
+  Laborzustand: kein Element, kein Attribut, Feld zeigt den Text woertlich; Kontrolle mit echten Werten).
+  Vorher rot: S8 19 Interpolationen, S9 ohne Waechter, `xss` 3 erzeugte Knoten. Numerik-Regionen byte-gleich (S4).
+  Offen: CodeQL-Pfad `a.href=url` (blob:) und die Treffer im unveraenderten Original sind statisch nicht schliessbar.
+
 ### Added
+
+- **Studio-Linie R19.1** (`studio/`, Kern R19-RC1 aus 007acc2, Pin afd6ca0c im Original unveraendert):
+  `tools/build-studio.mjs` baut `studio/dist/index.html` byte-reproduzierbar aus Original + `studio/src/ui-hardening.css`
+  (feste Ersetzungen mit Trefferzahl, CSP nur mit Hashes ohne `unsafe-*`, Skip-Link, Fokusring 3D-Feld, 44-px-Ziele,
+  Hellmodus fuer den Bedienrahmen, forced-colors, Print, Ueberlauf-Fix 841-1200 px). Numerik-Regionen byte-gleich
+  (Waechter S4). Gates: `tests/studio-static.test.ts` S1-S6, Browser-Gate `tools/studio-check.mjs` (15 Gruppen,
+  `--gpu=hardware` lehnt Software-Rasterer ab), CI-Schritte `build:studio:check` (Job test) und `verify:studio`
+  (Job browser). Herkunft und offene Punkte: `studio/HANDOFF_R19.md`, `studio/PROVENANCE.json`.
 
 - **Spielbare Datei v0.2.0: Modus "Wasser"** (ROADMAP-#9, Worker- und Spiel-Anbindung; `docs/WATER.md`,
   `docs/VIEWER.md`). Die HexGol-Wasserregel als geschichtetes Volumen: `src/worker/water-engine.ts`
