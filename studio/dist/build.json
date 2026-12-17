@@ -1,19 +1,19 @@
 {
-  "studioVersion": "R19.2",
+  "studioVersion": "R19.3",
   "original": {
     "file": "studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html",
     "sha256": "afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7"
   },
   "css": {
     "file": "studio/src/ui-hardening.css",
-    "sha256": "bd03df84cc8299007740a4237f182cbf0f9d91b4b209f713a00a719522cd3736"
+    "sha256": "42e91cf344523d9ba7fec350934a044fd62cb31a5f891c30faf67a92b59fde87"
   },
   "output": {
     "file": "studio/dist/index.html",
-    "sha256": "409b8b06bf9da6034a40a24952ad872d178996d56807c173e2e77e039ab79b2f",
-    "bytes": 252725
+    "sha256": "d89715544f72f9dd0b920f564c1d68798fcafcd0e79950241f4ee24ac05d6e19",
+    "bytes": 253160
   },
-  "csp": "default-src 'none'; connect-src 'none'; script-src 'sha256-bBGgIemytk6spOV7/uzTD/jmvdK+yDfqBTo0ZX6MG/g='; worker-src blob:; style-src 'sha256-J24oJQhhSfaXg0Mf+CuR+vkbEEv390py9/a8ehR+5xs='; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
+  "csp": "default-src 'none'; connect-src 'none'; script-src 'sha256-bBGgIemytk6spOV7/uzTD/jmvdK+yDfqBTo0ZX6MG/g='; worker-src blob:; style-src 'sha256-VdlRXcz8cYLUa6OdU3E1vOU6LEGO/sIXLRB5g54bh2U='; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
   "replacements": [
     {
       "desc": "title: studio version, core identity kept at the end (self test checks endsWith R19-RC1)",

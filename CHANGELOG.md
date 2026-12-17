@@ -31,6 +31,11 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `tools/studio-check.mjs` `overflow` laeuft zusaetzlich mit WCAG-1.4.12-Textabstand (320/360/390/740 px),
   damit der Fehler auch unter Windows-Schriften rot wird (vorher 381/360).
 
+- **Studio R19.3: Marke darf bis 840 px schrumpfen** (`studio/src/ui-hardening.css`). CI R19.2 (Run 50043376266,
+  Linux) mass mit WCAG-1.4.12-Textabstand 366/360 bei 360x740: das Original setzt global `.brand{flex-shrink:0}`,
+  dadurch griff der Titelumbruch aus R19.2 nie und `#showRight` ragte hinaus. Jetzt `.brand{flex-shrink:1}` bis
+  840 px; lokal mit Verdana als Linux-Schriftersatz + Textabstand vorher 366/360, nachher 360/360.
+
 ### Added
 
 - **Studio-Linie R19.1** (`studio/`, Kern R19-RC1 aus 007acc2, Pin afd6ca0c im Original unveraendert):

@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const ORIGINAL_FILE = 'studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html';
 export const ORIGINAL_SHA256 = 'afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7';
 export const ORIGINAL_SCRIPT_HASH = 'sha256-Etr4eVOITsYlKaNNH05U/jyH/ccGfKSz5qsIeD3ALfg=';
-export const STUDIO_VERSION = 'R19.2';
+export const STUDIO_VERSION = 'R19.3';
 const CSS_FILE = 'studio/src/ui-hardening.css';
 const OUT = 'studio/dist/index.html';
 const OUT_META = 'studio/dist/build.json';

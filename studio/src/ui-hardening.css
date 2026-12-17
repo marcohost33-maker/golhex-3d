@@ -31,6 +31,11 @@
 /* Schmale Telefone: Mindestluecke im Kopf 6 statt 14 px. Bei space-between aendert das die sichtbaren
    Abstaende nicht, solange Platz frei ist; es senkt nur die Mindestbreite (Textabstand-Stress 360 px). */
 @media (max-width:400px){.top{gap:6px}}
+/* R19.3: Das Original setzt global .brand{flex-shrink:0} (Desktop: Aktionsleiste scrollt statt Marke).
+   Bis 840 px verhinderte das jeden Titelumbruch: CI R19.2 Linux/DejaVu + WCAG-1.4.12-Textabstand
+   366 px bei 360 px Viewport (#showRight ragte hinaus). Marke darf hier schrumpfen; ohne Platzmangel
+   bleibt sie gleich breit (flex-basis auto), also kein sichtbarer Unterschied. */
+@media (max-width:840px){.brand{flex-shrink:1}}
 
 /* Primaeraktionen mindestens 44 x 44 CSS-px (Datei-Aktionen, Wiedergabe, Hauptschaltflaechen,
    Navigationsdock, Dialog schliessen). */
