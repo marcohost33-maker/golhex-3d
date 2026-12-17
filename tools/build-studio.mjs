@@ -1,4 +1,4 @@
-// Builds the GolHex 3D Studio R19.1 page (studio/dist/index.html) from the UNCHANGED 007acc2 original
+// Builds the GolHex 3D Studio R19.x page (STUDIO_VERSION) (studio/dist/index.html) from the UNCHANGED 007acc2 original
 // studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html plus studio/src/ui-hardening.css.
 //
 // The transform is a fixed list of exact text replacements (each must match its expected number of
@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const ORIGINAL_FILE = 'studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html';
 export const ORIGINAL_SHA256 = 'afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7';
 export const ORIGINAL_SCRIPT_HASH = 'sha256-Etr4eVOITsYlKaNNH05U/jyH/ccGfKSz5qsIeD3ALfg=';
-export const STUDIO_VERSION = 'R19.1';
+export const STUDIO_VERSION = 'R19.2';
 const CSS_FILE = 'studio/src/ui-hardening.css';
 const OUT = 'studio/dist/index.html';
 const OUT_META = 'studio/dist/build.json';
@@ -47,6 +47,18 @@ export const REPLACEMENTS = [
 
 const count = (hay, needle) => { let n = 0, i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { n++; i += needle.length; } return n; };
 const one = (re, text, what) => { const m = [...text.matchAll(re)]; if (m.length !== 1) throw new Error(`expected exactly one ${what}, found ${m.length}`); return m[0]; };
+// Body of the single raw-text block <script>/<style>. HTML tag names are case-insensitive and allow
+// whitespace/attributes before '>', so every start tag is counted that way (a second <SCRIPT>, <script >
+// or <script type=..> must not slip past the "exactly one" invariant; CodeQL js/bad-tag-filter). The one
+// block must then be the plain lowercase form this transform and the CSP hash are written for.
+const rawBlock = (text, tag) => {
+  const opens = [...text.matchAll(new RegExp(`<${tag}(?=[\\s/>])[^>]*>`, 'gi'))];
+  if (opens.length !== 1) throw new Error(`expected exactly one <${tag}> block, found ${opens.length} start tags (any case)`);
+  if (opens[0][0] !== `<${tag}>`) throw new Error(`the <${tag}> block must be written exactly as <${tag}>, found ${opens[0][0]}`);
+  const closes = [...text.matchAll(new RegExp(`</${tag}[\\s>]`, 'gi'))];
+  if (closes.length !== 1) throw new Error(`expected exactly one <${tag}> block, found ${closes.length} end tags (any case)`);
+  return one(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'g'), text, `<${tag}> block`)[1];
+};
 
 /**
  * Pure transform. Returns { html: Buffer, meta }. Throws on any unexpected input shape.
@@ -60,7 +72,7 @@ const one = (re, text, what) => { const m = [...text.matchAll(re)]; if (m.length
 export function buildStudio(originalBytes, css = readFileSync(join(root, CSS_FILE), 'utf8'), { verifyOriginal = true } = {}) {
   const original = new TextDecoder('utf-8', { fatal: true }).decode(originalBytes);
   // Positive control of the hash function: it must reproduce the original's own script hash.
-  const origScript = one(/<script>([\s\S]*?)<\/script>/g, original, '<script> block')[1];
+  const origScript = rawBlock(original, 'script');
   if (verifyOriginal && cspHash(origScript) !== ORIGINAL_SCRIPT_HASH) throw new Error(`CSP hash function does not reproduce the original script hash (${cspHash(origScript)})`);
   let html = original;
   const applied = [];
@@ -74,8 +86,8 @@ export function buildStudio(originalBytes, css = readFileSync(join(root, CSS_FIL
   if (css.includes('</style') || css.includes('<')) throw new Error('CSS must not contain markup');
   html = html.replace('</style>', `${css}</style>`);
   if (/\sstyle="/.test(html)) throw new Error('an inline style attribute survived the transform');
-  const script = one(/<script>([\s\S]*?)<\/script>/g, html, '<script> block')[1];
-  const style = one(/<style>([\s\S]*?)<\/style>/g, html, '<style> block')[1];
+  const script = rawBlock(html, 'script');
+  const style = rawBlock(html, 'style');
   const cspOld = one(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/g, html, 'CSP meta')[1];
   const expectedOld = `default-src 'none'; connect-src 'none'; script-src '${verifyOriginal ? ORIGINAL_SCRIPT_HASH : /script-src '(sha256-[A-Za-z0-9+/=]{44})'/.exec(cspOld)?.[1]}'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'`;
   if (cspOld !== expectedOld) throw new Error(`unexpected CSP in the original: ${cspOld}`);

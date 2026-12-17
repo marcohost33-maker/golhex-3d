@@ -123,11 +123,23 @@ test('S6 verifyOriginal: default rejects a mutated original script; false (DK pa
   assert.notEqual(sha256(mutated), PIN, 'mutation applied');
   assert.throws(() => buildStudio(mutated), /does not reproduce the original script hash/);
   const built = buildStudio(mutated, undefined, { verifyOriginal: false }).html.toString('utf8');
-  assert.match(built, new RegExp(`script-src '${cspHash(block(built, 'script')).replace(/[+/=]/g, '\\$&')}'`));
+  // plain substring, no RegExp built from data (CodeQL js/incomplete-sanitization on the former escape)
+  assert.ok(built.includes(`script-src '${cspHash(block(built, 'script'))}'`), 'rebuilt CSP carries the hash of the mutated script');
   // positive control: verifyOriginal:false on the untouched original gives the pinned dist byte for byte
   assert.equal(sha256(buildStudio(original, undefined, { verifyOriginal: false }).html), sha256(dist));
   const otherCsp = Buffer.from(originalText.replace("style-src 'unsafe-inline'", "style-src 'self'"), 'utf8');
   assert.throws(() => buildStudio(otherCsp, undefined, { verifyOriginal: false }), /unexpected CSP in the original/);
+});
+
+test('S7 exactly one script/style block, counted case-insensitively and with tag whitespace (CodeQL js/bad-tag-filter)', async () => {
+  const { buildStudio } = await loadBuild();
+  // positive control: the untouched original still builds
+  assert.equal(sha256(buildStudio(original).html), sha256(dist));
+  for (const extra of ['<SCRIPT>boot()</SCRIPT>', '<script >boot()</script >', '<Script type="module">boot()</sCript>', '<STYLE>p{}</STYLE>']) {
+    const smuggled = Buffer.from(originalText.replace('</body>', `${extra}\n</body>`), 'utf8');
+    assert.notEqual(sha256(smuggled), PIN, `injection applied: ${extra}`);
+    assert.throws(() => buildStudio(smuggled), /expected exactly one <(script|style)> block/, `second block accepted: ${extra}`);
+  }
 });
 
 test('S5 no native dialogs; no local path or account name in the artefact', () => {
