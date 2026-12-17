@@ -23,6 +23,9 @@
 //   print       print media: toolbars/dock/playbar hidden, page background white
 //   webgl       WebGL2 path: backend webgl2 with instances; records the UNMASKED renderer string.
 //               --gpu=hardware fails on a software rasteriser (SwiftShader/llvmpipe/WARP)
+//   xss         hostile text in the water / CA / FVM lab state (bypassing the import validators) opens the
+//               dialog as TEXT: no element or attribute is created from it, the field shows it unchanged;
+//               legitimate values render unchanged (control); download() refuses text/html and SVG
 //
 // Usage:
 //   node tools/studio-check.mjs [--html studio/dist/index.html] [--from-source] [--only a,b]
@@ -31,6 +34,7 @@
 // check, no original-script-hash check: buildStudio(..., { verifyOriginal: false })) -- used by the
 // discrimination runs, which mutate the transform inputs including the original's own script.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -51,7 +55,7 @@ const arg = (name, dflt) => {
   return a.includes('=') ? a.slice(a.indexOf('=') + 1) : process.argv[i + 1];
 };
 const has = (name) => process.argv.includes(`--${name}`);
-const ALL = ['boot', 'selftests', 'csp', 'network', 'filestart', 'skiplink', 'focus', 'dialog', 'targets', 'overflow', 'themes', 'forced', 'motion', 'print', 'webgl'];
+const ALL = ['boot', 'selftests', 'csp', 'network', 'filestart', 'skiplink', 'focus', 'dialog', 'targets', 'overflow', 'themes', 'forced', 'motion', 'print', 'webgl', 'xss'];
 const onlyRaw = arg('only', '');
 const only = onlyRaw ? onlyRaw.split(',').map((s) => s.trim()).filter(Boolean) : ALL;
 for (const o of only) assert.ok(ALL.includes(o), `unknown check: ${o}`);
@@ -74,17 +78,37 @@ const htmlText = Buffer.from(html).toString('utf8');
 const metaCsp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(htmlText)?.[1];
 assert.ok(metaCsp, 'page has no CSP meta tag');
 
+// Probe copy for the `xss` check ONLY (served at /xss-probe, never written anywhere): the page under test plus
+// ONE appended line inside the script closure that hands the lab state and dialog functions to the test, and
+// the CSP script hash recomputed for that script. The studio keeps its state private (closure, frozen
+// diagnostics), so this is the only way to put hostile text into the state past the import validators and
+// measure the escaping at the HTML boundary alone. Everything else is byte-identical (asserted below).
+const PROBE_ANCHOR = "\ninit(5,'life',1701);resize();requestAnimationFrame(tick);\n})();";
+const PROBE_HOOK = "\nwindow.__zzProbe=Object.freeze({show:{water:waterShow,ca:caShow,fvm:fvrShow},get:{water:()=>waterLab,ca:()=>caLab,fvm:()=>fvrLab},set:{water:s=>{waterLab=s},ca:s=>{caLab=s},fvm:s=>{fvrLab=s}},closeModal,modal,escapeHtml:typeof escapeHtml==='function'?escapeHtml:null,download});";
+const scriptHash = (text) => `sha256-${createHash('sha256').update(Buffer.from(/<script>([\s\S]*?)<\/script>/.exec(text)[1], 'utf8')).digest('base64')}`;
+assert.equal(htmlText.split(PROBE_ANCHOR).length - 1, 1, 'xss probe: anchor must occur exactly once');
+const probeText = (() => {
+  const withHook = htmlText.replace(PROBE_ANCHOR, `${PROBE_HOOK}${PROBE_ANCHOR}`);
+  const oldHash = scriptHash(htmlText), newHash = scriptHash(withHook);
+  assert.equal(withHook.split(`script-src '${oldHash}'`).length - 1, 1, 'xss probe: page CSP does not carry its own script hash');
+  const out = withHook.replace(`script-src '${oldHash}'`, `script-src '${newHash}'`);
+  assert.equal(out.replace(PROBE_HOOK, '').replace(newHash, oldHash), htmlText, 'xss probe differs from the page beyond hook + hash');
+  return out;
+})();
+const probeCsp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(probeText)[1];
+
 // Local HTTP server: the page with the CSP as a real response header (meta stays, both enforced).
 const server = createServer((req, res) => {
-  if (req.url !== '/' && req.url !== '/index.html') { res.writeHead(404); res.end(); return; }
+  const probe = req.url === '/xss-probe';
+  if (req.url !== '/' && req.url !== '/index.html' && !probe) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, {
     'content-type': 'text/html; charset=utf-8',
-    'content-security-policy': `${metaCsp}; frame-ancestors 'none'`,
+    'content-security-policy': `${probe ? probeCsp : metaCsp}; frame-ancestors 'none'`,
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
     'cache-control': 'no-store',
   });
-  res.end(html);
+  res.end(probe ? probeText : html);
 });
 await new Promise((ok, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', ok); });
 const url = `http://127.0.0.1:${port}/`;
@@ -370,6 +394,52 @@ try {
     const software = /swiftshader|llvmpipe|softpipe|warp|basic render|software/i.test(`${gl.vendor} ${gl.renderer}`);
     if (gpuMode === 'hardware') assert.equal(software, false, `hardware GPU requested, got software renderer: ${gl.renderer}`);
     return { backend: info.backend, instances: info.instances, renderer: gl.renderer, vendor: gl.vendor, software };
+  });
+
+  await check('xss', async () => {
+    // CodeQL js/xss-through-dom (#3-#6, PR #57): lab state (file / workspace import, form values) reaches the
+    // modal() HTML. Today the import validators keep it numeric; this check bypasses that line of defence on
+    // purpose (probe copy, see PROBE_HOOK) and writes hostile text straight into the state, so only the escaping
+    // at the HTML boundary is measured. All in ONE synchronous evaluate: the real state is restored before any
+    // timer or frame callback can see the hostile one.
+    const HOSTILE = `" data-zz-attr="1"><img src=x id=zzXss><b id=zzB>B</b>'&amp;`;
+    const { ctx: pctx, page: pp } = await open({ width: 1440, height: 900 }, `${url}xss-probe`);
+    const r = await pp.evaluate((P) => {
+      const Z = window.__zzProbe;
+      const injected = () => document.querySelectorAll('#zzXss, #zzB, [data-zz-attr], #modalBody img').length;
+      // [lab, state field, input id, legitimate value shown by a fresh lab]
+      const labs = [['water', 'rows', 'waterRows', '16'], ['ca', 'rows', 'caRows', '24'], ['fvm', 'radius', 'fvr_radius', '5']];
+      const out = {};
+      for (const [name, field, inputId, legit] of labs) {
+        const res = {};
+        try { Z.show[name](); } finally { res.legit = { value: document.getElementById(inputId)?.getAttribute('value') ?? null, injected: injected() }; Z.closeModal(); }
+        const keep = Z.get[name]();
+        res.validState = !!keep && String(keep[field]) === legit;
+        try {
+          Z.set[name]({ ...keep, [field]: P });
+          try { Z.show[name](); } catch (e) { res.showError = String(e && e.message || e).slice(0, 120); }
+          res.hostile = { value: document.getElementById(inputId)?.getAttribute('value') ?? null, injected: injected() };
+        } finally { Z.set[name](keep); Z.closeModal(); }
+        out[name] = res;
+      }
+      // text context: the helper keeps the text exactly (no entity left over, nothing parsed)
+      if (Z.escapeHtml) { Z.modal('xss-probe', `<pre id="zzPre">${Z.escapeHtml(P)}</pre>`); out.text = { text: document.getElementById('zzPre')?.textContent ?? null, injected: injected() }; Z.closeModal(); } else out.text = 'escapeHtml missing';
+      // download(): active content types must not get a blob: URL; an allowed type still works (control)
+      const tryDl = (mime) => { try { Z.download('{}', 'zz-probe', mime); return 'accepted'; } catch (e) { return 'refused'; } };
+      out.download = { html: tryDl('text/html'), svg: tryDl('image/svg+xml'), json: tryDl('application/json') };
+      return out;
+    }, HOSTILE);
+    await pctx.close();
+    for (const name of ['water', 'ca', 'fvm']) {
+      const x = r[name];
+      assert.ok(x.validState, `${name}: lab state did not hold the expected legitimate value before the probe`);
+      assert.deepEqual(x.legit, { value: { water: '16', ca: '24', fvm: '5' }[name], injected: 0 }, `${name}: legitimate value not shown unchanged ${JSON.stringify(x.legit)}`);
+      assert.equal(x.hostile.injected, 0, `${name}: hostile lab text created elements/attributes (HTML injection) ${JSON.stringify(x)}`);
+      assert.equal(x.hostile.value, HOSTILE, `${name}: hostile lab text not shown verbatim as the field value ${JSON.stringify(x.hostile)}`);
+    }
+    assert.deepEqual(r.text, { text: HOSTILE, injected: 0 }, `text context ${JSON.stringify(r.text)}`);
+    assert.deepEqual(r.download, { html: 'refused', svg: 'refused', json: 'accepted' }, `download content types ${JSON.stringify(r.download)}`);
+    return r;
   });
 
   await check('filestart', async () => {

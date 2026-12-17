@@ -142,6 +142,137 @@ test('S7 exactly one script/style block, counted case-insensitively and with tag
   }
 });
 
+// ---- S8/S9: HTML injection (CodeQL js/xss-through-dom #3-#6 on PR #57) ----------------------------------
+// A tiny scanner for the single classic script: quoted strings, template literals (with nested ${...}) and
+// brackets. Regex literals are not modelled; inside modal() arguments there are none, and an unbalanced
+// scan fails the test (fail closed) instead of skipping a call.
+type Template = { exprs: string[] };
+function skipQuoted(s: string, i: number): number {
+  const q = s[i];
+  for (i += 1; i < s.length; i += 1) {
+    if (s[i] === '\\') { i += 1; continue; }
+    if (s[i] === q) return i + 1;
+  }
+  throw new Error('unterminated string literal');
+}
+// i = first character after the opening backtick; returns the index after the closing backtick
+function scanTemplate(s: string, i: number, out: Template): number {
+  for (; i < s.length; i += 1) {
+    if (s[i] === '\\') { i += 1; continue; }
+    if (s[i] === '`') return i + 1;
+    if (s[i] === '$' && s[i + 1] === '{') {
+      const end = scanBalanced(s, i + 2);
+      out.exprs.push(s.slice(i + 2, end));
+      i = end;
+    }
+  }
+  throw new Error('unterminated template literal');
+}
+// i = first character after an opening bracket; returns the index of the matching closing bracket.
+// commas: if given, receives the indices of top-level commas.
+function scanBalanced(s: string, i: number, commas?: number[]): number {
+  let depth = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === "'" || c === '"') { i = skipQuoted(s, i); continue; }
+    if (c === '`') { i = scanTemplate(s, i + 1, { exprs: [] }); continue; }
+    if (c === '(' || c === '{' || c === '[') depth += 1;
+    else if (c === ')' || c === '}' || c === ']') { if (depth === 0) return i; depth -= 1; } else if (c === ',' && depth === 0) commas?.push(i);
+    i += 1;
+  }
+  throw new Error('unbalanced expression');
+}
+// true only if the WHOLE expression is one escapeHtml(...) call (not escapeHtml('')+x, not escapeHtml(x).y)
+function isEscapeCall(expr: string): boolean {
+  const e = expr.trim();
+  if (!e.startsWith('escapeHtml(')) return false;
+  return scanBalanced(e, 'escapeHtml('.length) === e.length - 1;
+}
+// Interpolations in modal() bodies that may stay unescaped: built ONLY from literals in the code. Exact text,
+// so any change inside them (e.g. dropping escapeHtml from fvrLab[k]) makes them unknown again.
+const MODAL_CONSTANT_EXPRESSIONS = new Set([
+  "waterLab.boundary==='edge'?'selected':''",
+  "waterLab.boundary==='torus'?'selected':''",
+  "CA_RULES.map(r=>`<option value=\"${r}\">${r.toUpperCase().replace('S','/S')}</option>`).join('')",
+  "[['radius','Radius',2,16,1],['layers','Schichten',1,8,1],['a','Hexkante a',.01,100,'any'],['h','Höhe h',.01,100,'any'],['D','Diffusion D',0,100,'any'],['dt','Zeitschritt Δτ',0,100,'any']].map(([k,label,min,max,step])=>`<label>${label}<input id=\"fvr_${k}\" type=\"number\" min=\"${min}\" max=\"${max}\" step=\"${step}\" value=\"${escapeHtml(fvrLab[k])}\"></label>`).join('')",
+  "stack?'3D-Schichtenstapel':'Einzelschnitt'",
+  "surface.ok?'PASS':'FAIL'",
+]);
+type ModalCall = { at: number; title: string; body: string };
+function modalCalls(script: string): ModalCall[] {
+  const calls: ModalCall[] = [];
+  for (const m of script.matchAll(/(?<![\w.$])modal\(/g)) {
+    if (script.slice(Math.max(0, m.index - 9), m.index) === 'function ') continue; // the definition
+    const open = m.index + m[0].length;
+    const commas: number[] = [];
+    const close = scanBalanced(script, open, commas);
+    assert.equal(commas.length, 1, `modal() call at ${m.index} must have exactly two arguments`);
+    calls.push({ at: m.index, title: script.slice(open, commas[0]).trim(), body: script.slice(commas[0]! + 1, close).trim() });
+  }
+  return calls;
+}
+const HTML_SINK = /\b(?:innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|srcdoc|setHTMLUnsafe|parseHTMLUnsafe)\b|document\.write/g;
+const HOSTILE = `" data-zz-attr="1"><img src=x id=zzXss><b id=zzB>B</b>'&amp;`;
+const decodeEntities = (s: string): string => s.replace(/&(amp|lt|gt|quot|#39);/g, (_m, n: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[n] ?? '');
+
+test('S8 no file/DOM/state text reaches modal() HTML unescaped; one HTML sink only; escapeHtml escapes all five meta-characters', async () => {
+  const { buildStudio } = await loadBuild();
+  // the freshly built page (S2 pins dist to it): a mutated transform is seen here without a rebuild
+  const script = block(buildStudio(original).html.toString('utf8'), 'script');
+  // (a) exactly one HTML-parsing sink in the whole script: the dialog body; the title is text
+  const sinks = [...script.matchAll(HTML_SINK)].map((m) => script.slice(Math.max(0, m.index - 15), m.index + m[0].length + 6));
+  assert.deepEqual(sinks, ["$('modalBody').innerHTML=body;"], `HTML sinks: ${JSON.stringify(sinks)}`);
+  assert.equal(script.split("$('modalTitle').textContent=title;").length - 1, 1, 'dialog title must be set as text');
+  // (b) every modal() body is a literal whose interpolations are escapeHtml(...) or literal-only constants
+  const calls = modalCalls(script);
+  assert.ok(calls.length >= 10, `expected at least 10 modal() calls, found ${calls.length}`);
+  const bad: string[] = [];
+  for (const c of calls) {
+    if (/^'[^'\\]*'$/.test(c.body)) continue; // plain string literal without interpolation
+    assert.ok(c.body.startsWith('`') && c.body.endsWith('`'), `modal() body at ${c.at} is not a literal: ${c.body.slice(0, 80)}`);
+    const t: Template = { exprs: [] };
+    assert.equal(scanTemplate(c.body, 1, t), c.body.length, `modal() body at ${c.at} is more than one template literal`);
+    for (const e of t.exprs) if (!isEscapeCall(e) && !MODAL_CONSTANT_EXPRESSIONS.has(e)) bad.push(`@${c.at} \${${e.slice(0, 120)}}`);
+  }
+  assert.deepEqual(bad, [], `unescaped dynamic interpolation in a modal() body:\n${bad.join('\n')}`);
+  // (c) the helper exists once and escapes & < > " ' (behaviour, run in an empty VM context)
+  assert.equal(script.split('function escapeHtml(').length - 1, 1, 'escapeHtml must be declared exactly once');
+  assert.doesNotMatch(script, /(?<![\w.$])escapeHtml\s*=(?!=)/, 'escapeHtml must not be reassigned');
+  // the helper holds a regex literal (not modelled by the scanner): take it up to the adjacent modal()
+  const start = script.indexOf('function escapeHtml(');
+  const end = script.indexOf('function modal(title,body){', start);
+  assert.ok(start >= 0 && end > start && end - start < 400, 'escapeHtml must sit directly before modal()');
+  const src = script.slice(start, end);
+  const { runInNewContext } = await import('node:vm');
+  const esc = (v: unknown): string => runInNewContext(`${src}\nescapeHtml(v)`, { v }) as string;
+  const out = esc(HOSTILE);
+  assert.doesNotMatch(out, /[<>"']/, `meta-character survived: ${out}`);
+  assert.doesNotMatch(out, /&(?!(?:amp|lt|gt|quot|#39);)/, `raw & survived: ${out}`);
+  assert.equal(decodeEntities(out), HOSTILE, 'escaping must be lossless (text shows exactly as given)');
+  // positive control: legitimate text and numbers are unchanged
+  for (const ok of ['Wasser 16 · Δτ 0.0625 – Schicht 3/8', '16', '0.0625']) assert.equal(esc(ok), ok);
+  assert.equal(esc(16), '16');
+  assert.equal(esc(0.0625), '0.0625');
+});
+
+test('S9 download() only hands out non-active content types (no text/html, SVG, XML) through the blob: href', async () => {
+  const { buildStudio } = await loadBuild();
+  const script = block(buildStudio(original).html.toString('utf8'), 'script');
+  const start = script.indexOf('function download(bytes,name,mime){');
+  assert.ok(start >= 0 && script.indexOf('function download(', start + 1) < 0, 'download() declared exactly once');
+  const body = script.slice(start, scanBalanced(script, script.indexOf('{', start) + 1) + 1);
+  const guard = /if\(!\[((?:'[^'\\]*',?)+)\]\.includes\(blob\.type\)\)throw /.exec(body);
+  assert.ok(guard, 'download() has no content-type allowlist guard');
+  assert.ok(guard.index < body.indexOf('URL.createObjectURL('), 'the guard must run before the blob: URL is created');
+  const types = guard[1]!.split(',').map((s) => s.trim().slice(1, -1));
+  assert.deepEqual(types.sort(), ['application/json', 'image/png', 'model/gltf-binary', 'text/csv;charset=utf-8'], `allowlist ${types}`);
+  for (const t of types) assert.doesNotMatch(t, /html|svg|xml|javascript|ecmascript/i, `active type allowed: ${t}`);
+  // positive control: every download() caller uses an allowed type (the PNG blob comes from toBlob 'image/png')
+  const callerTypes = [...script.matchAll(/,'([a-z]+\/[a-z0-9.+-]+(?:;charset=utf-8)?)'\)/g)].map((m) => m[1]!).filter((t) => /^(application|text|image|model)\//.test(t));
+  assert.ok(callerTypes.length >= 10, `too few typed download() calls found: ${callerTypes.length}`);
+  for (const t of callerTypes) assert.ok(types.includes(t), `a caller uses a type outside the allowlist: ${t}`);
+});
+
 test('S5 no native dialogs; no local path or account name in the artefact', () => {
   assert.doesNotMatch(distText, /(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\s*\(/);
   for (const bad of [/[A-Za-z]:\\\\?Users/i, /\/Users\//, /\/home\//, /Meine Ablage/i, /marcohost33/i, /\bmarco\b/i]) {

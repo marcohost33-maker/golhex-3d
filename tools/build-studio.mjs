@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const ORIGINAL_FILE = 'studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html';
 export const ORIGINAL_SHA256 = 'afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7';
 export const ORIGINAL_SCRIPT_HASH = 'sha256-Etr4eVOITsYlKaNNH05U/jyH/ccGfKSz5qsIeD3ALfg=';
-export const STUDIO_VERSION = 'R19.3';
+export const STUDIO_VERSION = 'R19.4';
 const CSS_FILE = 'studio/src/ui-hardening.css';
 const OUT = 'studio/dist/index.html';
 const OUT_META = 'studio/dist/build.json';
@@ -43,6 +43,36 @@ export const REPLACEMENTS = [
   ['style attr -> class: lab canvases (inside script templates)', ' style="width:100%;height:auto;display:block"', ' class="u-canvas-fluid"', 2],
   ['no account name in the artefact: repository-relative source', '<code>marcohost33-maker/golhex-3d/docs/ROADMAP.md</code>', '<code>golhex-3d: docs/ROADMAP.md</code>', 1],
   ['generator meta', '<meta name="viewport" ', `<meta name="generator" content="GolHex 3D Studio ${STUDIO_VERSION} (Kern R19-RC1 ${ORIGINAL_SHA256.slice(0, 12)}, tools/build-studio.mjs)">\n<meta name="viewport" `, 1],
+  // R19.4 HTML boundary (CodeQL js/xss-through-dom #3-#6): modal() puts its body into innerHTML, the only
+  // HTML sink of the script. Every dynamic ${...} in a modal() body is escaped; literal-only interpolations
+  // stay (list in tests/studio-static.test.ts S8). The values are numbers today (import validators), the
+  // escaping makes the dialog safe without relying on them. Plain strings: ${...} below is literal text.
+  ['xss: escapeHtml helper next to the only HTML sink (escapes & < > " \')',
+    'let previousFocus=null;function modal(title,body){',
+    'let previousFocus=null;function escapeHtml(v){return String(v).replace(/[&<>"\']/g,c=>({\'&\':\'&amp;\',\'<\':\'&lt;\',\'>\':\'&gt;\',\'"\':\'&quot;\',"\'":\'&#39;\'})[c])}function modal(title,body){', 1],
+  ['xss: water lab rows', '${waterLab.rows}', '${escapeHtml(waterLab.rows)}', 1],
+  ['xss: water lab cols', '${waterLab.cols}', '${escapeHtml(waterLab.cols)}', 1],
+  ['xss: water lab layers', '${waterLab.layers}', '${escapeHtml(waterLab.layers)}', 1],
+  ['xss: water lab c', '${waterLab.c}', '${escapeHtml(waterLab.c)}', 1],
+  ['xss: water lab layer max', '${waterLab.layers-1}', '${escapeHtml(waterLab.layers-1)}', 1],
+  ['xss: CA lab rows', '${caLab.rows}', '${escapeHtml(caLab.rows)}', 1],
+  ['xss: CA lab cols', '${caLab.cols}', '${escapeHtml(caLab.cols)}', 1],
+  ['xss: FVM lab parameter values', '${fvrLab[k]}', '${escapeHtml(fvrLab[k])}', 1],
+  ['xss: FVM lab layer max', '${fvrLab.layers-1}', '${escapeHtml(fvrLab.layers-1)}', 1],
+  ['xss: FVM lab layer start', '${Math.floor(fvrLab.layers/2)}', '${escapeHtml(Math.floor(fvrLab.layers/2))}', 1],
+  ['xss: mesh audit shells', '${components.components}', '${escapeHtml(components.components)}', 1],
+  ['xss: mesh audit triangles', '${surface.triangles}', '${escapeHtml(surface.triangles)}', 1],
+  ['xss: mesh audit vertices', '${surface.vertices}', '${escapeHtml(surface.vertices)}', 1],
+  ['xss: mesh audit Euler', '${components.badEuler}', '${escapeHtml(components.badEuler)}', 1],
+  ['xss: mesh audit volume', '${components.badVolume}', '${escapeHtml(components.badVolume)}', 1],
+  ['xss: self test summary', '<strong>${good}/${tests.length} bestanden</strong>', '<strong>${escapeHtml(good)}/${escapeHtml(tests.length)} bestanden</strong>', 1],
+  ['xss: self test lines (names + error messages)', "${tests.join('\\n')}", "${escapeHtml(tests.join('\\n'))}", 1],
+  ['xss: worker consistency count', 'PASS – ${passes}/30', 'PASS – ${escapeHtml(passes)}/30', 1],
+  // download() hands a blob: URL to <a href download>. Only non-active types (all current callers): a future
+  // text/html or SVG export would otherwise open same-origin where a browser ignores the download attribute.
+  ['download: content-type allowlist before the blob: URL',
+    'function download(bytes,name,mime){const blob=bytes instanceof Blob?bytes:new Blob([bytes],{type:mime});let url=URL.createObjectURL(blob),',
+    'function download(bytes,name,mime){const blob=bytes instanceof Blob?bytes:new Blob([bytes],{type:mime});if(![\'application/json\',\'text/csv;charset=utf-8\',\'image/png\',\'model/gltf-binary\'].includes(blob.type))throw Error(\'Export blockiert: Dateityp nicht freigegeben\');let url=URL.createObjectURL(blob),', 1],
 ];
 
 const count = (hay, needle) => { let n = 0, i = 0; while ((i = hay.indexOf(needle, i)) >= 0) { n++; i += needle.length; } return n; };
