@@ -22,6 +22,15 @@
    ganze App wurde ~1210 px breit (horizontaler Bildlauf, rechte Seitenleiste abgeschnitten; Befund am
    Original). Spur auf Viewport begrenzen, Leiste scrollt in sich. */
 @media (min-width:841px){.app{grid-template-columns:minmax(0,1fr)}.top{min-width:0}.top-actions{min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}}
+/* R19.2: auch bis 840 px fehlte die Spurbegrenzung. Die implizite auto-Spur nahm die min-content-Breite
+   des Kopfs an (Rand + Marke mit nowrap-Titel + 2 Luecken + 2 x 44-px-Knoepfe); mit breiterer
+   Plattformschrift (Linux/DejaVu) 362 px bei 360 px Viewport (CI R19.1), mit WCAG-1.4.12-Textabstand
+   381 px. Spur auf Viewport begrenzen und den Titel bei Platzmangel umbrechen statt die Seite zu
+   verbreitern; die 44-px-Kopfknoepfe bleiben unveraendert. */
+@media (max-width:840px){.app{grid-template-columns:minmax(0,1fr)}.top,.brand>div{min-width:0}.brand-name{white-space:normal;overflow-wrap:break-word}}
+/* Schmale Telefone: Mindestluecke im Kopf 6 statt 14 px. Bei space-between aendert das die sichtbaren
+   Abstaende nicht, solange Platz frei ist; es senkt nur die Mindestbreite (Textabstand-Stress 360 px). */
+@media (max-width:400px){.top{gap:6px}}
 
 /* Primaeraktionen mindestens 44 x 44 CSS-px (Datei-Aktionen, Wiedergabe, Hauptschaltflaechen,
    Navigationsdock, Dialog schliessen). */

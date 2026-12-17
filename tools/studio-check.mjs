@@ -15,7 +15,8 @@
 //   dialog      no window.alert/confirm/prompt calls; the dialog is role=dialog + aria-modal, opens
 //               via keyboard, keeps Tab inside, closes on Escape and returns focus to the opener
 //   targets     visible primary actions are at least 44x44 CSS px (desktop + phone)
-//   overflow    320x640 and 360x740: no horizontal page overflow, header controls inside viewport
+//   overflow    320x640 and 360x740: no horizontal page overflow, header controls inside viewport;
+//               again with the WCAG 1.4.12 text-spacing override (font-width independent)
 //   themes      prefers-color-scheme light AND dark: distinct page colours, axe color-contrast clean
 //   forced      forced-colors: active -> focused button keeps a visible outline, buttons keep a border
 //   motion      prefers-reduced-motion: reduce -> sidebar transition <= 10 ms
@@ -279,9 +280,19 @@ try {
 
   await check('overflow', async () => {
     const res = {};
-    for (const [w, h] of [[320, 640], [360, 740], [740, 360], [1024, 768]]) {
+    // Second pass per viewport: WCAG 2.2 SC 1.4.12 text-spacing override (letter .12em, word .16em,
+    // line-height 1.5, paragraph 2em). It stands in for wider platform fonts too: CI R19.1 failed
+    // 362/360 on Linux (DejaVu) while Windows (Segoe UI) passed -- the header's nowrap brand set the
+    // min-content of the implicit grid track. Injected through a constructed stylesheet (CSSOM is not
+    // inline style, the page CSP stays enforced); the computed letter-spacing proves it applied.
+    const TEXT_SPACING = '*{letter-spacing:.12em!important;word-spacing:.16em!important;line-height:1.5!important}p{margin-bottom:2em!important}';
+    for (const [w, h, spacing] of [[320, 640], [360, 740], [740, 360], [1024, 768], [320, 640, true], [360, 740, true], [390, 844, true], [740, 360, true]]) {
       const { ctx, page: p } = await open({ width: w, height: h }, url, w < 900 ? { isMobile: true, hasTouch: true } : {});
-      res[`${w}x${h}`] = await p.evaluate(() => {
+      if (spacing) {
+        const applied = await p.evaluate((css) => { const s = new CSSStyleSheet(); s.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return getComputedStyle(document.querySelector('.brand-name')).letterSpacing; }, TEXT_SPACING);
+        assert.ok(parseFloat(applied) > 1, `${w}x${h} text-spacing override did not apply (letter-spacing ${applied})`);
+      }
+      res[`${w}x${h}${spacing ? '+spacing' : ''}`] = await p.evaluate(() => {
         const vw = document.documentElement.clientWidth;
         const out = [...document.querySelectorAll('header *, nav.mobile-dock *, .playbar *')].filter((e) => e.getClientRects().length && !e.closest('[hidden]') && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.top-actions:not(.open)')).map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)).map(({ e, r }) => `${e.id || e.tagName}:${Math.round(r.left)}..${Math.round(r.right)}`);
         return { vw, scrollWidth: document.documentElement.scrollWidth, bodyScroll: document.body.scrollWidth, outside: out };

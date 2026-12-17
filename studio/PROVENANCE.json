@@ -10,7 +10,7 @@
     "engineReferencePin": "8cce57d8e987f63389b0a49b23e41ace3eb55e29"
   },
   "derived": {
-    "release": "R19.1",
+    "release": "R19.2",
     "file": "studio/dist/index.html",
     "builder": "tools/build-studio.mjs",
     "inputs": ["studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html", "studio/src/ui-hardening.css"],
