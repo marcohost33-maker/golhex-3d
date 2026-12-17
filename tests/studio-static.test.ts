@@ -146,7 +146,8 @@ test('S7 exactly one script/style block, counted case-insensitively and with tag
 // A tiny scanner for the single classic script: quoted strings, template literals (with nested ${...}) and
 // brackets. Regex literals are not modelled; inside modal() arguments there are none, and an unbalanced
 // scan fails the test (fail closed) instead of skipping a call.
-type Template = { exprs: string[] };
+// exprs: the ${...} texts; before: the template's literal text from its backtick up to that ${ (HTML context)
+type Template = { exprs: string[]; before: string[] };
 function skipQuoted(s: string, i: number): number {
   const q = s[i];
   for (i += 1; i < s.length; i += 1) {
@@ -157,12 +158,14 @@ function skipQuoted(s: string, i: number): number {
 }
 // i = first character after the opening backtick; returns the index after the closing backtick
 function scanTemplate(s: string, i: number, out: Template): number {
+  const from = i;
   for (; i < s.length; i += 1) {
     if (s[i] === '\\') { i += 1; continue; }
     if (s[i] === '`') return i + 1;
     if (s[i] === '$' && s[i + 1] === '{') {
       const end = scanBalanced(s, i + 2);
       out.exprs.push(s.slice(i + 2, end));
+      out.before.push(s.slice(from, i));
       i = end;
     }
   }
@@ -175,7 +178,7 @@ function scanBalanced(s: string, i: number, commas?: number[]): number {
   while (i < s.length) {
     const c = s[i];
     if (c === "'" || c === '"') { i = skipQuoted(s, i); continue; }
-    if (c === '`') { i = scanTemplate(s, i + 1, { exprs: [] }); continue; }
+    if (c === '`') { i = scanTemplate(s, i + 1, { exprs: [], before: [] }); continue; }
     if (c === '(' || c === '{' || c === '[') depth += 1;
     else if (c === ')' || c === '}' || c === ']') { if (depth === 0) return i; depth -= 1; } else if (c === ',' && depth === 0) commas?.push(i);
     i += 1;
@@ -211,6 +214,29 @@ function modalCalls(script: string): ModalCall[] {
   }
   return calls;
 }
+// HTML escaping is only correct in element text and in QUOTED ordinary attribute values. In these contexts an
+// escaped value still breaks out or executes (unquoted attribute: a space; URL attribute: javascript:; event
+// handler / style attribute; <script>/<style> raw text), so no interpolation at all may sit there.
+const UNSAFE_CONTEXT: Array<[string, (before: string) => boolean]> = [
+  ['unquoted attribute value', (b) => /=\s*$/.test(b)],
+  ['URL / event-handler / style attribute', (b) => /\s(?:href|src|srcset|action|formaction|xlink:href|style|on[a-z]+)\s*=\s*["']?[^"'<>]*$/i.test(b)],
+  ['inside <script> or <style>', (b) => ['script', 'style'].some((t) => b.toLowerCase().lastIndexOf(`<${t}`) > b.toLowerCase().lastIndexOf(`</${t}`))],
+];
+function modalViolations(script: string): { calls: number; bad: string[] } {
+  const calls = modalCalls(script);
+  const bad: string[] = [];
+  for (const c of calls) {
+    if (/^'[^'\\]*'$/.test(c.body)) continue; // plain string literal without interpolation
+    if (!(c.body.startsWith('`') && c.body.endsWith('`'))) { bad.push(`@${c.at} body is not a literal: ${c.body.slice(0, 80)}`); continue; }
+    const t: Template = { exprs: [], before: [] };
+    if (scanTemplate(c.body, 1, t) !== c.body.length) { bad.push(`@${c.at} body is more than one template literal`); continue; }
+    t.exprs.forEach((e, k) => {
+      if (!isEscapeCall(e) && !MODAL_CONSTANT_EXPRESSIONS.has(e)) bad.push(`@${c.at} unescaped \${${e.slice(0, 120)}}`);
+      for (const [what, hit] of UNSAFE_CONTEXT) if (hit(t.before[k]!)) bad.push(`@${c.at} ${what}: \${${e.slice(0, 80)}}`);
+    });
+  }
+  return { calls: calls.length, bad };
+}
 const HTML_SINK = /\b(?:innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|DOMParser|srcdoc|setHTMLUnsafe|parseHTMLUnsafe)\b|document\.write/g;
 const HOSTILE = `" data-zz-attr="1"><img src=x id=zzXss><b id=zzB>B</b>'&amp;`;
 const decodeEntities = (s: string): string => s.replace(/&(amp|lt|gt|quot|#39);/g, (_m, n: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[n] ?? '');
@@ -224,17 +250,20 @@ test('S8 no file/DOM/state text reaches modal() HTML unescaped; one HTML sink on
   assert.deepEqual(sinks, ["$('modalBody').innerHTML=body;"], `HTML sinks: ${JSON.stringify(sinks)}`);
   assert.equal(script.split("$('modalTitle').textContent=title;").length - 1, 1, 'dialog title must be set as text');
   // (b) every modal() body is a literal whose interpolations are escapeHtml(...) or literal-only constants
-  const calls = modalCalls(script);
-  assert.ok(calls.length >= 10, `expected at least 10 modal() calls, found ${calls.length}`);
-  const bad: string[] = [];
-  for (const c of calls) {
-    if (/^'[^'\\]*'$/.test(c.body)) continue; // plain string literal without interpolation
-    assert.ok(c.body.startsWith('`') && c.body.endsWith('`'), `modal() body at ${c.at} is not a literal: ${c.body.slice(0, 80)}`);
-    const t: Template = { exprs: [] };
-    assert.equal(scanTemplate(c.body, 1, t), c.body.length, `modal() body at ${c.at} is more than one template literal`);
-    for (const e of t.exprs) if (!isEscapeCall(e) && !MODAL_CONSTANT_EXPRESSIONS.has(e)) bad.push(`@${c.at} \${${e.slice(0, 120)}}`);
+  const { calls, bad } = modalViolations(script);
+  assert.ok(calls >= 10, `expected at least 10 modal() calls, found ${calls}`);
+  assert.deepEqual(bad, [], `unsafe interpolation in a modal() body:\n${bad.join('\n')}`);
+  // the checker itself: each forger below must be caught, the legitimate forms must pass
+  const probe = (body: string): string[] => modalViolations(`modal('t',${body});`).bad;
+  for (const forged of ['`<p>${x}</p>`', '`<p>${escapeHtml(\'\')+x}</p>`', '`<p>${escapeHtml(x).trim()}</p>`', '`<input value=${escapeHtml(x)}>`',
+    '`<a href="${escapeHtml(x)}">`', '`<img src=\'${escapeHtml(x)}\'>`', '`<b onclick="${escapeHtml(x)}">`', '`<b style="${escapeHtml(x)}">`',
+    '`<script>${escapeHtml(x)}</script>`', '`<STYLE>${escapeHtml(x)}</STYLE>`', 'x', '\'<p>\'+x']) {
+    assert.ok(probe(forged).length > 0, `checker accepted a forger: ${forged}`);
   }
-  assert.deepEqual(bad, [], `unescaped dynamic interpolation in a modal() body:\n${bad.join('\n')}`);
+  for (const legit of ['`<p>${escapeHtml(x)}</p>`', '`<input value="${escapeHtml(x)}">`', '`<p title=\'${escapeHtml(x)}\'>${escapeHtml(y)}</p>`', '\'<p>fest</p>\'',
+    '`<style>p{}</style><p>${escapeHtml(x)}</p>`', '`<p>${stack?\'3D-Schichtenstapel\':\'Einzelschnitt\'}</p>`']) {
+    assert.deepEqual(probe(legit), [], `checker rejected a legitimate form: ${legit}`);
+  }
   // (c) the helper exists once and escapes & < > " ' (behaviour, run in an empty VM context)
   assert.equal(script.split('function escapeHtml(').length - 1, 1, 'escapeHtml must be declared exactly once');
   assert.doesNotMatch(script, /(?<![\w.$])escapeHtml\s*=(?!=)/, 'escapeHtml must not be reassigned');

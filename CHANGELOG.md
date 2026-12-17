@@ -36,6 +36,19 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   dadurch griff der Titelumbruch aus R19.2 nie und `#showRight` ragte hinaus. Jetzt `.brand{flex-shrink:1}` bis
   840 px; lokal mit Verdana als Linux-Schriftersatz + Textabstand vorher 366/360, nachher 360/360.
 
+- **Studio R19.4: kein Datei-/Zustandstext mehr unescaped in Dialog-HTML** (`tools/build-studio.mjs`). CodeQL
+  `js/xss-through-dom` #3-#6 am Kopf 06db275: `modal()` schreibt den Body per `innerHTML` (einzige HTML-Senke des
+  Skripts); Labor-Parameter aus Datei-/Arbeitsbereich-Import (Wasser, CA, FVM), Netz-Audit-Zahlen und
+  Selbsttest-Zeilen kamen dort ohne Escaping an. Die Import-Validatoren halten sie heute numerisch, der Dialog
+  verlaesst sich nicht mehr darauf: alle 19 dynamischen Interpolationen laufen durch `escapeHtml` (& < > " ').
+  `download()` gibt nur noch json/csv/png/glb als blob:-Link heraus (kein text/html oder SVG). Waechter
+  `tests/studio-static.test.ts` S8 (eine HTML-Senke; jede Body-Interpolation escaped oder rein literal; kein
+  unquotiertes, URL-, Event- oder style-Attribut, kein script/style; Helfer verlustfrei) und S9 (Typ-Allowlist);
+  Browser-Gate `tools/studio-check.mjs` `xss` (Probe-Kopie schreibt feindlichen Text am Validator vorbei in den
+  Laborzustand: kein Element, kein Attribut, Feld zeigt den Text woertlich; Kontrolle mit echten Werten).
+  Vorher rot: S8 19 Interpolationen, S9 ohne Waechter, `xss` 3 erzeugte Knoten. Numerik-Regionen byte-gleich (S4).
+  Offen: CodeQL-Pfad `a.href=url` (blob:) und die Treffer im unveraenderten Original sind statisch nicht schliessbar.
+
 ### Added
 
 - **Studio-Linie R19.1** (`studio/`, Kern R19-RC1 aus 007acc2, Pin afd6ca0c im Original unveraendert):
