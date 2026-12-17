@@ -39,7 +39,7 @@ Offene Faeden, datiert. Anschluss an das zentrale `OFFENE_THEMEN`-Board.
 | 2026-11-27 | Cross-Family-Review des Wasser-Modus ueber 007acc2 (bisher: eigene Gates und eine unabhaengige Zweitlesung derselben Familie) | P2 | offen |
 | 2026-11-27 | Wasser-Modus auf echtem Touch-Geraet und in Firefox/Safari pruefen (belegt: Chromium/SwiftShader inkl. emuliertem Telefon) | P2 | offen |
 | 2026-11-27 | ~~Browser-Gate im CI (heute lokal: `npm run verify:game`)~~ erledigt 2026-11-30: CI-Job `browser` (aus #47) faehrt das Spiel-Gate inkl. W1-W12, WN1 und vergleicht die committete Evidenz | P3 | erledigt |
-| 2026-11-19 | float32-Rundungsbudget des Wasserschritts und Erhalt von `[0, 1]` maschinell pruefen (heute hergeleitet bzw. gemessen) | P3 | offen |
+| 2026-11-19 | float32-Rundungsbudget des Wasserschritts und Erhalt von `[0, 1]` maschinell pruefen (heute hergeleitet bzw. gemessen). 2026-12-17: adversariale Suche ergaenzt (`tools/water-budget-adversary.mjs`, CI `test`; 0 ausserhalb, schlechtester Fall 44,4 % auf 3x1, `docs/WATER.md`); Beweis (z.B. Gappa/FloVer/Coq) weiter offen | P3 | offen (Beweis) |
 | 2026-11-19 | z-Schwerkraft-Wasser (R02/R03-Forschung, 007acc2): eigener Vertrag, Status `NOT_EQUIVALENT` zur 2D-Engine, Physikmodell benennen | P3 | offen |
 | 2026-11-19 | R03-Archiv-/Viewer-Pruefwerkzeuge (007acc2 `05_REVIEW_BUNDLE`) im echten Repo bewerten; Buendel-Bytes waren in der Cloud-Sitzung nicht uebertragbar | P3 | offen |
 | 2026-11-27 | ~~Browser-Gates (Viewer, Spiel, Worker) nur lokal~~ erledigt 2026-11-27: CI-Job `browser`; `game-check.mjs` vergleicht jetzt die committete Evidenz (war blind, Evidenz beschrieb noch v0.1.0) | P1 | erledigt |

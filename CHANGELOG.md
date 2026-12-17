@@ -18,6 +18,10 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   einen spaeteren Blob nur bei byte-gleicher Reproduktion) und in `tools/hexgol-water-differential.mjs` (spaeterer
   Blob nur, wenn HexGols Wassergenerator die vendorten Profile byte-gleich reproduziert). Negativkontrollen lokal:
   manipulierte Engines werden abgelehnt. Pins `HEXGOL_COMMIT`/`HEXGOL_WATER_COMMIT` unveraendert.
+- **Adversariale Suche gegen das float32-Wasserbudget** (`tools/water-budget-adversary.mjs`, neuer Schritt im CI-Job
+  `test`; Reaudit R2 P1 "Wasserbudget formal pruefen"): Hill-Climbing auf 40 kleinen Faellen, 0 Schritte ausserhalb,
+  naechster Fall 44,4 % des Budgets (3x1), ueber der zufaelligen Evidenz (33,3 %). Zeuge in
+  `tests/hexgol-water.test.ts`. Falsifikationsversuch, kein Beweis.
 - **Schranke `exact.oracle.vectors` von >= 1 auf >= 200** (= deterministische Vektorzahl des Generators; Reaudit R2
   "Schwellenwertdrift"). Verschaerfung, keine Lockerung.
 - **ADR-005-Status in `todo/README.md` und `docs/ROADMAP.md` nachgezogen** (stand noch "PROPOSED"/"ratifizieren").

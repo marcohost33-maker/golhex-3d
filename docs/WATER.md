@@ -147,6 +147,13 @@ Gittergroesse ab:
 | 9x7, 8x9, 12x12 | 6,6 %, 5,5 %, 3,7 % |
 | 6x5x6, 8x6x4, 16x16x8 | 3,1 %, 4,1 %, 0,8 % |
 
+**Adversariale Suche (2026-12-17, `tools/water-budget-adversary.mjs`, CI-Job `test`):** Hill-Climbing ueber
+float32-Felder in `[0, 1]` auf 40 kleinen Faellen (Rand 1x2 bis 4x2, Torus 4x3 bis 6x3, 1-3 Schichten,
+Schichtausgleich 0, 0,1, 1/8), je Schritt exakt auditiert. Seeds 2-5 mit 6000 Iterationen: 4 x 1,44 Mio.
+Schritte, **0 ausserhalb**, naechster Fall **44,4 %** des Budgets auf der 3x1-Randspalte (Zeuge im Test).
+Die zufaellige Evidenz oben unterschaetzt damit den schlechtesten Fall (33,3 %), das Budget haelt mit
+Faktor ~2,25. Das ist ein Falsifikationsversuch, kein Beweis; die maschinelle Herleitung bleibt offen.
+
 Absolut hoechstens `3074376 * 2^-40` (etwa 2,8e-6, auf 16x16x8). Der unabhaengige Zweitleser fand in rund
 4,3 Mio. erschoepfenden und 170.000 zufaelligen 3D-Schritten keine Ueberschreitung (groesstes Verhaeltnis
 dort 33,3 % planar, 18,7 % in 3D). Das Budget ist von Hand hergeleitet, nicht maschinell geprueft.

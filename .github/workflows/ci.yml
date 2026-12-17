@@ -30,6 +30,10 @@ jobs:
       # fails if a mutant survives or a mutation no longer applies. About 1-2 minutes.
       - name: Water-mode mutation probe (engine and view)
         run: node tools/water-game-mutation-probe.mjs
+      # Adversarial search against the float32 water budget (todo P3; not a proof): fails if any
+      # searched step leaves the hand-derived budget. About 10 s.
+      - name: Water budget adversary (hill climbing, 40 cases)
+        run: node tools/water-budget-adversary.mjs --seed 1 --iter 1500
       # Committed exact-oracle fixture == fresh run of its generator (ENG06 R11).
       - run: python3 -I evidence/fvm-exact/exact_oracle.py --check evidence/fvm-exact/exact-oracle-vectors.json
 
