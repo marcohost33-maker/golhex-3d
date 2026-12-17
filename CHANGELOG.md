@@ -9,6 +9,19 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Producer-Drift HexGol c22e44b2 geprueft (Reaudit R2, Gate P0)** - neuer CI-Job `producer-drift` faehrt die
+  Producer-Pruefungen gegen HexGol `c22e44b2` (Engine-Blob `d34e0cd`, HexGol #229/#234). Expliziter Diff und Urteil in
+  `contracts/producer/DRIFT-HexGol-c22e44b2.md`: alle Verhaltens-Hunks liegen hinter Modifikatoren (INT, A1, A4, A5),
+  die kein Vertragsprofil einschaltet; v1/v2/v3 und Wasser reproduzieren byte-gleich, Differentialtests 0 Abweichungen.
+  Keine neuen Vektoren; INT/A1/A4/A5/Farbe bleiben unbelegt (v4-Thema). Provenienz-Regel wie HexGol
+  `assertProvenance` in `generate-planar-golden-v3.mjs` (Schreiben nur vom Generierungs-Blob, `--check` akzeptiert
+  einen spaeteren Blob nur bei byte-gleicher Reproduktion) und in `tools/hexgol-water-differential.mjs` (spaeterer
+  Blob nur, wenn HexGols Wassergenerator die vendorten Profile byte-gleich reproduziert). Negativkontrollen lokal:
+  manipulierte Engines werden abgelehnt. Pins `HEXGOL_COMMIT`/`HEXGOL_WATER_COMMIT` unveraendert.
+- **Schranke `exact.oracle.vectors` von >= 1 auf >= 200** (= deterministische Vektorzahl des Generators; Reaudit R2
+  "Schwellenwertdrift"). Verschaerfung, keine Lockerung.
+- **ADR-005-Status in `todo/README.md` und `docs/ROADMAP.md` nachgezogen** (stand noch "PROPOSED"/"ratifizieren").
+
 - **ADR-005 (Wasser-Modellwahl) ACCEPTED** - Marco-Entscheid 2026-12-01 (Merge von #46 als 9d90ee45). Nur Status-
   zeile; die Promotion ueber den opt-in-Adapter hinaus bleibt ein eigener Marco-Entscheid.
 

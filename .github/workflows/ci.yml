@@ -146,3 +146,52 @@ jobs:
         run: |
           diff -r hexgol-water/contracts/golhex-planar-water-golden-v1 contracts/golhex-planar-water-golden-v1
           node hexgol-water/scripts/generate-planar-water-golden.mjs --check contracts/golhex-planar-water-golden-v1
+
+  producer-drift:
+    # Reaudit R2 gate P0 "Producer-Drift": the same consumer-side producer checks against the
+    # NEWER HexGol producer c22e44b2 (engine blob d34e0cd, HexGol #229/#234), pinned, not floating.
+    # The contracts stay generated from 631c07d; a later blob is accepted only by the provenance
+    # rule (every committed profile regenerates byte for byte), see contracts/producer/DRIFT-HexGol-c22e44b2.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HEXGOL_DRIFT_COMMIT: c22e44b2704af2ac7e78c3dc717fe906d07ef69e
+      HEXGOL_DRIFT_ENGINE_BLOB: d34e0cd28c737d71bb8d8a31ababec42dfe08dbd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: marcohost33-maker/HexGol
+          ref: ${{ env.HEXGOL_DRIFT_COMMIT }}
+          path: hexgol
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Drift producer pin and engine blob
+        run: |
+          test "$(git -C hexgol rev-parse HEAD)" = "$HEXGOL_DRIFT_COMMIT"
+          test "$(git -C hexgol rev-parse HEAD:src/lib/sim-engine.js)" = "$HEXGOL_DRIFT_ENGINE_BLOB"
+      - name: v1 re-run with the drift producer is byte-identical to the vendored contract
+        run: |
+          node hexgol/scripts/generate-planar-golden.mjs > "$RUNNER_TEMP/v1.json"
+          cmp "$RUNNER_TEMP/v1.json" contracts/golhex-planar-golden-v1.json
+      - name: v2 fixtures unchanged and reproduced under HexGol's provenance rule
+        run: |
+          diff -r hexgol/contracts/golhex-planar-golden-v2 contracts/golhex-planar-golden-v2
+          node hexgol/scripts/generate-planar-golden-v2.mjs --check contracts/golhex-planar-golden-v2
+      - name: v3 reproduced from the drift engine (provenance reproduced-after-engine-change)
+        run: node contracts/producer/generate-planar-golden-v3.mjs --hexgol hexgol --check | tee "$RUNNER_TEMP/v3.log" && grep -qx 'provenance: reproduced-after-engine-change' "$RUNNER_TEMP/v3.log"
+      - name: Build the consumer for the differential tests
+        run: npm ci --ignore-scripts && npm run build
+      - name: Differential test consumer vs drift producer
+        run: node tools/hexgol-differential.mjs --hexgol hexgol
+      - name: Water contract unchanged and reproduced by the drift producer
+        run: |
+          diff -r hexgol/contracts/golhex-planar-water-golden-v1 contracts/golhex-planar-water-golden-v1
+          node hexgol/scripts/generate-planar-water-golden.mjs --check contracts/golhex-planar-water-golden-v1
+      - name: Water differential consumer vs drift producer
+        run: node tools/hexgol-water-differential.mjs --hexgol hexgol | tee "$RUNNER_TEMP/water.json" && grep -q '"provenance":"reproduced-after-engine-change"' "$RUNNER_TEMP/water.json"

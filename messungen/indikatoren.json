@@ -428,7 +428,7 @@
       },
       "soll": {
         "op": "ge",
-        "grenze": 1
+        "grenze": 200
       },
       "wert": 200,
       "einheit": "Vektoren",
