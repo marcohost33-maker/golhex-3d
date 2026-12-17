@@ -434,6 +434,16 @@ test('mass audit: negative control (a created drop is outside the budget) and ar
   assert.equal(BigInt(tight.budgetUnits), 6n * perStore);
   assert.ok(tight.withinBudget);
   assert.equal((BigInt(tight.driftUnits) < 0n ? -BigInt(tight.driftUnits) : BigInt(tight.driftUnits)) * 1000n / BigInt(tight.budgetUnits), 333n);
+  // Adversarial witness (tools/water-budget-adversary.mjs, seed 2, 2026-12-17) on the 3x1 column: the
+  // closest any searched field came to the bound, 0.4436 of 9 stores (about 4 stores rounding the same
+  // way). Still inside; the hand-derived budget has a factor of about 2.25 left on its tightest grid.
+  const adversarial = Float32Array.from([0.9705678224563599, 0.9999986290931702, 0.003087579971179366]);
+  const adversarialStep = stepHexGolWater(EDGE, state(3, 1, adversarial), buildHexGolOddRNeighborTable(3, 1)).state.water;
+  const closest = waterMassAudit(EDGE, adversarial, adversarialStep, 3, 1);
+  assert.equal(BigInt(closest.budgetUnits), 9n * perStore);
+  assert.ok(closest.withinBudget);
+  assert.ok(BigInt(closest.driftUnits) < 0n);
+  assert.equal(-BigInt(closest.driftUnits) * 1000n / BigInt(closest.budgetUnits), 443n);
 });
 
 // --- layered 3D extension --------------------------------------------------------------

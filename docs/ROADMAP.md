@@ -99,8 +99,8 @@ Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cer
     `evidence/water/water-audit-v1.json`: 10.800 Schritte, 0 ausserhalb; groesste Drift 33 % des Budgets
     auf 2x1, unter 7 % ab 9x7). Mutationsprobe 26/28 (`tools/water-mutation-probe.mjs`). Unabhaengige
     Zweitlesung 2026-11-19: kein Paritaets-, Bereichs- oder Budgetfehler, 11 Befunde behoben (`docs/WATER.md`).
-    **Offen:** Ratifizierung der Modellwahl (ADR-005: Schwerkraft im Blatt, nicht entlang der
-    Saeulenachse) = Marco; z-Schwerkraft-Modell (R02-Forschung) ist `NOT_EQUIVALENT` zur 2D-Engine und
+    Modellwahl ratifiziert: ADR-005 ACCEPTED (Marco 2026-12-01; Schwerkraft im Blatt, nicht entlang der
+    Saeulenachse). **Offen:** z-Schwerkraft-Modell (R02-Forschung) ist `NOT_EQUIVALENT` zur 2D-Engine und
     braucht einen eigenen Vertrag; Vertrags-Pins stehen auf dem HexGol-#227-Merge-Commit `420c7e0`;
     Rundungsbudget maschinell pruefen. Keine Hydrodynamik-Aussage.
   - **Worker- und Spiel-Anbindung umgesetzt (2026-11-27, `docs/WATER.md`, `docs/VIEWER.md`):** Modus "Wasser"
@@ -110,8 +110,8 @@ Jeder Milestone hat ein Merge-Gate (Tests + Paritaet + Erhaltung), kein Self-Cer
     Vertragszeilen ueber das Protokoll bitgleich, Schnittparitaet, Negativkontrollen (31 Tests);
     Mutationsprobe 61/61 (`tools/water-game-mutation-probe.mjs`); unabhaengige Zweitlesung ohne schweren
     Befund, ihre Befunde behoben; Browser-Gate W1-W12 gruen
-    (`evidence/game/game-browser-chromium.json`). Opt-in, `step()` bleibt PLACEHOLDER, ADR-005 bleibt
-    PROPOSED. **Offen:** Sicht-Gate und Blickrichtung (Marco), Geraetetest.
+    (`evidence/game/game-browser-chromium.json`). Opt-in, `step()` bleibt PLACEHOLDER, ADR-005 ist
+    ACCEPTED (2026-12-01). **Offen:** Sicht-Gate und Blickrichtung (Marco), Geraetetest.
 - **#10 Event-Sourcing + A/B-Replay.** Command-Liste, Replay, Differenzfeld-Ansicht. DoD:
   identische Event-Liste -> identischer Hash; Ergebnis-Labels sensitive/unstable/stochastic
   (nicht "Chaos"-Behauptung).

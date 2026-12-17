@@ -5,7 +5,7 @@
 // RULES/RMETA) of a HexGol checkout given on the command line. Nothing of the CA logic lives
 // here; the consumer (src/engines/hexgol-planar.ts) must reproduce these vectors on its own.
 // Unlike v2 this script runs from the golhex-3d repository and imports the producer by path;
-// the producer file must be byte-identical to engine blob 631c07d (checked before import).
+// writing requires engine blob 631c07d; --check also accepts a later blob if v3 reproduces unchanged.
 //
 // One file per profile (all 16 HexGol totalistic rules x {edge, torus} on the odd-r box grid).
 // Every file carries
@@ -53,8 +53,17 @@ function gitBlob(path) {
 
 const enginePath = join(hexgol, 'src/lib/sim-engine.js');
 const engineBlob = gitBlob(enginePath);
-if (engineBlob !== SOURCE_ENGINE_BLOB) {
-  throw new Error(`HexGol sim-engine.js is blob ${engineBlob}, expected ${SOURCE_ENGINE_BLOB}; produce v4 instead of refreshing v3`);
+// Provenance rule (same as HexGol contracts/README.md, 2026-11-23, assertProvenance in the v2 and
+// water generators): `source.engineBlobSha` records the blob the v3 profiles were GENERATED from.
+// A later engine blob may only be CHECKED against the committed v3 files: it is accepted when every
+// profile (and the index) regenerates byte-identically from it, and refused otherwise. Writing v3
+// from any other blob is refused: a changed engine yields v4, never a silent refresh of v3.
+const enginePinned = engineBlob === SOURCE_ENGINE_BLOB;
+if (!enginePinned && !check) {
+  throw new Error(`HexGol sim-engine.js is blob ${engineBlob}, v3 was generated from ${SOURCE_ENGINE_BLOB}; only --check may run against a changed engine (produce v4 instead of refreshing v3)`);
+}
+if (!enginePinned) {
+  console.log(`note: sim-engine.js blob ${engineBlob} != generation blob ${SOURCE_ENGINE_BLOB}; v3 is accepted only if every profile reproduces byte for byte`);
 }
 const { buildNeighbors, RMETA, RULES, stepLife } = await import(pathToFileURL(enginePath).href);
 const companionBlobs = {
@@ -225,6 +234,11 @@ if (check) {
   const extra = readdirSync(outDir).filter((f) => f !== 'index.json' && !index.some((e) => `${e.profileId}.json` === f));
   if (extra.length) { drift += extra.length; console.log(`unexpected files: ${extra.join(', ')}`); }
   console.log(drift ? `v3 DRIFTED (${drift})` : `v3 reproduced: ${index.length} profiles`);
+  if (drift && !enginePinned) {
+    console.log(`sim-engine.js changed (blob ${SOURCE_ENGINE_BLOB} -> ${engineBlob}) and v3 changed with it: create v4 instead of refreshing v3`);
+  } else if (!drift) {
+    console.log(`provenance: ${enginePinned ? 'pinned' : 'reproduced-after-engine-change'}`);
+  }
 } else {
   writeFileSync(indexFile, indexBody, 'utf8');
 }
