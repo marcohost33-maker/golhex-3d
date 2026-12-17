@@ -184,7 +184,9 @@ jobs:
           diff -r hexgol/contracts/golhex-planar-golden-v2 contracts/golhex-planar-golden-v2
           node hexgol/scripts/generate-planar-golden-v2.mjs --check contracts/golhex-planar-golden-v2
       - name: v3 reproduced from the drift engine (provenance reproduced-after-engine-change)
-        run: node contracts/producer/generate-planar-golden-v3.mjs --hexgol hexgol --check | tee "$RUNNER_TEMP/v3.log" && grep -qx 'provenance: reproduced-after-engine-change' "$RUNNER_TEMP/v3.log"
+        run: |
+          node contracts/producer/generate-planar-golden-v3.mjs --hexgol hexgol --check | tee "$RUNNER_TEMP/v3.log"
+          grep -qx 'provenance: reproduced-after-engine-change' "$RUNNER_TEMP/v3.log"
       - name: Build the consumer for the differential tests
         run: npm ci --ignore-scripts && npm run build
       - name: Differential test consumer vs drift producer
@@ -194,4 +196,6 @@ jobs:
           diff -r hexgol/contracts/golhex-planar-water-golden-v1 contracts/golhex-planar-water-golden-v1
           node hexgol/scripts/generate-planar-water-golden.mjs --check contracts/golhex-planar-water-golden-v1
       - name: Water differential consumer vs drift producer
-        run: node tools/hexgol-water-differential.mjs --hexgol hexgol | tee "$RUNNER_TEMP/water.json" && grep -q '"provenance":"reproduced-after-engine-change"' "$RUNNER_TEMP/water.json"
+        run: |
+          node tools/hexgol-water-differential.mjs --hexgol hexgol | tee "$RUNNER_TEMP/water.json"
+          grep -q '"provenance":"reproduced-after-engine-change"' "$RUNNER_TEMP/water.json"
