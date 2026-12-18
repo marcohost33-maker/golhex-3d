@@ -33,12 +33,12 @@
     "export:print": "node tools/export-print-glbs.mjs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/three": "0.187.0",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "gltf-validator": "2.0.0-dev.3.10",
-    "playwright": "1.65.1",
+    "playwright": "1.66.0",
     "three": "0.187.0",
     "typescript": "^7.0.2"
   }
