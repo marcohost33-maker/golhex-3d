@@ -60,7 +60,8 @@ function runOne([name, from, to, expected]) {
     child.on('close', () => {
       const failed = [...out.matchAll(/^\s*"(\w+)": "FAIL/gm)].map((m) => m[1]);
       const ran = out.includes('game gate');
-      done({ failed, ran, caught: ran && expected.some((g) => failed.includes(g)) });
+      // Without the tail a gate that never started (e.g. a missing browser build) is undiagnosable.
+      done({ failed, ran, caught: ran && expected.some((g) => failed.includes(g)), ...(ran ? {} : { tail: out.slice(-600) }) });
     });
   });
 }

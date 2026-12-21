@@ -29,7 +29,7 @@ CI-Lauf nachgerechnet wird. Stand 2026-11-27.
 | `mesh.sphere.area-order` | Konvergenz | Surface Nets Kugel: Ordnung Flaechenfehler (2 -> 4) | 2.054 | >= 1.800 | 1 | `evidence/mesh/surface-nets-v1.json` | ROADMAP-#11 |
 | `mesh.sphere.area-rel-error-fine` | Genauigkeit | Surface Nets Kugel: relativer Flaechenfehler feinste Stufe | 0.003527 | <= 0.005000 | 1 | `evidence/mesh/surface-nets-v1.json` | ROADMAP-#11 |
 | `mesh.fuzz.defects` | Robustheit | Surface Nets Fuzz: Netze mit Topologie-Defekt (per-component) | 0 | = 0 | Netze | `evidence/mesh/surface-nets-v1.json` | ROADMAP-#12 |
-| `mesh.fuzz.negative-control` | Messfaehigkeit | Surface Nets Fuzz: Defekte der Negativkontrolle per-cell (muss > 0) | 245 | >= 1 | Netze | `evidence/mesh/surface-nets-v1.json` | ROADMAP-#12 |
+| `mesh.fuzz.negative-control` | Messfaehigkeit | Surface Nets Fuzz: Defekte der Negativkontrolle per-cell (Schranke wie tests/mesh.test.ts: > 50) | 245 | >= 51 | Netze | `evidence/mesh/surface-nets-v1.json` | ROADMAP-#12 |
 | `mesh.fuzz.self-intersections` | Robustheit | Surface Nets Fuzz: Netze mit exaktem Selbstschnitt | 0 | = 0 | Netze | `evidence/mesh/surface-nets-v1.json` | ROADMAP-#12 |
 | `object.l1.closed-manifold` | Geometrie | L1-Saeulenobjekt geschlossen und mannigfaltig | true | = true | bool | `evidence/object/number-field-12x12.json` | ROADMAP-#6 |
 | `object.l1.genus` | Geometrie | L1-Saeulenobjekt: Geschlecht | 0 | = 0 | 1 | `evidence/object/number-field-12x12.json` | ROADMAP-#6 |
