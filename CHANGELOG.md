@@ -9,6 +9,14 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Changed
 
+- **CI: pipefail fuer jeden Schritt** (`defaults.run.shell: bash` in `ci.yml` und `nightly.yml`). Ohne `shell:`
+  laeuft ein Schritt als `bash -e` ohne pipefail; der Drift-Schritt `node tools/hexgol-water-differential.mjs |
+  tee` + `grep provenance` waere bei Abweichungen gruen geblieben (Zusammenfassung vor dem Exit-Code). Waechter
+  `tests/ci-shell.test.ts` mit Negativkontrolle. NR `ci-pipe-ohne-pipefail`. Dazu `concurrency` (ueberholte
+  PR-Laeufe werden abgebrochen, `main` nie; zizmor `concurrency-limits`).
+- **Naechtlicher Lauf `nightly.yml`**: `tools/game-app-mutation-probe.mjs` (15 Mutanten von `game/app.ts`, je
+  ein voller Browser-Gate-Lauf, Baseline als Positivkontrolle) taeglich 03:23 UTC und manuell. Die Probe
+  meldet jetzt bei nicht gestartetem Gate dessen Ausgabe (vorher stumm).
 - **Differential-Detektion konstruktiv statt zufaellig** (`tools/hexgol-differential.mjs`, CI-Job `producer`;
   Reaudit R2 "Differential-Detektion 5/10"): Fuer jedes geordnete Paar verschiedener Produzentenregeln und beide
   Raender (480 Paare) setzt ein Zeuge eine Innenzelle mit genau k lebenden Nachbarn, k aus der symmetrischen

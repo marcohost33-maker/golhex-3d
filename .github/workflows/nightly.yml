@@ -1,0 +1,39 @@
+name: nightly
+
+# Slow gates that are too expensive for every push (todo P3 "game-app-mutation-probe.mjs ...
+# Kandidat fuer einen naechtlichen Lauf"): 15 mutants of game/app.ts, each judged by a full run of
+# the real browser game gate on its own temporary copy, plus the unmutated copy as positive control.
+# Fails on any survivor, on a mutation that no longer applies and on a baseline that is not green.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  game-app-mutation-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Chromium of the pinned Playwright version
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Game app mutation probe (real browser gate per mutant)
+        run: node tools/game-app-mutation-probe.mjs --jobs 2

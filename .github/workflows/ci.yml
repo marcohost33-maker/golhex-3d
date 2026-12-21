@@ -8,6 +8,19 @@ on:
 permissions:
   contents: read
 
+# An unspecified shell runs as `bash -e {0}` WITHOUT pipefail; `node gate | tee log` then reports tee's
+# exit code and a failing gate passes (the water drift step printed its summary, provenance included,
+# before exiting 1). `shell: bash` runs `bash --noprofile --norc -eo pipefail {0}` for every step.
+# Guarded by tests/ci-shell.test.ts.
+defaults:
+  run:
+    shell: bash
+
+# Superseded pull-request runs are cancelled; runs on main always finish (zizmor concurrency-limits).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
