@@ -122,7 +122,7 @@ jobs:
         run: node contracts/producer/generate-planar-golden-v3.mjs --hexgol hexgol --check
       - name: Build the consumer for the differential test
         run: npm ci --ignore-scripts && npm run build
-      - name: Differential test consumer vs producer (random seeds, all matrix rows, table sweep)
+      - name: Differential test consumer vs producer (random seeds, all matrix rows, table sweep, 480 rule witnesses, topology controls)
         run: node tools/hexgol-differential.mjs --hexgol hexgol
       - name: Water differential test consumer vs producer (random float32 fields, 3D slice contract)
         run: node tools/hexgol-water-differential.mjs --hexgol hexgol

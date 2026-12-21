@@ -131,14 +131,14 @@
     {
       "id": "mesh.fuzz.negative-control",
       "frage": "Messfaehigkeit",
-      "name": "Surface Nets Fuzz: Defekte der Negativkontrolle per-cell (muss > 0)",
+      "name": "Surface Nets Fuzz: Defekte der Negativkontrolle per-cell (Schranke wie tests/mesh.test.ts: > 50)",
       "quelle": "evidence/mesh/surface-nets-v1.json",
       "messung": {
         "zeiger": "/results/fuzz/perCellDefects"
       },
       "soll": {
         "op": "ge",
-        "grenze": 1
+        "grenze": 51
       },
       "wert": 245,
       "einheit": "Netze",
