@@ -22,8 +22,8 @@ PNG und GLB. Sie ist immer dunkel, auch wenn das System auf hell steht; der Kont
 und der Druck haben eigene Regeln. Der Rechenkern ist der unveraenderte Stand R19-RC1 (`studio/original/`,
 Herkunft in `studio/PROVENANCE.json`); exportierte Dateien nennen ihn weiterhin als Erzeuger.
 
-0.3.0 ist die Fassung fuer die Auslieferung nach 0.2.0. Bis dorthin zeigt die Adresse oben noch die spielbare Datei
-0.2.0 (naechster Abschnitt); massgebend ist `version.json`. Die spielbare Datei behaelt ihre eigene Version aus
+0.3.0 ist seit dem 2026-12-23 unter der Adresse oben ausgeliefert (vorher die spielbare Datei 0.2.0, naechster
+Abschnitt); massgebend ist `version.json`. Die spielbare Datei behaelt ihre eigene Version aus
 `package.json` und laesst sich weiter mit `npm run build:game` bauen.
 
 ```sh
