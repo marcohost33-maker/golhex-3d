@@ -9,6 +9,46 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Changed
 
+- **CI: pipefail fuer jeden Schritt** (`defaults.run.shell: bash` in `ci.yml` und `nightly.yml`). Ohne `shell:`
+  laeuft ein Schritt als `bash -e` ohne pipefail; der Drift-Schritt `node tools/hexgol-water-differential.mjs |
+  tee` + `grep provenance` waere bei Abweichungen gruen geblieben (Zusammenfassung vor dem Exit-Code). Waechter
+  `tests/ci-shell.test.ts` mit Negativkontrolle. NR `ci-pipe-ohne-pipefail`. Dazu `concurrency` (ueberholte
+  PR-Laeufe werden abgebrochen, `main` nie; zizmor `concurrency-limits`).
+- **Naechtlicher Lauf `nightly.yml`**: `tools/game-app-mutation-probe.mjs` (15 Mutanten von `game/app.ts`, je
+  ein voller Browser-Gate-Lauf, Baseline als Positivkontrolle) taeglich 03:23 UTC und manuell. Die Probe
+  meldet jetzt bei nicht gestartetem Gate dessen Ausgabe (vorher stumm).
+- **Differential-Detektion konstruktiv statt zufaellig** (`tools/hexgol-differential.mjs`, CI-Job `producer`;
+  Reaudit R2 "Differential-Detektion 5/10"): Fuer jedes geordnete Paar verschiedener Produzentenregeln und beide
+  Raender (480 Paare) setzt ein Zeuge eine Innenzelle mit genau k lebenden Nachbarn, k aus der symmetrischen
+  Differenz der B- bzw. S-Mengen; Tick 1 muss abweichen. Gemessen 480/480, Gate verlangt 480/480 und genau 480
+  Paare. Mutant "k+1 Nachbarn" faellt. Die alte Zufallskontrolle (B2/S35 gegen B2/S34) bleibt als Information
+  (5/10; bei Einfuehrung 7/10, die Quote haengt an der PRNG-Position). Doku-Drift in
+  `docs/HEXGOL_PLANAR_PARITY_V2.md` mitkorrigiert (1050 -> 10800 Trajektorien seit v3). NR
+  `detektionskontrolle-aus-zufallsseeds`.
+- **Positivkontrollen der Topologie im HexGol-Differential**: Torus- muss von edge-Tabelle abweichen (98/98 Groessen),
+  jede Matrixzeile muss die Tabelle des anderen Randes mit der Topologie-Meldung ablehnen (32/32). Mutant
+  "`validateNeighborTable` aus" faellt nur an dieser Kontrolle; die 10800 Trajektorien bleiben dabei gruen.
+- **Schranke `mesh.fuzz.negative-control` von >= 1 auf >= 51** (Reaudit R2 "Kontext pruefen, nicht still
+  aendern"): Kontext geprueft. Der Wert 245 ist per Schnappschuss exakt gepinnt; die Schranke greift nur beim
+  Neu-Pinnen und war schwaecher als derselbe Kontrollwert in `tests/mesh.test.ts` (`> 50`). Gleicher Generator,
+  400 Faelle: 241 (Seed des Unit-Tests) bzw. 245 (Seed der Evidenz), Abstand zur Schranke ~4,7x. Verschaerfung.
+- **Producer-Drift HexGol c22e44b2 geprueft (Reaudit R2, Gate P0)** - neuer CI-Job `producer-drift` faehrt die
+  Producer-Pruefungen gegen HexGol `c22e44b2` (Engine-Blob `d34e0cd`, HexGol #229/#234). Expliziter Diff und Urteil in
+  `contracts/producer/DRIFT-HexGol-c22e44b2.md`: alle Verhaltens-Hunks liegen hinter Modifikatoren (INT, A1, A4, A5),
+  die kein Vertragsprofil einschaltet; v1/v2/v3 und Wasser reproduzieren byte-gleich, Differentialtests 0 Abweichungen.
+  Keine neuen Vektoren; INT/A1/A4/A5/Farbe bleiben unbelegt (v4-Thema). Provenienz-Regel wie HexGol
+  `assertProvenance` in `generate-planar-golden-v3.mjs` (Schreiben nur vom Generierungs-Blob, `--check` akzeptiert
+  einen spaeteren Blob nur bei byte-gleicher Reproduktion) und in `tools/hexgol-water-differential.mjs` (spaeterer
+  Blob nur, wenn HexGols Wassergenerator die vendorten Profile byte-gleich reproduziert). Negativkontrollen lokal:
+  manipulierte Engines werden abgelehnt. Pins `HEXGOL_COMMIT`/`HEXGOL_WATER_COMMIT` unveraendert.
+- **Adversariale Suche gegen das float32-Wasserbudget** (`tools/water-budget-adversary.mjs`, neuer Schritt im CI-Job
+  `test`; Reaudit R2 P1 "Wasserbudget formal pruefen"): Hill-Climbing auf 40 kleinen Faellen, 0 Schritte ausserhalb,
+  naechster Fall 44,4 % des Budgets (3x1), ueber der zufaelligen Evidenz (33,3 %). Zeuge in
+  `tests/hexgol-water.test.ts`. Falsifikationsversuch, kein Beweis.
+- **Schranke `exact.oracle.vectors` von >= 1 auf >= 200** (= deterministische Vektorzahl des Generators; Reaudit R2
+  "Schwellenwertdrift"). Verschaerfung, keine Lockerung.
+- **ADR-005-Status in `todo/README.md` und `docs/ROADMAP.md` nachgezogen** (stand noch "PROPOSED"/"ratifizieren").
+
 - **ADR-005 (Wasser-Modellwahl) ACCEPTED** - Marco-Entscheid 2026-12-01 (Merge von #46 als 9d90ee45). Nur Status-
   zeile; die Promotion ueber den opt-in-Adapter hinaus bleibt ein eigener Marco-Entscheid.
 

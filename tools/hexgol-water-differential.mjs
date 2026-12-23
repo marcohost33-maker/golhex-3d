@@ -10,7 +10,7 @@
 // Detection power: a deliberately mismatched boundary pairing MUST be caught.
 // The Golden Vectors stay the contract; this widens the evidence beyond one seed per row.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -19,10 +19,27 @@ const hexgol = args[args.indexOf('--hexgol') + 1];
 if (!hexgol || args.indexOf('--hexgol') < 0) throw new Error('usage: --hexgol <HexGol checkout>');
 const root = fileURLToPath(new URL('..', import.meta.url));
 // Same blob pin as the Golden Vectors: a different engine is a different contract, not "0 mismatches".
+// A later engine blob is admitted only through HexGol's own provenance rule (contracts/README.md,
+// 2026-11-23): the producer's water generator must regenerate every vendored water profile of
+// contracts/golhex-planar-water-golden-v1 byte for byte from that engine; otherwise this run fails.
 const ENGINE_BLOB = '631c07d4713922ad0f433ba408e36609dc148517';
 const engineBytes = readFileSync(join(hexgol, 'src/lib/sim-engine.js'));
 const engineBlob = createHash('sha1').update(`blob ${engineBytes.length}\0`).update(engineBytes).digest('hex');
-if (engineBlob !== ENGINE_BLOB) throw new Error(`engine blob is ${engineBlob}, the water contract is pinned to ${ENGINE_BLOB}`);
+let provenance = 'pinned';
+if (engineBlob !== ENGINE_BLOB) {
+  const generatorPath = join(hexgol, 'scripts/generate-planar-water-golden.mjs');
+  const gen = existsSync(generatorPath) ? await import(pathToFileURL(generatorPath).href) : {};
+  if (typeof gen.assertProvenance !== 'function' || gen.SOURCE_ENGINE_BLOB !== ENGINE_BLOB) {
+    throw new Error(`engine blob is ${engineBlob}, the water contract is pinned to ${ENGINE_BLOB} and the checkout offers no provenance rule for it`);
+  }
+  const contractDir = join(root, 'contracts/golhex-planar-water-golden-v1');
+  provenance = gen.assertProvenance(engineBlob, gen.WATER_PROFILES.map((spec) => ({
+    id: spec.id,
+    regenerated: gen.canonicalJson(gen.buildProfile(spec)),
+    committed: readFileSync(join(contractDir, `${spec.id}.json`), 'utf8'),
+  })));
+  console.error(`note: engine blob ${engineBlob} != ${ENGINE_BLOB}; ${gen.WATER_PROFILES.length} vendored water profiles regenerate unchanged (${provenance})`);
+}
 const producer = await import(pathToFileURL(join(hexgol, 'src/lib/sim-engine.js')).href);
 const { HEXGOL_WATER_PROFILES, MAX_LAYER_EXCHANGE, stepHexGolWater, stepHexGolWaterVolume } =
   await import(pathToFileURL(join(root, 'dist/src/engines/hexgol-water.js')).href);
@@ -124,7 +141,7 @@ let caught = 0;
 for (let s = 0; s < 10; s += 1) if (compare('edge', 'torus', 6, 6, 0.3)) caught += 1;
 
 const summary = {
-  engineBlob, seed: SEED, trajectories: runs, ticksEach: TICKS, mismatches: mismatches.length,
+  engineBlob, provenance, seed: SEED, trajectories: runs, ticksEach: TICKS, mismatches: mismatches.length,
   sliceRuns, sliceMismatches: sliceMismatches.length,
   detectionPower: `${caught}/10 mismatched-boundary runs caught`,
 };

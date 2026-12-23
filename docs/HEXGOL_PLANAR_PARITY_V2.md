@@ -81,12 +81,31 @@ v2-Profile mit `--check` nach.
 
 **Differentieller Test** (`tools/hexgol-differential.mjs`, im CI-Job `producer`, gegen HexGol am Pin): Jede
 Matrixzeile laeuft mit festem PRNG-Seed 20261110 ueber Gittergroessen (edge 3x4..12x12, torus 4x3..10x12),
-Dichten 0.15/0.30/0.45 und je 25 Startzustaende, also **1050 unabhaengige Trajektorien zu je 24 Ticks**, in
-Produzent und Konsument nebeneinander. Zustand, Geburten und Tode werden je Tick verglichen: **0
-Abweichungen**. Tabellen-Sweep: **354 Tabellen** (edge 1x1..16x16, torus im wohlgeformten Bereich): 0
-Abweichungen. Detektionskontrolle: Konsument B2/S35 gegen Produzent B2/S34 muss abweichen, gemessen 7/10
-Laeufe; der Rest sind Seeds, die beide Regeln nicht trennen. Die Golden Vectors bleiben der Vertrag, der
-Differentialtest verbreitert die Evidenz ueber einen Seed je Zeile hinaus.
+Dichten 0.15/0.30/0.45 und je 25 Startzustaende in Produzent und Konsument nebeneinander. Zustand, Geburten und
+Tode werden je Tick verglichen. Stand v3 (32 Matrixzeilen): **10800 Trajektorien zu je 24 Ticks, 0
+Abweichungen** (bei Einfuehrung mit 2 Zeilen: 1050). Tabellen-Sweep: **354 Tabellen** (edge 1x1..16x16, torus im
+wohlgeformten Bereich): 0 Abweichungen. Die Golden Vectors bleiben der Vertrag, der Differentialtest verbreitert
+die Evidenz ueber einen Seed je Zeile hinaus.
+
+**Detektionskontrolle (seit 2026-12-21 konstruktiv, Gate):** Fuer **jedes geordnete Paar verschiedener
+Produzentenregeln** und beide Raender (16 x 15 x 2 = **480 Paare**) baut der Test einen Zeugen: Zwei totalistische
+Regeln unterscheiden sich in mindestens einem Nachbarzaehler k in B oder in S. Eine Innenzelle C (alle sechs
+Nachbarn im Gebiet, aus der Nachbartabelle geprueft) bekommt genau k lebende Nachbarn und ist tot (B-Zeuge) bzw.
+lebend (S-Zeuge). Der Folgezustand von C haengt nur an k und am eigenen Zustand, also **muss** Tick 1
+abweichen, gleich was im Rest des Gitters passiert. Gemessen: **480/480 bei Tick 1**; der Job faellt bei jeder
+Luecke und wenn die Paarzahl nicht 480 ist. Mutant "k+1 statt k Nachbarn" faellt (Paare ohne Abweichung bis
+Tick 24). Die fruehere Zufallskontrolle (Konsument B2/S35 gegen Produzent B2/S34, Dichte 0.3, 10 Seeds) bleibt
+als Information in der Ausgabe: bei Einfuehrung 7/10, seit v3 **5/10**, weil die PRNG-Folge an dieser Stelle von
+der Zahl der vorher gelaufenen Trajektorien abhaengt. Eine Kontrolle, deren Quote von unbeteiligtem Code
+abhaengt, ist kein Gate (NR `detektionskontrolle-aus-zufallsseeds`; Reaudit R2 "Differential-Detektion 5/10").
+
+**Positivkontrollen der Topologie (seit 2026-12-21):** Der Konsument bekommt im Differentialtest die Tabelle des
+Produzenten und prueft sie gegen den eigenen Nachbau (`validateNeighborTable`); die Topologie-Paritaet der
+Trajektorien haengt also an dieser Pruefung und am Tabellen-Sweep. Beide haben jetzt eine Kontrolle: (a) fuer
+jede verglichene Torusgroesse muss die Torus-Tabelle von der edge-Tabelle abweichen (**98/98**), sonst waere der
+Tabellenvergleich blind; (b) jede der 32 Matrixzeilen muss die Tabelle des anderen Randes mit genau der
+Topologie-Meldung ablehnen (**32/32**). Mutant "Tabellenpruefung im Konsumenten aus" faellt an (b) mit allen
+32 Zeilen, waehrend die 10800 Trajektorien gruen blieben: ohne (b) waere dieser Ausfall unsichtbar.
 
 **Mutationsprobe Konsument 6/6:** Torus mit `trunc` statt `floor` (Paritaet am Zeilenumbruch), S34 hart
 kodiert, unbekanntes Profil faellt auf v1 zurueck, Torus-Profil gegen edge-Tabelle geprueft, Label nicht
@@ -109,7 +128,7 @@ gegen das Profil geprueft, Geburtenzaehlung ohne Zelle 0. Jeder Mutant macht min
 |---|---|---|
 | H1 | **Torus beim Produzenten nur bedingt ein Torus:** bei ungerader Zeilenzahl >= 3 ist die Nachbarrelation asymmetrisch (5x6: 12 Einweg-Kanten), bei 1-2 Zeilen/Spalten gibt es Selbst- bzw. Doppel-Nachbarn. Gerade Zeilen >= 4 mit >= 3 Spalten sind bis 40x40 wohlgeformt. Der Konsument haette jede Groesse als "Torus" akzeptiert, weil nur Tabellengleichheit geprueft wurde. | `assertWellFormedHexGolTorus`: Groessenregel plus strukturelle Pruefung (symmetrisch, keine Selbst-/Doppel-Nachbarn); Tests mit Positivkontrolle 8x5 und der gemessenen Asymmetrie. Im Produkt nicht erreichbar (alle Box-Voreinstellungen haben gerade Zeilen), im Produzenten-README als Vorbehalt dokumentiert (NR `hexgol-torus-ungerade-zeilen`). |
 | H2 | Die 288-Tabellen-Gegenprobe lief nur lokal | jetzt im CI (differentieller Test, 354 Tabellen) |
-| H3 | Ein Seed je Profil ist ein Diskriminierungs-, kein Breitennachweis | Differentialtest mit 1050 Trajektorien im CI |
+| H3 | Ein Seed je Profil ist ein Diskriminierungs-, kein Breitennachweis | Differentialtest im CI (bei Einfuehrung 1050, seit v3 10800 Trajektorien); Detektion seit 2026-12-21 konstruktiv 480/480 |
 | H4 | "HexGols eigene Tests 11/11" deckte nur die zwei Vertragsdateien ab | volle HexGol-Suite mit Patch gelaufen: 783/783 |
 | H5 | Produzenten-Patch ohne Doku im Produzenten-README | v2-Abschnitt inklusive Torus-Vorbehalt im Patch |
 | H7 | (Codex-Review #40, 2026-11-19) `sameList` nutzte `every()`, das Luecken duennbesetzter Arrays ueberspringt: `birth: new Array(1)` passte auf `[2]`, der v1-Vektor lieferte 0 statt 5 Geburten. Regression gegenueber den expliziten v1-Indexpruefungen | Vergleich je erwartetem Index mit `Object.hasOwn`; Regressionstest je Matrixzeile (Luecken, duenn, Strings); Mutant mit altem `every()` rot |
