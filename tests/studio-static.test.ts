@@ -247,9 +247,10 @@ function htmlContext(before: string): HtmlContext {
     }
     const name = tag[2]!.toLowerCase();
     if (!tag[1] && OPAQUE_ELEMENT.test(name)) {
-      const end = before.toLowerCase().indexOf(`</${name}`, i);
+      // HTML: the end tag name must be followed by white space, "/" or ">"; </scriptx> does not close <script>
+      const end = before.slice(i).search(new RegExp(`</${name}(?=[\\s/>])`, 'i'));
       if (end < 0) return `unsafe: inside <${name}>`;
-      i = end;
+      i += end;
     }
   }
 }
@@ -298,6 +299,8 @@ test('S8 no file/DOM/state text reaches modal() HTML unescaped; one HTML sink on
     '`<p data-${escapeHtml(x)}="1">`', '`</${escapeHtml(x)}>`', '`<h${escapeHtml(x)}>`', '`<object data="${escapeHtml(x)}">`', '`<a ping="${escapeHtml(x)}">`',
     '`<!--${escapeHtml(x)}-->`', '`<svg><a>${escapeHtml(x)}</a></svg>`', '`<p title="a>b" onclick="${escapeHtml(x)}">`',
     '`<p title="${escapeHtml(y+\'"\')}" onclick="${escapeHtml(x)}">`', '`<input value="${escapeHtml(y)}"${escapeHtml(x)}>`',
+    // review 2026-12-23: a longer tag name does not close raw text
+    '`<script>1</scriptx>${escapeHtml(x)}</script>`', '`<style>p{}</style-x>${escapeHtml(x)}</style>`',
     '`<option ${x?\'selected\':\'\'}>`', '`<a href="${stack?\'3D-Schichtenstapel\':\'Einzelschnitt\'}">`']) {
     assert.ok(probe(forged).length > 0, `checker accepted a forger: ${forged}`);
   }
