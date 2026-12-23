@@ -147,7 +147,8 @@ test('S7 exactly one script/style block, counted case-insensitively and with tag
 // A tiny scanner for the single classic script: quoted strings, template literals (with nested ${...}) and
 // brackets. Regex literals are not modelled; inside modal() arguments there are none, and an unbalanced
 // scan fails the test (fail closed) instead of skipping a call.
-// exprs: the ${...} texts; before: the template's literal text from its backtick up to that ${ (HTML context)
+// exprs: the ${...} texts; before: the template's literal text from its backtick up to that ${ (HTML context),
+// with every earlier ${...} replaced by one letter, so quotes inside an expression cannot shift the context
 type Template = { exprs: string[]; before: string[] };
 function skipQuoted(s: string, i: number): number {
   const q = s[i];
@@ -159,15 +160,19 @@ function skipQuoted(s: string, i: number): number {
 }
 // i = first character after the opening backtick; returns the index after the closing backtick
 function scanTemplate(s: string, i: number, out: Template): number {
-  const from = i;
+  let from = i;
+  let literal = '';
   for (; i < s.length; i += 1) {
     if (s[i] === '\\') { i += 1; continue; }
     if (s[i] === '`') return i + 1;
     if (s[i] === '$' && s[i + 1] === '{') {
       const end = scanBalanced(s, i + 2);
       out.exprs.push(s.slice(i + 2, end));
-      out.before.push(s.slice(from, i));
+      literal += s.slice(from, i);
+      out.before.push(literal);
+      literal += 'x';
       i = end;
+      from = end + 1;
     }
   }
   throw new Error('unterminated template literal');
@@ -215,14 +220,39 @@ function modalCalls(script: string): ModalCall[] {
   }
   return calls;
 }
-// HTML escaping is only correct in element text and in QUOTED ordinary attribute values. In these contexts an
-// escaped value still breaks out or executes (unquoted attribute: a space; URL attribute: javascript:; event
-// handler / style attribute; <script>/<style> raw text), so no interpolation at all may sit there.
-const UNSAFE_CONTEXT: Array<[string, (before: string) => boolean]> = [
-  ['unquoted attribute value', (b) => /=\s*$/.test(b)],
-  ['URL / event-handler / style attribute', (b) => /\s(?:href|src|srcset|action|formaction|xlink:href|style|on[a-z]+)\s*=\s*["']?[^"'<>]*$/i.test(b)],
-  ['inside <script> or <style>', (b) => ['script', 'style'].some((t) => b.toLowerCase().lastIndexOf(`<${t}`) > b.toLowerCase().lastIndexOf(`</${t}`))],
-];
+// HTML escaping is only correct in element text and in the QUOTED value of an inert attribute. This is an
+// allowlist: a context the walker does not recognise is a violation (tag name, attribute name, unquoted value
+// with or without a prefix, URL / srcdoc / style / event attribute, raw text, foreign content, comment).
+// It models the plain markup of the dialogs, not HTML in general.
+const INERT_ATTRIBUTE = /^(?:value|title|alt|placeholder|min|max|step|id|class|for|aria-label|data-[a-z-]+)$/;
+const OPAQUE_ELEMENT = /^(?:script|style|textarea|title|iframe|noscript|noembed|noframes|xmp|plaintext|template|svg|math)$/;
+type HtmlContext = 'text' | 'quoted' | 'attribute name' | `unsafe: ${string}`;
+function htmlContext(before: string): HtmlContext {
+  let i = 0;
+  for (;;) {
+    const lt = before.indexOf('<', i);
+    if (lt < 0) return 'text';
+    const tag = /^<(\/?)([a-z][a-z0-9-]*)(?=[\s/>])/i.exec(before.slice(lt));
+    if (!tag) return 'unsafe: tag name, comment or unknown markup';
+    i = lt + tag[0].length;
+    for (;;) {
+      const rest = before.slice(i);
+      const close = /^[\s/]*>/.exec(rest);
+      if (close) { i += close[0].length; break; }
+      const done = /^[\s/]+[a-z][\w:-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=`]+))?(?=[\s/>])/i.exec(rest);
+      if (done) { i += done[0].length; continue; }
+      const open = /^[\s/]+([a-z][\w:-]*)\s*=\s*(?:"[^"]*|'[^']*)$/i.exec(rest);
+      if (open) return INERT_ATTRIBUTE.test(open[1]!.toLowerCase()) ? 'quoted' : `unsafe: attribute ${open[1]!}`;
+      return /^\s+$/.test(rest) ? 'attribute name' : 'unsafe: unquoted value or part of a name';
+    }
+    const name = tag[2]!.toLowerCase();
+    if (!tag[1] && OPAQUE_ELEMENT.test(name)) {
+      const end = before.toLowerCase().indexOf(`</${name}`, i);
+      if (end < 0) return `unsafe: inside <${name}>`;
+      i = end;
+    }
+  }
+}
 function modalViolations(script: string): { calls: number; bad: string[] } {
   const calls = modalCalls(script);
   const bad: string[] = [];
@@ -232,8 +262,11 @@ function modalViolations(script: string): { calls: number; bad: string[] } {
     const t: Template = { exprs: [], before: [] };
     if (scanTemplate(c.body, 1, t) !== c.body.length) { bad.push(`@${c.at} body is more than one template literal`); continue; }
     t.exprs.forEach((e, k) => {
-      if (!isEscapeCall(e) && !MODAL_CONSTANT_EXPRESSIONS.has(e)) bad.push(`@${c.at} unescaped \${${e.slice(0, 120)}}`);
-      for (const [what, hit] of UNSAFE_CONTEXT) if (hit(t.before[k]!)) bad.push(`@${c.at} ${what}: \${${e.slice(0, 80)}}`);
+      const constant = MODAL_CONSTANT_EXPRESSIONS.has(e);
+      if (!isEscapeCall(e) && !constant) bad.push(`@${c.at} unescaped \${${e.slice(0, 120)}}`);
+      const where = htmlContext(t.before[k]!);
+      // only a literal-only constant ('selected' or '') may stand where an attribute name goes
+      if (where !== 'text' && where !== 'quoted' && !(constant && where === 'attribute name')) bad.push(`@${c.at} ${where}: \${${e.slice(0, 80)}}`);
     });
   }
   return { calls: calls.length, bad };
@@ -258,11 +291,19 @@ test('S8 no file/DOM/state text reaches modal() HTML unescaped; one HTML sink on
   const probe = (body: string): string[] => modalViolations(`modal('t',${body});`).bad;
   for (const forged of ['`<p>${x}</p>`', '`<p>${escapeHtml(\'\')+x}</p>`', '`<p>${escapeHtml(x).trim()}</p>`', '`<input value=${escapeHtml(x)}>`',
     '`<a href="${escapeHtml(x)}">`', '`<img src=\'${escapeHtml(x)}\'>`', '`<b onclick="${escapeHtml(x)}">`', '`<b style="${escapeHtml(x)}">`',
-    '`<script>${escapeHtml(x)}</script>`', '`<STYLE>${escapeHtml(x)}</STYLE>`', 'x', '\'<p>\'+x']) {
+    '`<script>${escapeHtml(x)}</script>`', '`<STYLE>${escapeHtml(x)}</STYLE>`', 'x', '\'<p>\'+x',
+    // review 2026-12-17 (GH-S8-F1): accepted by the former denylist
+    '`<input value=pre${escapeHtml(x)}>`', '`<p ${escapeHtml(x)}="1">`', '`<${escapeHtml(x)}>`', '`<iframe srcdoc="${escapeHtml(x)}">`',
+    // variants of the same class
+    '`<p data-${escapeHtml(x)}="1">`', '`</${escapeHtml(x)}>`', '`<h${escapeHtml(x)}>`', '`<object data="${escapeHtml(x)}">`', '`<a ping="${escapeHtml(x)}">`',
+    '`<!--${escapeHtml(x)}-->`', '`<svg><a>${escapeHtml(x)}</a></svg>`', '`<p title="a>b" onclick="${escapeHtml(x)}">`',
+    '`<p title="${escapeHtml(y+\'"\')}" onclick="${escapeHtml(x)}">`', '`<input value="${escapeHtml(y)}"${escapeHtml(x)}>`',
+    '`<option ${x?\'selected\':\'\'}>`', '`<a href="${stack?\'3D-Schichtenstapel\':\'Einzelschnitt\'}">`']) {
     assert.ok(probe(forged).length > 0, `checker accepted a forger: ${forged}`);
   }
   for (const legit of ['`<p>${escapeHtml(x)}</p>`', '`<input value="${escapeHtml(x)}">`', '`<p title=\'${escapeHtml(x)}\'>${escapeHtml(y)}</p>`', '\'<p>fest</p>\'',
-    '`<style>p{}</style><p>${escapeHtml(x)}</p>`', '`<p>${stack?\'3D-Schichtenstapel\':\'Einzelschnitt\'}</p>`']) {
+    '`<style>p{}</style><p>${escapeHtml(x)}</p>`', '`<p title="a>b">${escapeHtml(x)}</p>`', '`<input disabled value="pre ${escapeHtml(x)}" min=1>${escapeHtml(y)}`',
+    '`<p title="${escapeHtml(y+\'"\')}">${escapeHtml(x)}</p>`', '`<option ${waterLab.boundary===\'edge\'?\'selected\':\'\'}>`', '`<p>${stack?\'3D-Schichtenstapel\':\'Einzelschnitt\'}</p>`']) {
     assert.deepEqual(probe(legit), [], `checker rejected a legitimate form: ${legit}`);
   }
   // (c) the helper exists once and escapes & < > " ' (behaviour, run in an empty VM context)

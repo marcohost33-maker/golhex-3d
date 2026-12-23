@@ -22,6 +22,10 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
   `tools/studio-check.mjs` misst das jetzt in 13 Fenstergroessen, mit breiter Schrift.
 - **Studio: Tastaturfokus in der Aktionsleiste.** Ein halb verdeckter Knopf rollt beim Fokus ganz in Sicht. Gefunden in
   der Linux-CI; Gruppe `focus` prueft das jetzt auch mit breiter Schrift.
+- **Test S8 prueft den HTML-Kontext mit einer Erlaubnisliste** (Befund GH-S8-F1 der Gegenpruefung vom 2026-12-17). Die
+  bisherige Verbotsliste liess vier Kontexte durch: unquotierter Wert mit Praefix, dynamischer Attributname, dynamischer
+  Tagname, `srcdoc`. Erlaubt sind jetzt nur Elementtext und der quotierte Wert harmloser Attribute, alles Unbekannte ist
+  ein Verstoss. 16 neue Faelscher, 4 neue legitime Formen, 7 von 7 Mutanten erkannt. Die Seite selbst ist unveraendert.
 - **Publish-Ordner fuer golhex-3d.pages.dev** (`tools/build-pages.mjs`, `npm run build:pages`): `index.html`,
   `version.json` und `_headers` nach `build/pages/`, ohne Upload. Die CSP im Header ist die Hash-CSP der Seite plus
   `frame-ancestors 'none'`.
