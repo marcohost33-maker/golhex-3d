@@ -9,6 +9,17 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Changed
 
+- **Studio-Oberflaeche heisst "GolHex 3D Field", Version 0.3.0** (Entscheid E2 vom 2026-12-16; bisher R19.1 bis
+  R19.4). Titel, Kopf, Statuszeile, Dialog "Version, Quellen und Qualitaet" und generator-Meta nennen Name und
+  Version, der Kern R19-RC1 bleibt als Herkunft genannt. Der Titel endet weiter auf `R19-RC1`, daher ist der
+  eingebaute Selbsttest unveraendert. Original und geschuetzte Rechenbereiche sind byte-gleich (Test S1/S4). Die
+  Version in `package.json` bleibt 0.2.0: sie gehoert zur spielbaren Datei, deren Browser-Evidenz daran haengt.
+- **Studio immer dunkel** (Entscheid E3 vom 2026-12-16, `studio/src/ui-hardening.css`): Hellmodus-Regeln entfernt,
+  `color-scheme: dark`; forced-colors und Druck unveraendert. `tools/studio-check.mjs` Gruppe `themes` prueft jetzt
+  bei hell und dunkel dieselben dunklen Farben und den Kontrast; Test S10 haelt Name, Version und CSS fest.
+- **Publish-Ordner fuer golhex-3d.pages.dev** (`tools/build-pages.mjs`, `npm run build:pages`): `index.html`,
+  `version.json` und `_headers` nach `build/pages/`, ohne Upload. Die CSP im Header ist die Hash-CSP der Seite plus
+  `frame-ancestors 'none'`.
 - **CI: pipefail fuer jeden Schritt** (`defaults.run.shell: bash` in `ci.yml` und `nightly.yml`). Ohne `shell:`
   laeuft ein Schritt als `bash -e` ohne pipefail; der Drift-Schritt `node tools/hexgol-water-differential.mjs |
   tee` + `grep provenance` waere bei Abweichungen gruen geblieben (Zusammenfassung vor dem Exit-Code). Waechter

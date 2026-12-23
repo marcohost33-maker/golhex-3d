@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /**
- * Static gates for the GolHex 3D Studio line (studio/, R19.1 built from the unchanged 007acc2
+ * Static gates for the GolHex 3D Studio line (studio/, GolHex 3D Field, built from the unchanged 007acc2
  * R19-RC1 original by tools/build-studio.mjs). Browser behaviour is checked by tools/studio-check.mjs.
  *
  *  S1 the original is byte-identical to the 007acc2 handoff (sha256 pin) and provenance names it
@@ -17,6 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
  *     strict JSON + workspace hashing) are byte-identical to the original, and the whole script
  *     differs from the original ONLY by the declared script-affecting replacements
  *  S5 no alert/confirm/prompt calls; no local path or account name in the artefact
+ *  S10 name + version visible in title, header, status bar, about dialog and generator meta; always dark
  */
 function repoRoot(): string {
   let current = dirname(fileURLToPath(import.meta.url));
@@ -300,6 +301,25 @@ test('S9 download() only hands out non-active content types (no text/html, SVG, 
   const callerTypes = [...script.matchAll(/,'([a-z]+\/[a-z0-9.+-]+(?:;charset=utf-8)?)'\)/g)].map((m) => m[1]!).filter((t) => /^(application|text|image|model)\//.test(t));
   assert.ok(callerTypes.length >= 10, `too few typed download() calls found: ${callerTypes.length}`);
   for (const t of callerTypes) assert.ok(types.includes(t), `a caller uses a type outside the allowlist: ${t}`);
+});
+
+test('S10 GolHex 3D Field <version> is visible with its core R19-RC1; no light theme rule', () => {
+  const meta = JSON.parse(readFileSync(join(root, 'studio/dist/build.json'), 'utf8')) as { studioName: string; studioVersion: string };
+  const prov = JSON.parse(readFileSync(join(root, 'studio/PROVENANCE.json'), 'utf8')) as { derived: { name: string; release: string } };
+  assert.equal(meta.studioName, 'GolHex 3D Field');
+  assert.match(meta.studioVersion, /^\d+\.\d+\.\d+$/);
+  assert.deepEqual([prov.derived.name, prov.derived.release], [meta.studioName, meta.studioVersion], 'PROVENANCE.json names another build');
+  const full = `${meta.studioName} ${meta.studioVersion}`;
+  for (const [where, text] of [
+    ['title', `<title>${full} · Offline Studio · Kern R19-RC1</title>`],
+    ['header', `<div class="brand-name">GolHex <em>3D</em> Field <span class="tag">${meta.studioVersion} · OFFLINE STUDIO</span>`],
+    ['status bar', `<span>${full} · Kern R19-RC1 (16.12.2026) · Standalone `],
+    ['about dialog', `<p><b>${full} · Kern R19-RC1 · 2026-12-16</b>`],
+    ['generator', `<meta name="generator" content="${full} (Kern R19-RC1 `],
+  ] as const) assert.equal(distText.split(text).length - 1, 1, `${where}: expected exactly once: ${text}`);
+  const light = /prefers-color-scheme|color-scheme\s*:\s*(?:only\s+)?light/i;
+  assert.match('@media (prefers-color-scheme: light){', light); // the detector detects
+  assert.doesNotMatch(block(distText, 'style'), light, 'the Studio is always dark: no colour scheme rule');
 });
 
 test('S5 no native dialogs; no local path or account name in the artefact', () => {

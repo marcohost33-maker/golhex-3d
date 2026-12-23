@@ -38,7 +38,7 @@ jobs:
       # The offline viewer HTML is byte-reproducible from the commit (pin: evidence/view/viewer-build.json).
       - run: npm run build:viewer:check
       - run: npm run build:game:check
-      # Studio line (studio/): R19.1 must be byte-reproducible from the pinned R19-RC1 original.
+      # Studio line (studio/, GolHex 3D Field): must be byte-reproducible from the pinned R19-RC1 original.
       - run: npm run build:studio:check
       # Mutation probe for the water mode of the playable file (worker engine and view): 61 mutants,
       # each compiled in a temporary copy and run against tests/water-engine and tests/water-frame;
@@ -75,8 +75,8 @@ jobs:
       - run: npm run verify:viewer
       - run: npm run verify:game
       - run: npm run verify:browser-worker
-      # Studio R19.1 in Chromium (SwiftShader): self tests, header CSP, focus, dialog, targets,
-      # 320 px, light/dark, forced colors, print, file:// start (tools/studio-check.mjs).
+      # Studio (GolHex 3D Field) in Chromium (SwiftShader): self tests, header CSP, focus, dialog, targets,
+      # 320 px, always dark, forced colors, print, file:// start (tools/studio-check.mjs).
       - run: npm run verify:studio
       # Check mode may only refresh screenshots (pixels are host-dependent); every other
       # tracked file must stay byte-identical.

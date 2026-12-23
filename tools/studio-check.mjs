@@ -17,7 +17,8 @@
 //   targets     visible primary actions are at least 44x44 CSS px (desktop + phone)
 //   overflow    320x640 and 360x740: no horizontal page overflow, header controls inside viewport;
 //               again with the WCAG 1.4.12 text-spacing override (font-width independent)
-//   themes      prefers-color-scheme light AND dark: distinct page colours, axe color-contrast clean
+//   themes      always dark: prefers-color-scheme light AND dark give the same dark colours, computed
+//               color-scheme is dark, axe color-contrast clean in both
 //   forced      forced-colors: active -> focused button keeps a visible outline, buttons keep a border
 //   motion      prefers-reduced-motion: reduce -> sidebar transition <= 10 ms
 //   print       print media: toolbars/dock/playbar hidden, page background white
@@ -30,6 +31,7 @@
 // Usage:
 //   node tools/studio-check.mjs [--html studio/dist/index.html] [--from-source] [--only a,b]
 //                               [--gpu=software|hardware] [--port 5194] [--browser chromium|firefox]
+//                               [--shot file.png]   also save a 1440x900 screenshot of the start view
 // --from-source builds the page in memory from studio/original + tools/build-studio.mjs (no pin
 // check, no original-script-hash check: buildStudio(..., { verifyOriginal: false })) -- used by the
 // discrimination runs, which mutate the transform inputs including the original's own script.
@@ -338,11 +340,20 @@ try {
       // axe cannot measure text over gradients/images: those nodes land in `incomplete` (reported, not hidden).
       const ax = await p.evaluate(async () => { const r = await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] } }); const f = (list) => list.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')} ${(n.any[0]?.message || '').slice(0, 90)}`)); return { violations: f(r.violations), incomplete: f(r.incomplete).length }; });
       const paint = (sel) => p.evaluate((sel) => { const s = getComputedStyle(document.querySelector(sel)); return `${s.backgroundColor} ${s.backgroundImage}`; }, sel);
-      res[scheme] = { bg: await paint('body'), panel: await paint('.sidebar'), contrastViolations: ax.violations, contrastIncomplete: ax.incomplete };
+      const colorScheme = await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+      const emulated = await p.evaluate(() => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+      res[scheme] = { emulated, colorScheme, bg: await paint('body'), panel: await paint('.sidebar'), top: await paint('.top'), status: await paint('.status'), contrastViolations: ax.violations, contrastIncomplete: ax.incomplete };
       await ctx.close();
     }
-    assert.notEqual(res.light.bg, res.dark.bg, 'no light theme: identical body background in light and dark');
-    assert.notEqual(res.light.panel, res.dark.panel, 'no light theme: identical panel background');
+    // Every solid colour of a painted surface (background-color and gradient stops) must be dark, so "the same in
+    // both schemes" cannot pass with one light theme for all.
+    const brightest = (css) => Math.max(...[...css.matchAll(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/g)].filter((m) => m[4] !== '0').map((m) => Math.max(+m[1], +m[2], +m[3])));
+    for (const s of ['dark', 'light']) assert.equal(res[s].emulated, s, `colorScheme ${s} is not emulated`);
+    for (const k of ['bg', 'panel', 'top', 'status']) {
+      assert.equal(res.light[k], res.dark[k], `not always dark: ${k} differs between prefers-color-scheme light and dark`);
+      assert.ok(brightest(res.dark[k]) < 80, `not dark: ${k} paints ${res.dark[k]}`);
+    }
+    for (const s of ['dark', 'light']) assert.equal(res[s].colorScheme, 'dark', `${s}: computed color-scheme ${res[s].colorScheme}`);
     for (const s of ['dark', 'light']) assert.deepEqual(res[s].contrastViolations, [], `${s}: color-contrast violations ${res[s].contrastViolations.length}: ${res[s].contrastViolations.slice(0, 8).join(' | ')}`);
     return res;
   });
@@ -464,6 +475,13 @@ try {
     assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.slice(0, 3)}`);
     return { requestsTotal: requests.length, ownPageLoads: requests.filter((u) => u.startsWith(url)).length };
   });
+  const shot = arg('shot', '');
+  if (shot) {
+    const { ctx, page: p } = await open({ width: 1440, height: 900 });
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: shot });
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   server.close();

@@ -1,4 +1,4 @@
-// Builds the GolHex 3D Studio R19.x page (STUDIO_VERSION) (studio/dist/index.html) from the UNCHANGED 007acc2 original
+// Builds the GolHex 3D Field page (STUDIO_NAME, STUDIO_VERSION; studio/dist/index.html) from the UNCHANGED 007acc2 original
 // studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html plus studio/src/ui-hardening.css.
 //
 // The transform is a fixed list of exact text replacements (each must match its expected number of
@@ -17,7 +17,10 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const ORIGINAL_FILE = 'studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html';
 export const ORIGINAL_SHA256 = 'afd6ca0c3f6798e5ccc95969f0f4abfea70cce88b318e0fa19c9da23e35210a7';
 export const ORIGINAL_SCRIPT_HASH = 'sha256-Etr4eVOITsYlKaNNH05U/jyH/ccGfKSz5qsIeD3ALfg=';
-export const STUDIO_VERSION = 'R19.4';
+// Name and SemVer of the Studio line (before 0.3.0: R19.1 .. R19.4). The core stays R19-RC1: the page names it as
+// its origin, and files exported by the page keep it as their provenance.
+export const STUDIO_NAME = 'GolHex 3D Field';
+export const STUDIO_VERSION = '0.3.0';
 const CSS_FILE = 'studio/src/ui-hardening.css';
 const OUT = 'studio/dist/index.html';
 const OUT_META = 'studio/dist/build.json';
@@ -28,9 +31,12 @@ const cspHash = (text) => `sha256-${createHash('sha256').update(Buffer.from(text
 // [description, old, new, expected occurrences]
 export const REPLACEMENTS = [
   ['title: studio version, core identity kept at the end (self test checks endsWith R19-RC1)',
-    '<title>GolHex 3D · Offline Studio R19-RC1</title>', `<title>GolHex 3D · Offline Studio ${STUDIO_VERSION} · Kern R19-RC1</title>`, 1],
+    '<title>GolHex 3D · Offline Studio R19-RC1</title>', `<title>${STUDIO_NAME} ${STUDIO_VERSION} · Offline Studio · Kern R19-RC1</title>`, 1],
+  ['meta description', '<meta name="description" content="GolHex 3D Offline Studio R19-RC1: ', `<meta name="description" content="${STUDIO_NAME} ${STUDIO_VERSION} (Kern R19-RC1), Offline Studio: `, 1],
+  ['header name', '<div class="brand-name">GolHex <em>3D</em> ', '<div class="brand-name">GolHex <em>3D</em> Field ', 1],
   ['header tag', '<span class="tag">R19-RC1 · OFFLINE STUDIO</span>', `<span class="tag">${STUDIO_VERSION} · OFFLINE STUDIO</span>`, 1],
-  ['status bar version', '<span>16.12.2026 · R19-RC1 · Standalone ', `<span>16.12.2026 · ${STUDIO_VERSION} (Kern R19-RC1) · Standalone `, 1],
+  ['status bar version', '<span>16.12.2026 · R19-RC1 · Standalone ', `<span>${STUDIO_NAME} ${STUDIO_VERSION} · Kern R19-RC1 (16.12.2026) · Standalone `, 1],
+  ['about dialog version', '<p><b>GolHex 3D Standalone R19-RC1 · 2026-12-16</b>', `<p><b>${STUDIO_NAME} ${STUDIO_VERSION} · Kern R19-RC1 · 2026-12-16</b>`, 1],
   ['skip link as first focus stop (absolute, outside the grid flow)',
     '<body>\n<div class="app">', '<body>\n<div class="app"><a class="skip-link" href="#scene">Zum 3D-Feld springen</a>', 1],
   ['style attr -> class: worker switch', '<input type="checkbox" id="workerSwitch" style="width:auto;vertical-align:middle"', '<input type="checkbox" id="workerSwitch" class="u-inline-check"', 1],
@@ -42,7 +48,7 @@ export const REPLACEMENTS = [
   ['style attr -> class: lab buttons span the grid', 'class="primary" style="grid-column:1/-1"', 'class="primary u-span-all"', 4],
   ['style attr -> class: lab canvases (inside script templates)', ' style="width:100%;height:auto;display:block"', ' class="u-canvas-fluid"', 2],
   ['no account name in the artefact: repository-relative source', '<code>marcohost33-maker/golhex-3d/docs/ROADMAP.md</code>', '<code>golhex-3d: docs/ROADMAP.md</code>', 1],
-  ['generator meta', '<meta name="viewport" ', `<meta name="generator" content="GolHex 3D Studio ${STUDIO_VERSION} (Kern R19-RC1 ${ORIGINAL_SHA256.slice(0, 12)}, tools/build-studio.mjs)">\n<meta name="viewport" `, 1],
+  ['generator meta', '<meta name="viewport" ', `<meta name="generator" content="${STUDIO_NAME} ${STUDIO_VERSION} (Kern R19-RC1 ${ORIGINAL_SHA256.slice(0, 12)}, tools/build-studio.mjs)">\n<meta name="viewport" `, 1],
   // R19.4 HTML boundary (CodeQL js/xss-through-dom #3-#6): modal() puts its body into innerHTML, the only
   // HTML sink of the script. Every dynamic ${...} in a modal() body is escaped; literal-only interpolations
   // stay (list in tests/studio-static.test.ts S8). The values are numbers today (import validators), the
@@ -127,6 +133,7 @@ export function buildStudio(originalBytes, css = readFileSync(join(root, CSS_FIL
   return {
     html: out,
     meta: {
+      studioName: STUDIO_NAME,
       studioVersion: STUDIO_VERSION,
       original: { file: ORIGINAL_FILE, sha256: sha256hex(originalBytes) },
       css: { file: CSS_FILE, sha256: sha256hex(Buffer.from(css, 'utf8')) },
