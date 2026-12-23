@@ -48,7 +48,7 @@
    dass sie ab 841 px in die Wiedergabeleiste ragen; schmal bricht die obere Zeile um und liegt unter den
    Mustern. Telefon quer (bis 520 px hoch): kleine Ansichtsknoepfe, keine Legende. */
 @media (min-width:841px){.tool-strip,.scene-legend{bottom:84px}}
-@media (min-width:841px) and (max-width:1180px){.preset-strip{top:98px}}
+@media (min-width:841px) and (max-width:1180px){.scenetop #scopeChip{display:none}.preset-strip{top:98px}}
 @media (min-width:841px) and (max-height:520px){.scene-legend,.view-toolbar .tool-separator{display:none}.view-toolbar{top:8px;gap:4px}.view-toolbar button{min-width:34px;min-height:34px;padding:2px}.scenetop{top:8px}.preset-strip{top:84px}}
 
 /* 0.3.0: immer dunkel (Entscheid E3 vom 2026-12-16). Keine Regel fuer helle Systemthemen; auch native

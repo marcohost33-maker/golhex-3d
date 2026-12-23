@@ -74,6 +74,11 @@ export const REPLACEMENTS = [
   ['xss: self test summary', '<strong>${good}/${tests.length} bestanden</strong>', '<strong>${escapeHtml(good)}/${escapeHtml(tests.length)} bestanden</strong>', 1],
   ['xss: self test lines (names + error messages)', "${tests.join('\\n')}", "${escapeHtml(tests.join('\\n'))}", 1],
   ['xss: worker consistency count', 'PASS – ${passes}/30', 'PASS – ${escapeHtml(passes)}/30', 1],
+  // The desktop action bar scrolls sideways. Browsers leave a focused button alone that is already partly visible,
+  // so with wide fonts (Linux) keyboard focus landed on a half hidden button.
+  ['a11y: focus in the action bar scrolls the button fully into view',
+    'function status(m,err=false){',
+    "document.querySelector('.top-actions').addEventListener('focusin',e=>e.target.scrollIntoView({block:'nearest',inline:'nearest'}));function status(m,err=false){", 1],
   // download() hands a blob: URL to <a href download>. Only non-active types (all current callers): a future
   // text/html or SVG export would otherwise open same-origin where a browser ignores the download attribute.
   ['download: content-type allowlist before the blob: URL',

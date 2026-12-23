@@ -159,6 +159,9 @@ async function check(name, fn) {
 }
 
 // Visible focus stops reached with real Tab presses, with an occlusion test at the centre point.
+// Linux CI draws wider glyphs than Windows. Verdana (Windows) and DejaVu Sans (Linux) have the same wide metrics.
+const wideFont = (page) => page.evaluate(() => { const s = new CSSStyleSheet(); s.replaceSync('*{font-family:"DejaVu Sans",Verdana!important}'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; });
+
 async function focusStops(page, max) {
   const stops = [];
   await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
@@ -253,8 +256,9 @@ try {
 
   await check('focus', async (note) => {
     const res = note;
-    for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['tablet', { width: 1024, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
+    for (const [label, vp] of [['desktop', { width: 1440, height: 900 }], ['tablet', { width: 1024, height: 768 }], ['tablet-wide-font', { width: 1024, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
       const { ctx, page: p } = await open(vp, url, label === 'phone' ? { isMobile: true, hasTouch: true } : {});
+      if (label === 'tablet-wide-font') await wideFont(p);
       const stops = await focusStops(p, 140);
       await ctx.close();
       const bad = stops.filter((s) => !s.inView || !s.hit);
@@ -332,6 +336,7 @@ try {
     // The floating bars of the stage must not cover each other (found on the 0.3.0 screenshot).
     for (const [w, h] of [[841, 700], [844, 390], [932, 430], [1024, 768], [1180, 820], [1181, 800], [1280, 720], [1366, 768], [1440, 900], [1600, 900], [1920, 1080], [390, 844], [360, 740]]) {
       const { ctx, page: p } = await open({ width: w, height: h });
+      await wideFont(p);
       const bars = await p.evaluate(() => {
         const boxes = ['.scenetop .chip', '.preset-strip', '.tool-strip', '.playbar', '.scene-legend', '.view-toolbar button']
           .flatMap((s) => [...document.querySelectorAll(s)].map((e) => ({ s, r: e.getBoundingClientRect() })))
