@@ -8,3 +8,5 @@ __pycache__/
 Thumbs.db
 *.log
 .env
+# Committed, byte-reproducible Studio build (tools/build-studio.mjs); not the tsc output dist/.
+!studio/dist/

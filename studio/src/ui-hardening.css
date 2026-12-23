@@ -1,0 +1,77 @@
+/* ===== R19.1 UI-Haertung (angehaengt durch tools/build-studio.mjs; Original R19-RC1 unveraendert) ===== */
+/* 1:1-Ersatz der frueheren style-Attribute (CSP ohne 'unsafe-inline'); !important bildet den Vorrang
+   eines Inline-Stils nach. */
+.u-inline-check{width:auto!important;vertical-align:middle!important}
+.u-check19{width:19px!important;height:19px!important;margin:0!important;accent-color:var(--a)!important}
+.u-field-inline{grid-template-columns:auto 1fr!important;align-items:center!important}
+.u-full{width:100%!important}
+.u-mb12{margin-bottom:12px!important}
+.u-span-all{grid-column:1/-1!important}
+.u-canvas-fluid{width:100%!important;height:auto!important;display:block!important}
+#missionProgress{width:0%}
+
+/* Skip-Link: erster Tabstopp, nur bei Fokus sichtbar. */
+.skip-link{position:absolute;left:8px;top:-200px;z-index:100;display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#62dfc6;color:#04121a;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0008}
+.skip-link:focus{top:8px;outline:3px solid #ffffff;outline-offset:2px}
+
+/* Sichtbarer Fokus auch fuer das 3D-Feld: die Regel #scene{outline:none} (ID-Spezifitaet) schlug
+   canvas:focus-visible; Ring nach innen, damit er im overflow:hidden-Rahmen sichtbar bleibt. */
+#scene:focus-visible{outline:3px solid #91fff0;outline-offset:-5px}
+
+/* Zwischen 841 und ~1200 px war die Datei-Leiste breiter als der Kopf: die Grid-Spur wuchs mit, die
+   ganze App wurde ~1210 px breit (horizontaler Bildlauf, rechte Seitenleiste abgeschnitten; Befund am
+   Original). Spur auf Viewport begrenzen, Leiste scrollt in sich. */
+@media (min-width:841px){.app{grid-template-columns:minmax(0,1fr)}.top{min-width:0}.top-actions{min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}}
+/* R19.2: auch bis 840 px fehlte die Spurbegrenzung. Die implizite auto-Spur nahm die min-content-Breite
+   des Kopfs an (Rand + Marke mit nowrap-Titel + 2 Luecken + 2 x 44-px-Knoepfe); mit breiterer
+   Plattformschrift (Linux/DejaVu) 362 px bei 360 px Viewport (CI R19.1), mit WCAG-1.4.12-Textabstand
+   381 px. Spur auf Viewport begrenzen und den Titel bei Platzmangel umbrechen statt die Seite zu
+   verbreitern; die 44-px-Kopfknoepfe bleiben unveraendert. */
+@media (max-width:840px){.app{grid-template-columns:minmax(0,1fr)}.top,.brand>div{min-width:0}.brand-name{white-space:normal;overflow-wrap:break-word}}
+/* Schmale Telefone: Mindestluecke im Kopf 6 statt 14 px. Bei space-between aendert das die sichtbaren
+   Abstaende nicht, solange Platz frei ist; es senkt nur die Mindestbreite (Textabstand-Stress 360 px). */
+@media (max-width:400px){.top{gap:6px}}
+/* R19.3: Das Original setzt global .brand{flex-shrink:0} (Desktop: Aktionsleiste scrollt statt Marke).
+   Bis 840 px verhinderte das jeden Titelumbruch: CI R19.2 Linux/DejaVu + WCAG-1.4.12-Textabstand
+   366 px bei 360 px Viewport (#showRight ragte hinaus). Marke darf hier schrumpfen; ohne Platzmangel
+   bleibt sie gleich breit (flex-basis auto), also kein sichtbarer Unterschied. */
+@media (max-width:840px){.brand{flex-shrink:1}}
+
+/* Primaeraktionen mindestens 44 x 44 CSS-px (Datei-Aktionen, Wiedergabe, Hauptschaltflaechen,
+   Navigationsdock, Dialog schliessen). */
+.top-actions button,.playbar button,button.primary,.mobile-toggle,#closeModal,.mobile-dock button{min-height:44px}
+.playbar button,.mobile-toggle.iconbtn{min-width:44px}
+@media (max-width:840px) and (max-height:520px){.app{grid-template-rows:48px minmax(0,1fr) 52px 25px}}
+@media (max-width:350px){.mobile-toggle.iconbtn{min-width:44px;padding:5px 6px}.top{gap:2px}.playbar{gap:3px;padding:5px}.playbar .gen{font-size:9px}}
+
+/* 0.3.0: Leisten der Buehne ueberlappen sich nicht. Das Original setzt Werkzeugleiste und Legende so tief,
+   dass sie ab 841 px in die Wiedergabeleiste ragen; schmal bricht die obere Zeile um und liegt unter den
+   Mustern. Telefon quer (bis 520 px hoch): kleine Ansichtsknoepfe, keine Legende. */
+@media (min-width:841px){.tool-strip,.scene-legend{bottom:84px}}
+@media (min-width:841px) and (max-width:1180px){.scenetop #scopeChip{display:none}.preset-strip{top:98px}}
+@media (min-width:841px) and (max-height:520px){.scene-legend,.view-toolbar .tool-separator{display:none}.view-toolbar{top:8px;gap:4px}.view-toolbar button{min-width:34px;min-height:34px;padding:2px}.scenetop{top:8px}.preset-strip{top:84px}}
+
+/* 0.3.0: immer dunkel (Entscheid E3 vom 2026-12-16). Keine Regel fuer helle Systemthemen; auch native
+   Bedienelemente (Auswahllisten, Bildlaufleisten) bleiben dunkel. forced-colors und Druck folgen unten. */
+:root{color-scheme:dark}
+
+/* Erzwungene Farben (Windows-Kontrastmodus): Systemfarben, Fokus als Highlight, Skalen unveraendert. */
+@media (forced-colors: active){
+  :focus-visible,#scene:focus-visible,.skip-link:focus{outline:3px solid Highlight!important}
+  .chip,.kv,.playbar,.dialog,.top-actions,.mission-card,.gpu-options,.scene-legend{border:1px solid CanvasText}
+  .swatch,.legend-bar,.lab-legend,.hud-progress span,canvas{forced-color-adjust:none}
+}
+
+/* Druck: Bedienelemente ausblenden, Inhalte schwarz auf weiss, Buehne als Bild. */
+@media print{
+  html,body{height:auto!important;background:#ffffff!important;color:#000000!important}
+  .app{display:block!important;height:auto!important;min-height:0!important}
+  .skip-link,.top-actions,.mobile-toggle,.playbar,.mobile-dock,.view-toolbar,.preset-strip,.tool-strip,.panel-scrim,.scenehint,.dialog-backdrop,.mission-buttons,.mission-levels{display:none!important}
+  .top{background:#ffffff!important;box-shadow:none!important;border-bottom:1px solid #000000}
+  .top *{color:#000000!important;background:transparent!important;box-shadow:none!important}
+  .workspace{display:block!important;overflow:visible!important}
+  .canvas-wrap{height:60vh!important;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .sidebar{position:static!important;transform:none!important;width:auto!important;height:auto!important;overflow:visible!important;box-shadow:none!important;background:#ffffff!important;border:0!important;break-inside:avoid}
+  .sidebar *,.status *{color:#000000!important;background:transparent!important;box-shadow:none!important;border-color:#777777!important}
+  .status{background:#ffffff!important;color:#000000!important;border-top:1px solid #000000}
+}

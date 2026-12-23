@@ -9,9 +9,32 @@ engine), a verified 3D finite-volume diffusion operator with exact mass/energy a
 meshing with a manifold gate, and GLB export. TypeScript, no runtime dependencies, no network access at
 runtime. Status: **pre-release**, documentation mostly in German.
 
-![Spielansicht: HexGol-Regeln als 3D-Saeulen](evidence/game/game-desktop.png)
+**Im Browser oeffnen: https://golhex-3d.pages.dev** (Name, Version und Commit der ausgelieferten Fassung stehen in
+[`version.json`](https://golhex-3d.pages.dev/version.json))
+
+![Studio-Oberflaeche GolHex 3D Field 0.3.0, dunkel, Startansicht](evidence/studio/studio-desktop.png)
+
+## GolHex 3D Field 0.3.0 (Studio-Oberflaeche)
+
+Die Studio-Oberflaeche ist eine einzelne HTML-Datei (`studio/dist/index.html`), die ohne Server und ohne Netz laeuft:
+mehrschichtige Diffusion auf Hexprismen, Zellautomaten, Missionen, Wasser-, CA- und FVM-Labor, Export als JSON, CSV,
+PNG und GLB. Sie ist immer dunkel, auch wenn das System auf hell steht; der Kontrastmodus von Windows (forced colors)
+und der Druck haben eigene Regeln. Der Rechenkern ist der unveraenderte Stand R19-RC1 (`studio/original/`,
+Herkunft in `studio/PROVENANCE.json`); exportierte Dateien nennen ihn weiterhin als Erzeuger.
+
+0.3.0 ist die Fassung fuer die Auslieferung nach 0.2.0. Bis dorthin zeigt die Adresse oben noch die spielbare Datei
+0.2.0 (naechster Abschnitt); massgebend ist `version.json`. Die spielbare Datei behaelt ihre eigene Version aus
+`package.json` und laesst sich weiter mit `npm run build:game` bauen.
+
+```sh
+npm run build:studio:check   # Studio-Datei bytegleich aus Original + Transform nachbauen
+npm run verify:studio        # Browser-Gate in Chromium (tools/studio-check.mjs)
+npm run build:pages          # Publish-Ordner build/pages/ (index.html, version.json, _headers); laedt nichts hoch
+```
 
 ## Was es ist
+
+![Spielansicht: HexGol-Regeln als 3D-Saeulen](evidence/game/game-desktop.png)
 
 - **Spielbare Offline-Einzeldatei** (`npm run build:game`): die 16 totalistischen HexGol-Regeln (B/S,
   Standard H:B2/S34) auf einem Feld 16/24/32, Torus oder Rand, als 3D-Saeulen (Hoehe = Alter oder Zustand).
@@ -53,9 +76,10 @@ gepinnten Playwright-Version; `GOLHEX_CHROMIUM=/pfad/zu/chrome` setzt ein andere
 
 ## Status und Grenzen
 
-Stand 2026-12-01, Details in `docs/ROADMAP.md`, offene Faeden in `todo/README.md`.
+Stand 2026-12-23, Details in `docs/ROADMAP.md`, offene Faeden in `todo/README.md`.
 
-- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Version im Spiel: 0.2.0.
+- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Versionen: Studio-Oberflaeche 0.3.0,
+  spielbare Datei 0.2.0.
 - **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004). **M1:** Paritaetsvertrag HexGol Golden Vector
   v1-v3 (ROADMAP-#5, `docs/HEXGOL_PLANAR_PARITY_V1.md`, `..._V2.md`), Zahlen-/Hoehenfeld (ROADMAP-#6/#7),
   Three.js-Renderer als Offline-Einzeldatei (ROADMAP-#4/#6, `docs/VIEWER.md`). Offen: Sicht-Gate des Viewers.
@@ -73,8 +97,8 @@ Stand 2026-12-01, Details in `docs/ROADMAP.md`, offene Faeden in `todo/README.md
 Das CI (`.github/workflows/ci.yml`, Actions per SHA gepinnt, `permissions: contents: read`) faehrt vier Jobs:
 `test` (Typecheck inkl. Viewer/Spiel, alle Tests, Exact-Orakel `--check`, bytegleicher Viewer-Nachbau),
 `producer` (HexGol-Golden-Vectors am gepinnten HexGol-Commit nachgerechnet, Wasser-Mutationsprobe),
-`oracle` (numpy-Neumann-Orakel `--check`, `pip --require-hashes`) und `browser` (Viewer-, Spiel- und
-Worker-Gate in Chromium). Indikatoren mit Schranken: `messungen/README.md`.
+`oracle` (numpy-Neumann-Orakel `--check`, `pip --require-hashes`) und `browser` (Viewer-, Spiel-,
+Worker- und Studio-Gate in Chromium). Indikatoren mit Schranken: `messungen/README.md`.
 
 ## Aufbau
 
@@ -84,6 +108,7 @@ Jeder Ordner ist ein Prozess mit eigener Betriebsfrage (`00_landkarte/README.md`
 |---|---|
 | `src/` | Kern-Code (Gitter, FVM, Engines, Mesh, Objekt, Replay, Viewer-Datenvertrag, Worker) |
 | `game/`, `viewer/` | Spiel- und Viewer-Oberflaeche (Offline-Einzeldatei) |
+| `studio/` | Studio-Oberflaeche GolHex 3D Field: Original R19-RC1, Zusatz-CSS, gebaute Datei, Herkunft |
 | `tests/` | Testsuiten, Golden Vectors, Positiv-/Negativkontrollen |
 | `contracts/` | Golden-Vector-Vertraege mit HexGol (Produzent) |
 | `evidence/` | maschinell erzeugte Evidenz, Build-Pins, Screenshots |
