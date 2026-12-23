@@ -7,14 +7,14 @@
   },
   "css": {
     "file": "studio/src/ui-hardening.css",
-    "sha256": "aa7c148c0e6249b95e0378cccaaf83eff64331e3376aa89e427c7d6ce16384c1"
+    "sha256": "63c08aabff4848165e66ec6d200644e1eb5f9c1046e2d06bda63934147aa42c0"
   },
   "output": {
     "file": "studio/dist/index.html",
-    "sha256": "facf84e634e5b9d12bae50c67402b5d51ba44beda353faa99bc2c3c0ad527837",
-    "bytes": 249752
+    "sha256": "d9d1ee9d535c27a2d055d0d89b70a346d36a87cee7133d22bb856f5ede9a1b65",
+    "bytes": 250433
   },
-  "csp": "default-src 'none'; connect-src 'none'; script-src 'sha256-dZaqDTmiC5rH69z7II3zBKG0hOtV44PKo61kXCFq1v0='; worker-src blob:; style-src 'sha256-uvJfPPwWxHep8D8G1PSSpKJV/tcUP7AtSIFNCl6KYaU='; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
+  "csp": "default-src 'none'; connect-src 'none'; script-src 'sha256-dZaqDTmiC5rH69z7II3zBKG0hOtV44PKo61kXCFq1v0='; worker-src blob:; style-src 'sha256-9uf8iBmXg9amV9TGALZsncH7URSWSmbRuGAO1iMX1Z8='; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
   "replacements": [
     {
       "desc": "title: studio version, core identity kept at the end (self test checks endsWith R19-RC1)",

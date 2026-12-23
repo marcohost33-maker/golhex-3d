@@ -17,6 +17,9 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - **Studio immer dunkel** (Entscheid E3 vom 2026-12-16, `studio/src/ui-hardening.css`): Hellmodus-Regeln entfernt,
   `color-scheme: dark`; forced-colors und Druck unveraendert. `tools/studio-check.mjs` Gruppe `themes` prueft jetzt
   bei hell und dunkel dieselben dunklen Farben und den Kontrast; Test S10 haelt Name, Version und CSS fest.
+- **Studio: Leisten der Buehne ueberlappen sich nicht mehr.** Werkzeugleiste und Legende ragten ab 841 px Breite in die
+  Wiedergabeleiste, im Querformat am Telefon lagen auch Ansichtsknoepfe und Hinweise uebereinander. Gruppe `overflow` in
+  `tools/studio-check.mjs` misst das jetzt in 13 Fenstergroessen.
 - **Publish-Ordner fuer golhex-3d.pages.dev** (`tools/build-pages.mjs`, `npm run build:pages`): `index.html`,
   `version.json` und `_headers` nach `build/pages/`, ohne Upload. Die CSP im Header ist die Hash-CSP der Seite plus
   `frame-ancestors 'none'`.

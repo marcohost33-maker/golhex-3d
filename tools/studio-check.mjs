@@ -329,6 +329,26 @@ try {
       assert.ok(r.scrollWidth <= r.vw && r.bodyScroll <= r.vw, `${w}px: horizontal overflow ${r.scrollWidth}/${r.vw}`);
       assert.deepEqual(r.outside, [], `${w}px: controls outside viewport ${r.outside}`);
     }
+    // The floating bars of the stage must not cover each other (found on the 0.3.0 screenshot).
+    for (const [w, h] of [[841, 700], [844, 390], [932, 430], [1024, 768], [1180, 820], [1181, 800], [1280, 720], [1366, 768], [1440, 900], [1600, 900], [1920, 1080], [390, 844], [360, 740]]) {
+      const { ctx, page: p } = await open({ width: w, height: h });
+      const bars = await p.evaluate(() => {
+        const boxes = ['.scenetop .chip', '.preset-strip', '.tool-strip', '.playbar', '.scene-legend', '.view-toolbar button']
+          .flatMap((s) => [...document.querySelectorAll(s)].map((e) => ({ s, r: e.getBoundingClientRect() })))
+          .filter(({ r }) => r.width > 0 && r.height > 0);
+        const hits = [];
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+          const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+          const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+          if (x > 0.5 && y > 0.5) hits.push(`${a.s} x ${b.s} ${Math.round(x)}x${Math.round(y)}`);
+        }));
+        return { seen: boxes.length, hits };
+      });
+      await ctx.close();
+      assert.ok(bars.seen >= 6, `${w}x${h}: only ${bars.seen} stage bars found`);
+      assert.deepEqual(bars.hits, [], `${w}x${h}: stage bars overlap`);
+      res[`bars ${w}x${h}`] = bars.seen;
+    }
     return res;
   });
 
