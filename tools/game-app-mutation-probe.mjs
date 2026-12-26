@@ -4,7 +4,9 @@
 // the copy is mutated, the playable file is rebuilt and re-pinned there, and tools/game-check.mjs
 // runs against it. A mutant counts as caught only if one of the gates NAMED for it fails (a gate
 // that fails for another reason, e.g. a timeout on a loaded machine, does not count).
-// Slow (one full gate run per mutant, a few minutes each) and local only; not part of CI.
+// A gate run that breaks off is NOT a survivor: its output is printed, the run is repeated once,
+// and if it breaks off again the probe fails with `notRun` (tools/mutation-verdict.mjs).
+// Slow (one full gate run per mutant, a few minutes each): nightly.yml, not on every push.
 // The mutants are the ones an independent second reading (2026-11-27) used to show blind spots of
 // the gate, plus regressions of the fixes made after it. DOM-free logic has its own, fast probe:
 // tools/water-game-mutation-probe.mjs.
@@ -13,6 +15,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { judgeGateOutput, runUntilVerdict } from './mutation-verdict.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const APP = 'game/app.ts';
@@ -51,35 +54,34 @@ function runOne([name, from, to, expected]) {
     for (const entry of ['src', 'game', 'tools', 'contracts', 'evidence', 'package.json', 'tsconfig.json']) cpSync(join(root, entry), join(work, entry), { recursive: true });
     symlinkSync(join(root, 'node_modules'), join(work, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     if (to !== null) writeFileSync(join(work, APP), original.replace(from, to));
-    const built = spawnSync(process.execPath, ['tools/build-game.mjs', '--write'], { cwd: work, stdio: 'ignore' });
-    if (built.status !== 0) { done({ failed: ['BUILD'], caught: true }); return; }
+    const built = spawnSync(process.execPath, ['tools/build-game.mjs', '--write'], { cwd: work, encoding: 'utf8' });
+    if (built.status !== 0) { done({ verdict: 'not-run', failed: ['BUILD'], tail: `${built.stdout}${built.stderr}`.slice(-600) }); return; }
     let out = '';
     const child = spawn(process.execPath, ['tools/game-check.mjs'], { cwd: work });
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
-    child.on('close', () => {
-      const failed = [...out.matchAll(/^\s*"(\w+)": "FAIL/gm)].map((m) => m[1]);
-      const ran = out.includes('game gate');
-      // Without the tail a gate that never started (e.g. a missing browser build) is undiagnosable.
-      done({ failed, ran, caught: ran && expected.some((g) => failed.includes(g)), ...(ran ? {} : { tail: out.slice(-600) }) });
-    });
+    child.on('close', () => done(judgeGateOutput(out, expected)));
   });
 }
 
 // Positive control: the unmutated copy must pass every gate, else "caught" means nothing.
-const baseline = await runOne(['baseline', '', null, []]);
-if (!baseline.ran || baseline.failed.length > 0) throw new Error(`baseline is not green: ${JSON.stringify(baseline)}`);
+const reportBrokenRun = (name) => (attempt, r) => console.log(`NOT RUN   ${name}  attempt ${attempt}: the gate broke off, output ends with\n${r.tail}`);
+const judged = (mutant) => runUntilVerdict(() => runOne(mutant), reportBrokenRun(mutant[0]));
+const baseline = await judged(['baseline', '', null, []]);
+if (baseline.verdict === 'not-run' || baseline.failed.length > 0) throw new Error(`baseline is not green: ${JSON.stringify(baseline)}`);
 console.log('baseline: all gates ok');
 
 const results = [];
 const queue = [...MUTANTS];
 await Promise.all(Array.from({ length: JOBS }, async () => {
   for (let m = queue.shift(); m !== undefined; m = queue.shift()) {
-    const r = await runOne(m);
+    const r = await judged(m);
     results.push(r);
-    console.log(`${r.caught ? 'caught  ' : 'SURVIVED'}  ${r.name}  expected ${r.expected.join('|')}  failed ${r.failed.join(',') || '-'}`);
+    console.log(`${{ caught: 'caught  ', survived: 'SURVIVED', 'not-run': 'NOT RUN ' }[r.verdict]}  ${r.name}  expected ${r.expected.join('|')}  failed ${r.failed.join(',') || '-'}`);
   }
 }));
-const survived = results.filter((r) => !r.caught).map((r) => r.name);
-console.log(JSON.stringify({ mutants: results.length, caught: results.length - survived.length, survived }));
-if (survived.length) process.exitCode = 1;
+const named = (verdict) => results.filter((r) => r.verdict === verdict).map((r) => r.name);
+const survived = named('survived');
+const notRun = named('not-run');
+console.log(JSON.stringify({ mutants: results.length, caught: named('caught').length, survived, notRun }));
+if (survived.length || notRun.length) process.exitCode = 1;
