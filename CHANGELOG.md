@@ -7,6 +7,15 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Naechtlicher Mutationslauf meldete abgebrochene Laeufe als ueberlebende Mutanten.** Vier Naechte in Folge rot
+  (2026-12-23 bis 12-26), wechselnde Mutanten, immer ohne gescheitertes Gate; am selben Stand `357c77a` war der
+  Lauf am 12-22 gruen. Brach das Browser-Gate ab, stand `SURVIVED ... failed -` im Log, und seine Ausgabe fehlte.
+  `tools/mutation-verdict.mjs` trennt jetzt `caught`, `survived` und `not-run`. Ein abgebrochener Lauf wird gemeldet
+  und einmal wiederholt; bricht er wieder ab, bleibt der Lauf rot. Ein Mutant, der nicht baut, gilt nicht mehr als
+  gefunden. Warum das Gate abbricht, ist offen: Die Ausgabe dazu steht ab jetzt im Log.
+
 ### Changed
 
 - **Studio-Oberflaeche heisst "GolHex 3D Field", Version 0.3.0** (Entscheid E2 vom 2026-12-16; bisher R19.1 bis
