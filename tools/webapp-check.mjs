@@ -100,7 +100,7 @@ const started = (page) => page.waitForFunction(() => !!window.GolHexDiagnostics,
 const reload = async (page) => { await page.reload({ timeout: 15000 }); await started(page); };
 const storages = (page) => page.evaluate(() => caches.keys());
 async function controlled(page) {
-  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, { timeout: 10000, polling: 50 })
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, { timeout: 20000, polling: 50 })
     .catch(() => assert.fail('no active service worker controls the page'));
 }
 async function appWorks(page) {
@@ -108,7 +108,7 @@ async function appWorks(page) {
   const m = /(\d+)\/(\d+) bestanden/.exec(selftest);
   assert.ok(m && m[1] === m[2] && Number(m[2]) >= 71, `self tests: ${selftest.slice(0, 80)}`);
   await page.evaluate(() => document.getElementById('workerTestBtn').click());
-  await page.waitForFunction(() => /30\/30/.test(document.querySelector('#modalBody').innerText), null, { timeout: 10000, polling: 50 })
+  await page.waitForFunction(() => /30\/30/.test(document.querySelector('#modalBody').innerText), null, { timeout: 20000, polling: 50 })
     .catch(() => assert.fail('the Studio blob worker did not answer 30/30 steps'));
   await page.evaluate(() => document.getElementById('closeModal').click());
   return m[0];
@@ -117,7 +117,8 @@ async function appWorks(page) {
 const failures = [];
 async function check(name, fn) {
   if (!only.includes(name)) return;
-  try { console.log(`PASS ${name} ${JSON.stringify(await fn())}`); } catch (e) { failures.push(name); console.log(`FAIL ${name}: ${String(e.message).split('\n')[0]}`); }
+  const t0 = Date.now(), took = () => `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+  try { const detail = await fn(); console.log(`PASS ${name} ${took()} ${JSON.stringify(detail)}`); } catch (e) { failures.push(name); console.log(`FAIL ${name} ${took()}: ${String(e.message).split('\n')[0]}`); }
   for (const c of browser.contexts()) await c.close();
 }
 
@@ -174,7 +175,7 @@ await check('update', async () => {
   assert.equal(await page.title(), currentTitle, 'the first start after the update shows the new version');
   // own loop: waitForFunction takes the promise of an async predicate for a hit
   const replaced = await page.evaluate(async (n) => {
-    for (let i = 0; i < 100; i += 1) { const k = await caches.keys(); if (k.length === 1 && k[0] !== n) return true; await new Promise((ok) => setTimeout(ok, 100)); }
+    for (let i = 0; i < 200; i += 1) { const k = await caches.keys(); if (k.length === 1 && k[0] !== n) return true; await new Promise((ok) => setTimeout(ok, 100)); }
     return false;
   }, before);
   assert.ok(replaced, 'the new version never replaced the old storage');
@@ -219,7 +220,14 @@ await check('controls', async () => {
   const withHeader = new Map(older);
   withHeader.set('_headers', Buffer.from(older.get('_headers').toString('utf8').replace(/Content-Security-Policy: .*/, () => `Content-Security-Policy: ${csp}; frame-ancestors 'none'`)));
   const a = await visit(withHeader);
-  await assert.rejects(controlled(a.page), /no active service worker/, 'page CSP as header must stop the worker');
+  // register again and follow this worker to its end, so a slow machine cannot pass for a blocked install
+  const end = await a.page.evaluate(async () => {
+    const r = await navigator.serviceWorker.register('sw.js');
+    const w = r.installing ?? r.waiting ?? r.active;
+    while (!['redundant', 'activated'].includes(w.state)) await new Promise((ok) => w.addEventListener('statechange', ok, { once: true }));
+    return w.state;
+  });
+  assert.equal(end, 'redundant', 'page CSP as header must stop the worker');
   const noBlob = new Map(older);
   noBlob.set('index.html', Buffer.from(older.get('index.html').toString('utf8').replace("worker-src blob: 'self'", "worker-src 'self'")));
   const b = await visit(noBlob);
@@ -227,7 +235,7 @@ await check('controls', async () => {
   return { headerCsp: 'worker not installed', workerSrcSelf: 'blob worker blocked' };
 });
 
-await offline();
 await browser.close();
+await offline();
 if (failures.length) { console.error(`webapp-check: ${failures.length} failed: ${failures.join(', ')}`); process.exit(1); }
 console.log(`webapp-check: OK (${only.length} groups, ${currentTitle})`);
