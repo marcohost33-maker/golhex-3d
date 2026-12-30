@@ -12,7 +12,7 @@ runtime. Status: **pre-release**, documentation mostly in German.
 **Im Browser oeffnen: https://golhex-3d.pages.dev** (Name, Version und Commit der ausgelieferten Fassung stehen in
 [`version.json`](https://golhex-3d.pages.dev/version.json))
 
-![Studio-Oberflaeche GolHex 3D Field 0.4.0, dunkel, Startansicht](evidence/studio/studio-desktop.png)
+![Studio-Oberflaeche GolHex 3D Field, dunkel, Startansicht](evidence/studio/studio-desktop.png)
 
 ## GolHex 3D Field 0.4.0 (Studio-Oberflaeche)
 

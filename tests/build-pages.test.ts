@@ -47,7 +47,7 @@ test('web version: only the CSP meta tag and one inserted line differ; exactly f
   const insert = /<link rel="manifest"[^\n]*?<\/script>/.exec(page)![0];
   assert.equal(page.replace(insert, '').replace(after, () => before), html.toString('utf8'));
   const rules = (csp: string): string[] => csp.split(';').map((r) => r.trim());
-  const script = /<script>([^<]*)<\/script>/.exec(insert)![1]!;
+  const script = insert.slice(insert.indexOf('<script>') + 8, insert.lastIndexOf('<'));
   const hash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
   assert.deepEqual(rules(after).filter((r) => !rules(before).includes(r)), [
     `${rules(before).find((r) => r.startsWith('script-src '))} ${hash}`, "worker-src blob: 'self'", "img-src data: blob: 'self'", "manifest-src 'self'",
