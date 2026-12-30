@@ -12,9 +12,9 @@ runtime. Status: **pre-release**, documentation mostly in German.
 **Im Browser oeffnen: https://golhex-3d.pages.dev** (Name, Version und Commit der ausgelieferten Fassung stehen in
 [`version.json`](https://golhex-3d.pages.dev/version.json))
 
-![Studio-Oberflaeche GolHex 3D Field 0.3.0, dunkel, Startansicht](evidence/studio/studio-desktop.png)
+![Studio-Oberflaeche GolHex 3D Field, dunkel, Startansicht](evidence/studio/studio-desktop.png)
 
-## GolHex 3D Field 0.3.0 (Studio-Oberflaeche)
+## GolHex 3D Field 0.4.0 (Studio-Oberflaeche)
 
 Die Studio-Oberflaeche ist eine einzelne HTML-Datei (`studio/dist/index.html`), die ohne Server und ohne Netz laeuft:
 mehrschichtige Diffusion auf Hexprismen, Zellautomaten, Missionen, Wasser-, CA- und FVM-Labor, Export als JSON, CSV,
@@ -22,15 +22,27 @@ PNG und GLB. Sie ist immer dunkel, auch wenn das System auf hell steht; der Kont
 und der Druck haben eigene Regeln. Der Rechenkern ist der unveraenderte Stand R19-RC1 (`studio/original/`,
 Herkunft in `studio/PROVENANCE.json`); exportierte Dateien nennen ihn weiterhin als Erzeuger.
 
-0.3.0 ist seit dem 2026-12-23 unter der Adresse oben ausgeliefert (vorher die spielbare Datei 0.2.0, naechster
-Abschnitt); massgebend ist `version.json`. Die spielbare Datei behaelt ihre eigene Version aus
+Unter der Adresse oben liegt die Studio-Oberflaeche seit dem 2026-12-23 (0.3.0; vorher die spielbare Datei 0.2.0,
+naechster Abschnitt); welche Version gerade ausgeliefert ist, sagt `version.json`. Die spielbare Datei behaelt ihre eigene Version aus
 `package.json` und laesst sich weiter mit `npm run build:game` bauen.
 
 ```sh
 npm run build:studio:check   # Studio-Datei bytegleich aus Original + Transform nachbauen
 npm run verify:studio        # Browser-Gate in Chromium (tools/studio-check.mjs)
-npm run build:pages          # Publish-Ordner build/pages/ (index.html, version.json, _headers); laedt nichts hoch
+npm run build:pages          # Publish-Ordner build/pages/ fuer Cloudflare Pages; laedt nichts hoch
+npm run verify:webapp        # Browser-Gate der installierbaren Fassung (tools/webapp-check.mjs)
 ```
+
+### Als App installieren (ab 0.4.0)
+
+Die Webfassung laesst sich installieren: in Chrome auf Android und am Rechner ueber das Menue "App installieren", auf dem
+iPhone in Safari ueber Teilen und "Zum Home-Bildschirm". Sie startet dann auch ohne Netz. Neue Versionen kommen unter
+derselben Adresse: Beim Start mit Netz laedt die App die aktuelle Seite; ohne Netz startet die zuletzt vollstaendig
+gespeicherte. Ein eigener neuer Link oder eine Neuinstallation ist nicht noetig.
+
+`index.html` der Webfassung unterscheidet sich von der Studio-Datei nur im CSP-Tag und in einer eingefuegten Zeile
+(Manifest, Icons, Anmeldung des Offline-Speichers). Die unveraenderte Einzeldatei liegt daneben als
+[`golhex-3d-field.html`](https://golhex-3d.pages.dev/golhex-3d-field.html). Name und Icons stehen in `app/`.
 
 ## Was es ist
 
@@ -78,7 +90,7 @@ gepinnten Playwright-Version; `GOLHEX_CHROMIUM=/pfad/zu/chrome` setzt ein andere
 
 Stand 2026-12-23, Details in `docs/ROADMAP.md`, offene Faeden in `todo/README.md`.
 
-- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Versionen: Studio-Oberflaeche 0.3.0,
+- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Versionen: Studio-Oberflaeche 0.4.0,
   spielbare Datei 0.2.0.
 - **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004). **M1:** Paritaetsvertrag HexGol Golden Vector
   v1-v3 (ROADMAP-#5, `docs/HEXGOL_PLANAR_PARITY_V1.md`, `..._V2.md`), Zahlen-/Hoehenfeld (ROADMAP-#6/#7),

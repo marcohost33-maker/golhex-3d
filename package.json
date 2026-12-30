@@ -34,6 +34,7 @@
     "build:studio": "node tools/build-studio.mjs --write",
     "build:studio:check": "node tools/build-studio.mjs",
     "build:pages": "node tools/build-pages.mjs",
+    "verify:webapp": "node tools/webapp-check.mjs",
     "verify:studio": "node tools/build-studio.mjs && node tools/studio-check.mjs"
   },
   "devDependencies": {

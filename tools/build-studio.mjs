@@ -20,7 +20,7 @@ export const ORIGINAL_SCRIPT_HASH = 'sha256-Etr4eVOITsYlKaNNH05U/jyH/ccGfKSz5qsI
 // Name and SemVer of the Studio line (before 0.3.0: R19.1 .. R19.4). The core stays R19-RC1: the page names it as
 // its origin, and files exported by the page keep it as their provenance.
 export const STUDIO_NAME = 'GolHex 3D Field';
-export const STUDIO_VERSION = '0.3.0';
+export const STUDIO_VERSION = '0.4.0';
 const CSS_FILE = 'studio/src/ui-hardening.css';
 const OUT = 'studio/dist/index.html';
 const OUT_META = 'studio/dist/build.json';

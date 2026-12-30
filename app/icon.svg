@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Hexagonal column seen from above, colours of the page logo. tools/build-icons.mjs renders the PNG files. -->
+  <rect id="grund" width="512" height="512" fill="#081019"/>
+  <g id="saeule" stroke="#081019" stroke-width="10" stroke-linejoin="round">
+    <path d="M56 186 156 286V424L56 324Z" fill="#1c655f"/>
+    <path d="M156 286H356V424H156Z" fill="#2f9c8c"/>
+    <path d="M356 286 456 186V324L356 424Z" fill="#174a53"/>
+    <path d="M56 186 156 86H356L456 186 356 286H156Z" fill="#62dfc6"/>
+    <path d="M136 186 196 126H316L376 186 316 246H196Z" fill="#103b3d" stroke="none"/>
+  </g>
+</svg>
