@@ -11,7 +11,7 @@
   },
   "derived": {
     "name": "GolHex 3D Field",
-    "release": "0.3.0",
+    "release": "0.4.0",
     "file": "studio/dist/index.html",
     "builder": "tools/build-studio.mjs",
     "inputs": ["studio/original/GolHex3D_R19_RC1_Central_Studio_2026-12-16.html", "studio/src/ui-hardening.css"],

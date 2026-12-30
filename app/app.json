@@ -1,0 +1,7 @@
+{
+ "name": "GolHex 3D Field",
+ "kurz": "GolHex 3D",
+ "beschreibung": "Sechseck-Felder in 3D: Zellautomaten, Wasser und Diffusion auf Hexprismen. Läuft offline.",
+ "farbe": "#081019",
+ "hintergrund": "#081019"
+}

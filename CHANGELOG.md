@@ -7,8 +7,22 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **GolHex 3D Field 0.4.0 ist als App installierbar** und startet ohne Netz; Updates kommen unter derselben Adresse.
+  Bisher fehlten Manifest und Service Worker, und zwei Regeln haetten sie gesperrt: die CSP der Seite
+  (`default-src 'none'`) und dieselbe CSP als Header auf allen Dateien, die auch dem Service Worker jeden Abruf
+  verboten haette (`connect-src 'none'`). `tools/build-pages.mjs` baut jetzt die ganze Webfassung: `index.html` mit
+  Manifest, Icons und Offline-Speicher, `golhex-3d-field.html` (Studio-Datei bytegleich), `sw.js`, `404.html`. Im
+  Header stehen nur noch Regeln, die fuer jede Datei gelten; die Hash-CSP der Seite bleibt im Meta-Tag, `connect-src
+  'none'` gilt dort weiter. Die blob-Worker des Studios laufen unveraendert.
+- **Browser-Gate `tools/webapp-check.mjs`** (`npm run verify:webapp`, CI-Job `browser`): Installation, CSP, Start ohne
+  Server, Update von einer aelteren Fassung, unvollstaendiger Deploy, 404, dazu Kontrollen mit den zwei Fehlern oben.
+
 ### Fixed
 
+- **Unbekannte Adressen auf golhex-3d.pages.dev** lieferten die Startseite mit Status 200, auch `/sw.js` und
+  `/manifest.webmanifest`. Mit `404.html` antwortet Pages mit 404.
 - **Naechtlicher Mutationslauf meldete abgebrochene Laeufe als ueberlebende Mutanten.** Vier Naechte in Folge rot
   (2026-12-23 bis 12-26), wechselnde Mutanten, immer ohne gescheitertes Gate; am selben Stand `357c77a` war der
   Lauf am 12-22 gruen. Brach das Browser-Gate ab, stand `SURVIVED ... failed -` im Log, und seine Ausgabe fehlte.

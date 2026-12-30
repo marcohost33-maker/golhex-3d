@@ -78,6 +78,9 @@ jobs:
       # Studio (GolHex 3D Field) in Chromium (SwiftShader): self tests, header CSP, focus, dialog, targets,
       # 320 px, always dark, forced colors, print, file:// start (tools/studio-check.mjs).
       - run: npm run verify:studio
+      # Installable web version (publish folder): manifest, service worker, offline start, update from an older
+      # version, incomplete deploy, 404, CSP, with controls for the known faults (tools/webapp-check.mjs).
+      - run: npm run verify:webapp
       # Check mode may only refresh screenshots (pixels are host-dependent); every other
       # tracked file must stay byte-identical.
       - name: No evidence besides screenshots was rewritten
