@@ -14,7 +14,7 @@ runtime. Status: **pre-release**, documentation mostly in German.
 
 ![Studio-Oberflaeche GolHex 3D Field, dunkel, Startansicht](evidence/studio/studio-desktop.png)
 
-## GolHex 3D Field 0.4.0 (Studio-Oberflaeche)
+## GolHex 3D Field 0.4.1 (Studio-Oberflaeche)
 
 Die Studio-Oberflaeche ist eine einzelne HTML-Datei (`studio/dist/index.html`), die ohne Server und ohne Netz laeuft:
 mehrschichtige Diffusion auf Hexprismen, Zellautomaten, Missionen, Wasser-, CA- und FVM-Labor, Export als JSON, CSV,
@@ -90,7 +90,7 @@ gepinnten Playwright-Version; `GOLHEX_CHROMIUM=/pfad/zu/chrome` setzt ein andere
 
 Stand 2026-12-23, Details in `docs/ROADMAP.md`, offene Faeden in `todo/README.md`.
 
-- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Versionen: Studio-Oberflaeche 0.4.0,
+- **Pre-release.** Kein Tag, kein Release, keine Support-Zusage. Versionen: Studio-Oberflaeche 0.4.1,
   spielbare Datei 0.2.0.
 - **M0** abgeschlossen (Charter, Non-Goals, ADR-001..004). **M1:** Paritaetsvertrag HexGol Golden Vector
   v1-v3 (ROADMAP-#5, `docs/HEXGOL_PLANAR_PARITY_V1.md`, `..._V2.md`), Zahlen-/Hoehenfeld (ROADMAP-#6/#7),

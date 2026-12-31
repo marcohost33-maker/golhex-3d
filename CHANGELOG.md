@@ -21,6 +21,13 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ### Fixed
 
+- **GolHex 3D Field 0.4.1: Die installierte App startet auch, wenn die Verbindung mitten in der Seite abreisst.**
+  Der Offline-Speicher entschied schon bei den Kopfzeilen (Status 200). Brach die Seite danach ab oder blieb sie
+  stehen, zeigte die App einen Ladefehler, obwohl eine vollstaendige Fassung gespeichert war (in Chromium
+  nachgestellt). Jetzt gelten die 5 Sekunden fuer die ganze Seite, und eine abgerissene, leere, gekuerzte oder
+  fremde Antwort fuehrt zur gespeicherten Fassung. Eine neuere vollstaendige Seite erscheint weiter beim ersten
+  Start. Die Installation prueft alle Dateien statt nur der Seite und raeumt einen Speicher auf, den sie wegen
+  Platzmangel nicht fertig schreiben konnte. Hinweis aus der Gegenpruefung 007acc2 (2026-12-31).
 - **Unbekannte Adressen auf golhex-3d.pages.dev** lieferten die Startseite mit Status 200, auch `/sw.js` und
   `/manifest.webmanifest`. Mit `404.html` antwortet Pages mit 404.
 - **Naechtlicher Mutationslauf meldete abgebrochene Laeufe als ueberlebende Mutanten.** Vier Naechte in Folge rot

@@ -10,6 +10,8 @@
 //   update    same address, old version installed: the next start shows the new one, the old storage is gone,
 //             and offline the new one starts
 //   partial   a deploy with one missing file: the old storage stays whole and starts offline; same with status 503
+//   torn      status 200, then the connection breaks or stands still in the middle of the page: the stored version
+//             starts; without a stored copy the same server really fails (control)
 //   paths     unknown path is 404, the single file is byte-identical to studio/dist/index.html
 //   controls  the gate can see the two known faults: page CSP as header on every file -> the worker never installs;
 //             worker-src without blob: -> the Studio's own worker is blocked
@@ -27,7 +29,7 @@ import { buildPages, readInputs, SINGLE_FILE } from './build-pages.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? dflt : process.argv[i + 1]; };
-const ALL = ['install', 'csp', 'offline', 'update', 'partial', 'paths', 'controls'];
+const ALL = ['install', 'csp', 'offline', 'update', 'partial', 'torn', 'paths', 'controls'];
 const only = arg('only', ALL.join(',')).split(',');
 for (const o of only) assert.ok(ALL.includes(o), `unknown check: ${o}`);
 const port = Number(arg('port', '5196'));
@@ -61,13 +63,19 @@ function headersFor(files, path) {
   }
   return out;
 }
-const site = { files: current, status: 0 };
+const site = { files: current, status: 0, page: 'whole' };
 let server = null;
 async function online() {
   server = createServer((req, res) => {
     const path = new URL(req.url, url).pathname, files = site.files;
     const send = (status, name) => { res.writeHead(status, { 'content-type': TYPES[name.split('.').at(-1)] ?? 'application/octet-stream', ...headersFor(files, path) }); res.end(files.get(name)); };
     if (site.status) { res.writeHead(site.status); res.end('broken'); return; }
+    if (path === '/' && site.page !== 'whole') {
+      const b = files.get('index.html');
+      res.writeHead(200, { 'content-type': TYPES.html, 'content-length': b.length, ...headersFor(files, path) });
+      res.write(b.subarray(0, b.length >> 1), () => { if (site.page === 'torn') setTimeout(() => res.destroy(), 50); });
+      return;
+    }
     if (path === '/') return send(200, 'index.html');
     const name = path.slice(1);
     if (name.endsWith('.html') && files.has(name)) { res.writeHead(308, { location: name === 'index.html' ? '/' : `/${name.slice(0, -5)}` }); res.end(); return; }
@@ -85,7 +93,7 @@ async function offline() {
 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
 async function visit(files) {
-  site.files = files; site.status = 0;
+  site.files = files; site.status = 0; site.page = 'whole';
   if (!server) await online();
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 } });
   const page = await ctx.newPage();
@@ -205,8 +213,30 @@ await check('partial', async () => {
   return { storage: before };
 });
 
+await check('torn', async () => {
+  const { page } = await visit(older);
+  await controlled(page);
+  site.files = current;
+  const took = {};
+  for (const kind of ['torn', 'stalled']) {
+    site.page = kind;
+    const t = Date.now();
+    await reload(page);
+    took[kind] = Date.now() - t;
+    assert.equal(await page.title(), OLD_TITLE, `${kind} page -> stored version`);
+    assert.equal(await page.evaluate(() => GolHexDiagnostics !== undefined && document.readyState), 'complete');
+  }
+  assert.ok(took.stalled >= 4500, `the stalled page must reach the time limit, took ${took.stalled} ms`);
+  site.page = 'torn';
+  const bare = await (await browser.newContext()).newPage();
+  await bare.goto(url, { waitUntil: 'commit', timeout: 5000 }).catch(() => {});
+  await bare.waitForTimeout(1500); // the whole page starts in about 0.5 s, see the torn time above
+  assert.equal(await bare.evaluate(() => typeof window.GolHexDiagnostics), 'undefined', 'control: without a stored copy the torn page does not start');
+  return took;
+});
+
 await check('paths', async () => {
-  site.files = current; site.status = 0;
+  site.files = current; site.status = 0; site.page = 'whole';
   if (!server) await online();
   const missing = await fetch(`${url}gibt-es-nicht`);
   assert.equal(missing.status, 404);
